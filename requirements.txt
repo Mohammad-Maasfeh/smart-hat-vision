@@ -1,0 +1,25 @@
+# Install:  python -m venv .venv  then  .venv\Scripts\python -m pip install -r requirements.txt
+# Versions are pinned to what really runs on our laptop (Windows 11, Smart App Control ON).
+#
+# torch / torchvision: this installs the CPU build from PyPI. The CUDA build (cu126) installs fine
+# but Windows Smart App Control blocks its torch_cuda.dll (WinError 4551). We train on the CPU for
+# now; how to switch to the GPU build later: docs/gpu_options.md.
+torch==2.14.1
+torchvision==0.29.1
+
+ultralytics==8.4.199        # YOLO11n (AGPL-3.0, fine for a university project)
+opencv-python==5.0.0.93
+numpy==2.5.4
+scikit-learn==1.9.1
+scikit-image==0.26.0
+pillow==13.0.0
+ImageHash==4.3.2
+PyYAML==6.0.3
+matplotlib==3.11.2
+tqdm==4.70.1
+pyttsx3==2.99               # text-to-speech: SAPI on Windows, espeak on Linux
+onnx==1.23.2
+onnxruntime==1.31.1
+huggingface_hub==2.4.0      # MIT Indoor 67 download
+psutil==7.2.2               # CPU load in scripts/00_setup_check.py
+ml_dtypes==0.5.4            # needed by onnx; 0.6.0 is blocked by Smart App Control (too new to be trusted)

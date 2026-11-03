@@ -1,0 +1,108 @@
+# Smart Hat for the blind: Computer Vision part
+
+Read this file first in every session. It is the project's context and rules. The step-by-step plan is in PLAN.md.
+
+## What we are building
+A hard hat for blind users. The hardware part already exists: 8 ultrasonic sensors around the hat
+drive 8 vibration motors (Arduino UNO R4). That tells the user WHERE an obstacle is.
+
+This folder is the Computer Vision part: one USB webcam on the forehead (tilted 10 to 15 degrees
+down) connected to a laptop. The laptop runs the vision code LIVE on the camera stream and tells the
+user WHAT is in front of them, by voice and as text on the screen.
+
+Team: 5 students, Qatar University, Computer Vision course. Live demo in weeks 14 to 15.
+Final language: **Python** (approved by the course instructor).
+
+## Features (final)
+1. **Obstacles**: ready Ultralytics YOLO11n (COCO), filtered to objects useful to a walker,
+   with position from the box centre: "chair ahead", "person front-left".
+2. **Stairs head** (our trained model): `up`, `down`, `none`.
+3. **Where am I head** (our trained model): `corridor`, `elevator`, `classroom`, `office`,
+   `bathroom`, `other`.
+
+## Architecture
+```
+webcam frame (1280x720)
+  -> our pre-processing (from-scratch lecture functions, NumPy)
+  -> YOLO11n (ready, COCO, filtered)                 every frame      -> obstacles + left/ahead/right
+  -> ResNet-18 (ImageNet) -> 512 features
+        -> stairs head (up / down / none)             every 3rd frame
+        -> place head  (corridor / ... / other)       about once per second
+  -> decision: stable in 3 of last 5 checks, priority stairs > obstacles > place,
+     never repeat the same message within 3 s
+  -> voice (non-blocking) + text overlay in the GUI
+```
+Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.
+Report both and keep the better one.
+
+## Course requirements (still apply with Python)
+- At least one **from-scratch algorithm**, and use of the **lecture topics** (table below).
+- **Hardware integration**: the USB webcam live (optionally the ultrasonic distances from the UNO).
+- **Own data** with a provenance table and privacy rules (docs/datasets.md).
+- A simple **GUI**, a **live demo**, a report with numbers (accuracy, confusion matrices, FPS),
+  failure-case analysis.
+- **Oral exam: every student must be able to change the code live**, so code stays simple.
+
+| Lecture topic | Where it lives (from scratch, NumPy) |
+|---|---|
+| Image types, image formation | frame handling; pixel x -> angle -> left / ahead / right |
+| Colour models | RGB -> HSV by hand; light level from V ("dark room") |
+| Image arithmetic + rotation | brightness normalisation; rotated copies for augmentation |
+| Convolution filters | own 2-D convolution, Gaussian blur, Sobel edges |
+| Noise | own median filter |
+| Binary images | own Otsu threshold |
+| Morphology | own erosion / dilation / opening / closing |
+| Hough transform | own line voting -> classic stair-line detector (baseline vs. trained head) |
+
+## Code rules
+- Simple student-level Python. A short comment on every block saying what and why. Functions, not
+  classes, unless really needed. No features nobody asked for.
+- From-scratch functions in `src/scratch/` use plain NumPy; next to each, a test that compares it
+  with the OpenCV / scikit-image result.
+- All settings (camera index, resolution, thresholds, intervals) live in `config/app.yaml`, not in code.
+- **Runs on Windows AND Linux** (a Raspberry Pi 5 may replace the laptop later): no Windows-only
+  libraries in the live app; text-to-speech via pyttsx3 (SAPI on Windows, espeak on Linux); camera
+  opened by index from config; trained heads saved as PyTorch state_dict AND ONNX.
+- Models allowed: Ultralytics YOLO11n, torchvision ResNet-18, scikit-learn. Ultralytics is AGPL-3.0
+  (fine for a university project; say so in the report).
+
+## Hardware
+- Laptop: Lenovo Legion 5 15ACH6, AMD Ryzen 7 5800H (8 cores), 16 GB RAM,
+  NVIDIA GeForce RTX 3050 Ti Laptop GPU 4 GB, Windows 11. Code picks CUDA if available, else CPU.
+  Keep batch size about 32 at 224x224. Train with the laptop plugged in.
+- **GPU decision (2026-11-03): we train on the CPU for now; Smart App Control stays on.**
+  Windows Smart App Control blocks PyTorch's CUDA DLL (WinError 4551), so `.venv` has the CPU build of
+  torch (`torch.cuda.is_available()` is False). Step 3 follows the training rule in docs/gpu_options.md
+  (this overrides "Run on the GPU" in prompts/03_train_heads.md). How to switch to the GPU later:
+  docs/gpu_options.md.
+- Camera: a generic USB (UVC) webcam (Ikon IK-WC002 or Philips SPL6406BM, decided at purchase),
+  1280x720 for BOTH the training photos and the live app. Index set in config/app.yaml.
+- Later option: Raspberry Pi 5 runs the trained models (CPU only); training always on the laptop.
+
+## Folder layout
+```
+CLAUDE.md  PLAN.md  README.md
+prompts/             one prompt per step (01 ... 06)
+config/              data.yaml, qu_split.yaml, app.yaml
+docs/                proposal, datasets.md (provenance)
+src/                 shared code: src/scratch/ (lecture functions), src/models/, src/app/
+scripts/             numbered runnable scripts (01_..., 10_capture_qu.py, ...)
+models/              downloaded + trained weights (git-ignored)
+data/raw/            downloads exactly as received (git-ignored)
+                     MIT lives on D:, reached through the junction data/raw/mit_indoor67
+                     (mit_dir in config/data.yaml; never delete that folder recursively, see data/raw/README.md)
+data/processed/      cleaned images + CSV manifests (git-ignored)
+data/qu_photos/<head>/<class>/<place>_<nnn>.jpg   our QU photos
+results/             benchmark, dataset report, accuracy, confusion matrices, sample grids
+```
+
+## Data rules
+- Public datasets: listed in docs/datasets.md with URL, licence and date downloaded. Keep it updated.
+- Public split: **90 % train / 10 % test**, stratified, seed 42. Inside train, **10 % becomes
+  validation** for choosing settings. Never tune on the test set.
+- QU photos: a small part goes to training, most to the QU test set. **Split BY PLACE, never by
+  photo**: a staircase or room is entirely train or entirely test (config/qu_split.yaml).
+- Always report two numbers separately: public test and QU test, each with a confusion matrix.
+- Remove corrupt files and near-duplicates (perceptual hash); no near-duplicate pair across train/test.
+- Balance with a cap per class (default 500).
+- Privacy: no recognisable faces (avoid people or blur them); bathrooms only empty and with permission.

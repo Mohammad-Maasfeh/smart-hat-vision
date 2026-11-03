@@ -1,0 +1,37 @@
+# Live app settings (camera, detector, schedule). Change here, not in the code.
+
+# camera: opened by index (0 = first camera). 1280x720 for training photos AND the live app.
+camera_index: 0
+width: 1280
+height: 720
+
+# ready detector: Ultralytics YOLO11n trained on COCO (downloaded into models/ on first run)
+yolo_model: models/yolo11n.pt
+yolo_conf: 0.5            # drop boxes below this confidence
+
+# COCO classes a walker cares about; everything else YOLO finds is ignored
+keep_classes:
+  - person
+  - bicycle
+  - car
+  - motorcycle
+  - bus
+  - truck
+  - bench
+  - chair
+  - couch
+  - dining table
+  - dog
+  - potted plant
+  - traffic light
+  - stop sign
+  - fire hydrant
+
+# schedule: YOLO runs every frame, the two heads less often
+stairs_every_n_frames: 3
+place_every_n_frames: 10
+
+# decision: a label must win stable_k of the last stable_n checks before it is spoken
+stable_k: 3
+stable_n: 5
+repeat_block_s: 3         # never speak the same message again within this many seconds

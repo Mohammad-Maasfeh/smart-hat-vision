@@ -1,0 +1,13 @@
+# Data settings (used by step 2 and 3 scripts)
+cap_per_class: 500        # max images per class after cleaning
+long_side_px: 640         # resize so the long side is this many pixels
+min_short_side_px: 200    # drop images smaller than this
+phash_max_distance: 4     # near-duplicate threshold
+seed: 42
+public_test_fraction: 0.10      # 90 % train / 10 % test
+val_fraction_of_train: 0.10     # 10 % of train becomes validation
+
+# MIT Indoor 67 (2.6 GB): MIT lives on D:, reached through the junction data/raw/mit_indoor67
+# (C: is nearly full). Paths are relative to the project folder.
+mit_dir: data/raw/mit_indoor67
+hf_home: 'D:\<folder>\hf_cache'     # Hugging Face cache; scripts set HF_HOME to this (change on Linux)
