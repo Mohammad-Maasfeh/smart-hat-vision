@@ -35,3 +35,6 @@ place_every_n_frames: 10
 stable_k: 3
 stable_n: 5
 repeat_block_s: 3         # never speak the same message again within this many seconds
+
+# QU photo tool (scripts/10_capture_qu.py): one photo every this many seconds while recording
+qu_save_every_s: 0.5

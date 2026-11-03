@@ -88,6 +88,23 @@ def check_packages():
         except Exception as e:
             report("FAIL", f"import {dist}", f"{type(e).__name__}: {e}")
 
+    # parts we use later: Smart App Control can block one compiled file deep inside a package
+    # (it blocked sklearn's _sorting once, then allowed it), so import them all now
+    parts = ["sklearn.svm", "sklearn.model_selection", "sklearn.metrics", "sklearn.preprocessing",
+             "skimage.feature", "skimage.filters", "skimage.morphology", "skimage.transform",
+             "scipy.ndimage", "torchvision.models", "torchvision.transforms"]
+    failed = []
+    for name in parts:
+        try:
+            importlib.import_module(name)
+        except Exception as e:
+            failed.append(f"{name} ({e})")
+    if failed:
+        report("FAIL", "import used submodules", "; ".join(failed) +
+               " (if it says 'Application Control policy': run the check again, Windows sometimes allows it later)")
+    else:
+        report("PASS", "import used submodules", f"{len(parts)} OK ({', '.join(parts)})")
+
 
 def check_torch_device():
     import torch
@@ -103,9 +120,11 @@ def check_configs():
     cfg["app"] = load_config("app")
     cfg["data"] = load_config("data")
     need = {"app": ["camera_index", "width", "height", "yolo_model", "yolo_conf", "keep_classes",
-                    "stairs_every_n_frames", "place_every_n_frames", "stable_k", "stable_n", "repeat_block_s"],
-            "data": ["cap_per_class", "long_side_px", "min_short_side_px", "phash_max_distance", "seed",
-                     "public_test_fraction", "val_fraction_of_train", "mit_dir", "hf_home"]}
+                    "stairs_every_n_frames", "place_every_n_frames", "stable_k", "stable_n", "repeat_block_s",
+                    "qu_save_every_s"],
+            "data": ["cap_stairs", "cap_place", "long_side_px", "jpeg_quality", "min_short_side_px",
+                     "phash_max_distance", "seed", "public_test_fraction", "val_fraction_of_train", "mit_dir",
+                     "hf_home", "place_classes", "place_other_from", "stairs_none_from"]}
     for name, keys in need.items():
         missing = [k for k in keys if k not in cfg[name]]
         report("FAIL" if missing else "PASS", f"config/{name}.yaml",

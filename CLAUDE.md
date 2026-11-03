@@ -104,5 +104,11 @@ results/             benchmark, dataset report, accuracy, confusion matrices, sa
   photo**: a staircase or room is entirely train or entirely test (config/qu_split.yaml).
 - Always report two numbers separately: public test and QU test, each with a confusion matrix.
 - Remove corrupt files and near-duplicates (perceptual hash); no near-duplicate pair across train/test.
-- Balance with a cap per class (default 500).
+  Duplicate groups (`dup_group`): same Mendeley/Roboflow stem before "_output", or phash distance
+  <= 4 (also mirrored copies). One copy per group is kept; a group never spans two splits. Copies
+  with different labels (up vs down): all dropped.
+- Caps per head (config/data.yaml): stairs 450 per class ("none" = size of the larger of up/down),
+  place 250 per class. Classes stay unbalanced, so training ALWAYS uses class weights (step 3).
+- Human work lives in git: data/raw/stairs_manual_labels.csv (06_label_stairs.py) and
+  data/processed/rejected.csv + reviewed.csv (07_review.py).
 - Privacy: no recognisable faces (avoid people or blur them); bathrooms only empty and with permission.

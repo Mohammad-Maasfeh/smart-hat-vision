@@ -4,8 +4,12 @@ models/*
 !models/.gitkeep
 data/raw/*
 !data/raw/README.md
+!data/raw/stairs_manual_labels.csv
 data/processed/*
 !data/processed/.gitkeep
+# human work from the labelling (06) and review (07) tools: small, and it must not get lost
+!data/processed/rejected.csv
+!data/processed/reviewed.csv
 # privacy rule: our QU photos stay on the team's laptops, never on GitHub (folders stay, photos not)
 data/qu_photos/**/*.jpg
 __pycache__/

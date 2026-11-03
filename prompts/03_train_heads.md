@@ -13,7 +13,9 @@ from step 2 (train / val / test, public and QU). Run on the GPU.
 3. Fine-tuning, `scripts/21_finetune.py --head stairs|place`:
    - ResNet-18, new last layer for our classes, augmentation on train only (random resized crop,
      horizontal flip, small rotation up to 10 degrees, brightness/contrast jitter, slight blur)
-   - batch 32, AdamW, about 15 epochs, early stopping on val accuracy, class weights if unbalanced
+   - batch 32, AdamW, about 15 epochs, early stopping on val accuracy, class weights ALWAYS (the
+     classes are not balanced: weights from the train split, see "Class weights" in results/dataset_report.md;
+     the SVM gets class_weight too)
    - save best weights `models/<head>_resnet18.pt` and an ONNX export `models/<head>_resnet18.onnx`
      (check the ONNX output matches PyTorch on 10 images)
    - plot train/val loss and accuracy to `results/<head>_curves.png`

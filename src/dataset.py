@@ -1,0 +1,141 @@
+"""Shared dataset code for step 2 (scripts 04 to 10): where the images come from, how every image is
+opened, and the CSV files written by the two human tools (stairs labels, photo review)."""
+import csv
+import json
+import hashlib
+import re
+import xml.etree.ElementTree as ET
+from pathlib import Path
+import yaml
+from PIL import Image, ImageOps
+
+ROOT = Path(__file__).resolve().parents[1]          # project folder
+RAW = ROOT / "data" / "raw"
+PROCESSED = ROOT / "data" / "processed"
+QU_DIR = ROOT / "data" / "qu_photos"
+MANUAL_LABELS = RAW / "stairs_manual_labels.csv"     # written by scripts/06_label_stairs.py
+REJECTED = PROCESSED / "rejected.csv"               # written by scripts/07_review.py
+REVIEWED = PROCESSED / "reviewed.csv"               # pages already seen in scripts/07_review.py
+HEAD_CLASSES = {"stairs": ["up", "down", "none"],
+                "place": ["corridor", "elevator", "classroom", "office", "bathroom", "other"]}
+IMAGE_EXT = (".jpg", ".jpeg", ".png", ".gif", ".bmp")
+
+
+def rel(path):
+    """Project-relative path with "/" (same on Windows and Linux). Used as the key in every CSV."""
+    return Path(path).relative_to(ROOT).as_posix()
+
+
+def read_csv(path):
+    """All rows of a CSV file as dicts ([] if the file does not exist yet)."""
+    if not Path(path).exists():
+        return []
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def write_csv(path, rows, columns):
+    """Write rows (dicts) to a CSV file with the given columns."""
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=columns, extrasaction="ignore")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def clean_image(path, long_side):
+    """Open any image the same way: fix the EXIF rotation, make it 3-channel RGB (MIT has grayscale,
+    palette GIF and transparent PNG files), shrink so the long side is long_side (never enlarge).
+    Returns (image, (width, height) before shrinking)."""
+    with Image.open(path) as im:
+        im = ImageOps.exif_transpose(im)             # phone photos: turn them the right way up
+        if im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info:
+            im = im.convert("RGBA")
+            white = Image.new("RGB", im.size, (255, 255, 255))
+            white.paste(im, mask=im.getchannel("A"))  # transparent parts become white
+            im = white
+        else:
+            im = im.convert("RGB")
+    size = im.size
+    if max(size) > long_side:
+        scale = long_side / max(size)
+        im = im.resize((round(size[0] * scale), round(size[1] * scale)), Image.Resampling.LANCZOS)
+    return im, size
+
+
+def mit_images(mit_dir):
+    """All MIT Indoor 67 images as (path, class), read from samples.json (FiftyOne format, plain json)."""
+    samples = json.load(open(Path(mit_dir) / "samples.json", encoding="utf-8"))["samples"]
+    out = []
+    for s in samples:
+        rel_path = s["filepath"].replace("\\", "/")
+        rel_path = rel_path[rel_path.index("data/"):]  # keep the repo-relative "data/..." part
+        out.append((Path(mit_dir) / rel_path, s["ground_truth"]["label"]))
+    return out
+
+
+def direction(box_names):
+    """Box class names of one photo -> ONE label: only up boxes -> "up", only down -> "down",
+    both -> "both", only the generic "Stairs" box -> "generic"."""
+    up = any("up" in n.lower() for n in box_names)
+    down = any("down" in n.lower() for n in box_names)
+    if up and down:
+        return "both"
+    return "up" if up else "down" if down else "generic"
+
+
+def stairs_public_images():
+    """Every photo of the public stairs sets with one label: (path, label, source).
+    label: "up", "down", "both", "generic" (box without direction) or "nolabel".
+    Reads Pascal VOC XML (Mendeley, Roboflow) and YOLO txt (Roboflow's other export format).
+    Roboflow's own train/valid/test folders are simply merged (we make our own split)."""
+    folders = [(RAW / "stairs_mendeley", "mendeley")]
+    folders += [(f, "roboflow_" + f.name) for f in sorted((RAW / "stairs_roboflow").iterdir()) if f.is_dir()]
+    out = []
+    for folder, source in folders:
+        yolo_names = None
+        if (folder / "data.yaml").exists():          # YOLO export: class names in data.yaml
+            names = yaml.safe_load(open(folder / "data.yaml", encoding="utf-8"))["names"]
+            yolo_names = [names[k] for k in sorted(names)] if isinstance(names, dict) else names
+        for img in sorted(p for p in folder.rglob("*") if p.suffix.lower() in IMAGE_EXT):
+            xml = img.with_suffix(".xml")
+            txt = img.parent.parent / "labels" / (img.stem + ".txt")   # YOLO: .../images/x.jpg -> .../labels/x.txt
+            if xml.exists():
+                boxes = [o.findtext("name").strip() for o in ET.parse(xml).getroot().findall("object")]
+                out.append((img, direction(boxes), source))
+            elif yolo_names is not None and txt.exists():
+                ids = [int(line.split()[0]) for line in txt.read_text().splitlines() if line.strip()]
+                out.append((img, direction([yolo_names[i] for i in ids]), source))
+            else:
+                out.append((img, "nolabel", source))
+    return out
+
+
+def qu_images(head):
+    """Our QU photos data/qu_photos/<head>/<class>/<place>_<nnn>.jpg as (path, class, place)."""
+    out = []
+    for label in HEAD_CLASSES[head]:
+        for p in sorted((QU_DIR / head / label).glob("*.jpg")):
+            out.append((p, label, p.stem.rsplit("_", 1)[0]))
+    return out
+
+
+def name_stem(filename):
+    """Mendeley and Roboflow give copies of the same photo names like "<stem>_output...":
+    "IMG_1_output.jpg", "IMG_1_output_jpg.rf.ab12.jpg", "IMG_1_output.jpg_flip.png" -> "IMG_1".
+    Names without "_output" -> None (short names like "21" are re-used for different photos)."""
+    return filename.split("_output")[0] if "_output" in filename else None
+
+
+def processed_path(head, label, source, src):
+    """Where the cleaned copy of a photo goes: data/processed/<head>/<label>/<source>__<folder>__<name>_<id>.jpg
+    <id> = 6 characters from the original path: MIT has names that differ only in spaces or upper/lower
+    case ("Waiting Room.JPG", "Waiting_Room.jpg"), which would otherwise give the same file on Windows."""
+    name = re.sub(r"[^A-Za-z0-9_-]", "_", f"{source}__{Path(src).parent.name}__{Path(src).stem}")
+    return PROCESSED / head / label / f"{name}_{hashlib.md5(rel(src).encode()).hexdigest()[:6]}.jpg"
+
+
+def random_key(seed, text):
+    """A fixed "random" number per photo: the same on every run, and removing one photo does not
+    reshuffle the others (a rebuild after the review keeps the same selection)."""
+    return hashlib.md5(f"{seed}:{text}".encode()).hexdigest()

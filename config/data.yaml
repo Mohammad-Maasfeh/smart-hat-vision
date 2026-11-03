@@ -1,11 +1,19 @@
 # Data settings (used by step 2 and 3 scripts)
-cap_per_class: 500        # max images per class after cleaning
-long_side_px: 640         # resize so the long side is this many pixels
+cap_stairs: 450           # max images per class, stairs head ("none" = size of the larger of up/down)
+cap_place: 250            # max images per class, place head (training also uses class weights, step 3)
+long_side_px: 640         # shrink so the long side is this many pixels (smaller images are not enlarged)
+jpeg_quality: 95
 min_short_side_px: 200    # drop images smaller than this
 phash_max_distance: 4     # near-duplicate threshold
 seed: 42
 public_test_fraction: 0.10      # 90 % train / 10 % test
 val_fraction_of_train: 0.10     # 10 % of train becomes validation
+
+# Which MIT Indoor 67 classes feed which class (exact MIT spelling)
+place_classes: [corridor, elevator, classroom, office, bathroom]           # used as they are
+place_other_from: [library, lobby, auditorium, laboratorywet, waitingroom,  # "other" = even mix of these
+                   stairscase, gym, fastfood_restaurant]                    # (NOT computerroom / meeting_room)
+stairs_none_from: [corridor, office, classroom, elevator, bathroom]         # stairs "none" (NOT lobby / stairscase)
 
 # MIT Indoor 67 (2.6 GB): MIT lives on D:, reached through the junction data/raw/mit_indoor67
 # (C: is nearly full). Paths are relative to the project folder.
