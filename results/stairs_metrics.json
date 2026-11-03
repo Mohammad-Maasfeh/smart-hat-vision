@@ -1,0 +1,100 @@
+{
+  "val_accuracy": {
+    "SVM": 0.9103,
+    "fine-tuned": 0.9359
+  },
+  "kept": "fine-tuned",
+  "cpu_ms_per_photo": {
+    "SVM": 57.7,
+    "fine-tuned": 45.2
+  },
+  "gpu_ms_per_photo": null,
+  "test": {
+    "SVM": {
+      "public test": {
+        "photos": 86,
+        "accuracy": 0.8953,
+        "per_class": {
+          "up": {
+            "precision": 0.912,
+            "recall": 0.886,
+            "f1": 0.899,
+            "support": 35
+          },
+          "down": {
+            "precision": 0.7,
+            "recall": 0.875,
+            "f1": 0.778,
+            "support": 16
+          },
+          "none": {
+            "precision": 1.0,
+            "recall": 0.914,
+            "f1": 0.955,
+            "support": 35
+          }
+        },
+        "confusion": [
+          [
+            31,
+            4,
+            0
+          ],
+          [
+            2,
+            14,
+            0
+          ],
+          [
+            1,
+            2,
+            32
+          ]
+        ]
+      }
+    },
+    "fine-tuned": {
+      "public test": {
+        "photos": 86,
+        "accuracy": 0.9302,
+        "per_class": {
+          "up": {
+            "precision": 0.892,
+            "recall": 0.943,
+            "f1": 0.917,
+            "support": 35
+          },
+          "down": {
+            "precision": 0.929,
+            "recall": 0.812,
+            "f1": 0.867,
+            "support": 16
+          },
+          "none": {
+            "precision": 0.971,
+            "recall": 0.971,
+            "f1": 0.971,
+            "support": 35
+          }
+        },
+        "confusion": [
+          [
+            33,
+            1,
+            1
+          ],
+          [
+            3,
+            13,
+            0
+          ],
+          [
+            1,
+            0,
+            34
+          ]
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,202 @@
+{
+  "val_accuracy": {
+    "SVM": 0.913,
+    "fine-tuned": 0.913
+  },
+  "kept": "SVM",
+  "cpu_ms_per_photo": {
+    "SVM": 49.9,
+    "fine-tuned": 43.3
+  },
+  "gpu_ms_per_photo": null,
+  "test": {
+    "SVM": {
+      "public test": {
+        "photos": 102,
+        "accuracy": 0.8725,
+        "per_class": {
+          "corridor": {
+            "precision": 0.889,
+            "recall": 0.96,
+            "f1": 0.923,
+            "support": 25
+          },
+          "elevator": {
+            "precision": 1.0,
+            "recall": 0.6,
+            "f1": 0.75,
+            "support": 10
+          },
+          "classroom": {
+            "precision": 1.0,
+            "recall": 0.818,
+            "f1": 0.9,
+            "support": 11
+          },
+          "office": {
+            "precision": 0.909,
+            "recall": 0.909,
+            "f1": 0.909,
+            "support": 11
+          },
+          "bathroom": {
+            "precision": 0.944,
+            "recall": 0.85,
+            "f1": 0.895,
+            "support": 20
+          },
+          "other": {
+            "precision": 0.742,
+            "recall": 0.92,
+            "f1": 0.821,
+            "support": 25
+          }
+        },
+        "confusion": [
+          [
+            24,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            6,
+            0,
+            0,
+            0,
+            3
+          ],
+          [
+            0,
+            0,
+            9,
+            0,
+            0,
+            2
+          ],
+          [
+            0,
+            0,
+            0,
+            10,
+            1,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            1,
+            17,
+            2
+          ],
+          [
+            2,
+            0,
+            0,
+            0,
+            0,
+            23
+          ]
+        ]
+      }
+    },
+    "fine-tuned": {
+      "public test": {
+        "photos": 102,
+        "accuracy": 0.8922,
+        "per_class": {
+          "corridor": {
+            "precision": 0.926,
+            "recall": 1.0,
+            "f1": 0.962,
+            "support": 25
+          },
+          "elevator": {
+            "precision": 1.0,
+            "recall": 0.9,
+            "f1": 0.947,
+            "support": 10
+          },
+          "classroom": {
+            "precision": 0.909,
+            "recall": 0.909,
+            "f1": 0.909,
+            "support": 11
+          },
+          "office": {
+            "precision": 0.588,
+            "recall": 0.909,
+            "f1": 0.714,
+            "support": 11
+          },
+          "bathroom": {
+            "precision": 1.0,
+            "recall": 0.8,
+            "f1": 0.889,
+            "support": 20
+          },
+          "other": {
+            "precision": 0.955,
+            "recall": 0.84,
+            "f1": 0.894,
+            "support": 25
+          }
+        },
+        "confusion": [
+          [
+            25,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            10,
+            1,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            10,
+            0,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            4,
+            16,
+            0
+          ],
+          [
+            1,
+            0,
+            1,
+            2,
+            0,
+            21
+          ]
+        ]
+      }
+    }
+  }
+}

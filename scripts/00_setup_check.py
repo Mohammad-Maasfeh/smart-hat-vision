@@ -119,12 +119,15 @@ def check_configs():
     from src.app.config import load_config
     cfg["app"] = load_config("app")
     cfg["data"] = load_config("data")
+    cfg["train"] = load_config("train")
     need = {"app": ["camera_index", "width", "height", "yolo_model", "yolo_conf", "keep_classes",
                     "stairs_every_n_frames", "place_every_n_frames", "stable_k", "stable_n", "repeat_block_s",
                     "qu_save_every_s"],
             "data": ["cap_stairs", "cap_place", "long_side_px", "jpeg_quality", "min_short_side_px",
                      "phash_max_distance", "seed", "public_test_fraction", "val_fraction_of_train", "mit_dir",
-                     "hf_home", "place_classes", "place_other_from", "stairs_none_from"]}
+                     "hf_home", "place_classes", "place_other_from", "stairs_none_from"],
+            "train": ["svm_kernels", "svm_C", "train_layers", "batch_size", "epochs", "patience", "lr",
+                      "weight_decay", "max_minutes_per_head"]}
     for name, keys in need.items():
         missing = [k for k in keys if k not in cfg[name]]
         report("FAIL" if missing else "PASS", f"config/{name}.yaml",
