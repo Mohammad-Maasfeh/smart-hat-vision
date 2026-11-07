@@ -2,12 +2,16 @@
 Step 2: build the cleaned, balanced photo sets for both heads.
 
   sources -> clean every photo (EXIF rotation, 3-channel RGB, size check, shrink to 640)
-          -> duplicate groups: same file stem (Mendeley / Roboflow "<stem>_output") OR same picture
-             by phash, also when one copy is mirrored. Every group gets one id (dup_group).
+          -> duplicate groups, across ALL sources of a head: same file stem (Mendeley / Roboflow
+             "<stem>_output") OR same picture by phash (also when one copy is mirrored) OR a near-copy
+             (crop, burst photo: ResNet-18 features with cosine similarity >= 0.95).
+             Every group gets one id (dup_group).
           -> label conflicts: copies of one photo with different labels -> ALL copies dropped
+          -> a photo rejected in the review tool (07) or the team review (08) takes its whole group with it
+  Stairs pool photos (06 / 08) are used only with a human-given or human-confirmed up / down label.
           -> one copy per group is kept
-          -> photos rejected in the review tool (07) are left out
-          -> caps per class (stairs 450, "none" = size of the larger of up/down; place 250)
+          -> only_checked_photos (config): public photos only if a human checked them (reviewed.csv)
+          -> caps per class (stairs 450, "none" = size of the larger of up/down; place 350)
   Output: data/processed/<head>/<class>/*.jpg   cleaned copies (JPEG quality 95)
           data/processed/<head>_selected.csv    the chosen photos (path,label,source,place,dup_group,src)
           data/processed/<head>_dropped.csv     everything left out, with the reason
@@ -20,22 +24,27 @@ import collections
 from pathlib import Path
 import numpy as np
 import imagehash
+import torch
 from PIL import ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
-from src.dataset import (HEAD_CLASSES, PROCESSED, MANUAL_LABELS, REJECTED, rel, read_csv, write_csv,  # noqa: E402
-                         clean_image, mit_images, stairs_public_images, qu_images, name_stem,
-                         processed_path, random_key)
+from src.dataset import (HEAD_CLASSES, PROCESSED, MANUAL_LABELS, REJECTED, REVIEWED, HUMAN_OK, rel, read_csv,  # noqa: E402
+                         write_csv, clean_image, mit_images, places365_images, stairs_public_images,
+                         qu_images, name_stem, processed_path, random_key, suspect_rejections)
+from src.models.features import EVAL_TRANSFORM, feature_extractor  # noqa: E402
 
 cfg = load_config("data")
 MIT_DIR = ROOT / cfg["mit_dir"]
+PLACES_DIR = ROOT / cfg["places365_dir"]
 SOURCE_RANK = {"mendeley": 0, "mit": 1}             # which copy of a duplicate group we keep (lower first);
-                                                     # Roboflow (640x640 stretched) and hand-labelled copies = 2
+                                                     # Roboflow (640x640 stretched), Places365 (256x256) and
+                                                     # hand-labelled copies = 2
+FEATURE_CACHE = PROCESSED / "dedup_features.npz"     # ResNet-18 features of every candidate, by source path
 
 
-def collect(head, mit, manual):
+def collect(head, mit, places, manual):
     """All candidate photos of one head (dicts), and the ones already dropped (no usable label)."""
     cands, dropped = [], []
 
@@ -45,29 +54,46 @@ def collect(head, mit, manual):
     def drop(path, label, source, reason):
         dropped.append(dict(src=path, label=label, source=source, reason=reason))
 
+    def hand_labelled(path, source):
+        """A photo of the labelling pool (06 / 08): used only when its up / down label was typed or
+        confirmed by a human (AI-assisted labelling, human-verified)."""
+        row = manual.get(rel(path))
+        if row is None:
+            drop(path, "", source, "no direction: not labelled yet")
+        elif row["label"] not in ("up", "down"):
+            drop(path, "", source, "no direction: marked not usable")
+        elif row["decided_by"] in HUMAN_OK or (row["decided_by"] == "claude_suggested" and cfg["count_claude_suggested"]):
+            add(path, row["label"], source)
+        elif row["decided_by"] == "human_rejected":
+            drop(path, "", source, f"no direction: a human rejected Claude's \"{row['label']}\"")
+        else:
+            drop(path, "", source, f"no direction: Claude's \"{row['label']}\" not confirmed yet")
+
     if head == "stairs":
         for path, label, source in stairs_public_images():
             if label in ("up", "down"):
                 add(path, label, source)
             elif label == "generic":                 # box without direction: usable only with a hand label
-                hand = manual.get(rel(path))
-                if hand in ("up", "down"):
-                    add(path, hand, "roboflow_manual")
-                else:
-                    drop(path, "", source, "no direction: " + ("marked not usable" if hand else "not labelled yet"))
+                hand_labelled(path, "roboflow_manual")
             else:
                 drop(path, "", source, {"both": "both up and down boxes", "nolabel": "no label file"}[label])
         for path, mit_class in mit:
             if mit_class in cfg["stairs_none_from"]:
                 add(path, "none", "mit", group_class=mit_class)
-            elif mit_class == "stairscase" and manual.get(rel(path)) in ("up", "down"):
-                add(path, manual[rel(path)], "mit_manual")
+            elif mit_class == "stairscase":
+                hand_labelled(path, "mit_manual")
+        for path, category in places:
+            if category == cfg["places365_stairs"]:
+                hand_labelled(path, "places365_manual")
     else:
         for path, mit_class in mit:
             if mit_class in cfg["place_classes"]:
                 add(path, mit_class, "mit", group_class=mit_class)
             elif mit_class in cfg["place_other_from"]:
                 add(path, "other", "mit", group_class=mit_class)
+        for path, category in places:                # Places365: extra photos for 5 of the 6 classes
+            if category in cfg["places365_to_place"]:
+                add(path, cfg["places365_to_place"][category], "places365", group_class="places365/" + category)
 
     for path, label, place in qu_images(head):       # our QU photos (none yet is fine)
         add(path, label, "qu", place=place)
@@ -96,10 +122,35 @@ def clean_and_hash(cands, dropped):
     return kept
 
 
-def duplicate_groups(cands):
+def resnet_features(cands):
+    """ImageNet ResNet-18 features (512 numbers) of every candidate, scaled to length 1 so that a dot
+    product is the cosine similarity. Cached by source path in data/processed/dedup_features.npz,
+    so a rebuild only computes the new photos."""
+    cache = {}
+    if FEATURE_CACHE.exists():
+        data = np.load(FEATURE_CACHE)
+        cache = dict(zip(data["paths"], data["features"]))
+    todo = [c for c in cands if rel(c["src"]) not in cache]
+    if todo:
+        print(f"  ResNet-18 features of {len(todo)} new photos (CPU, about 1 minute per 1500) ...")
+        model = feature_extractor()
+        with torch.no_grad():
+            for i in range(0, len(todo), 32):        # batches of 32, photos opened like everywhere else
+                batch = todo[i:i + 32]
+                x = torch.stack([EVAL_TRANSFORM(clean_image(c["src"], cfg["long_side_px"])[0]) for c in batch])
+                for c, f in zip(batch, model(x).numpy()):
+                    cache[rel(c["src"])] = f
+        np.savez(FEATURE_CACHE, paths=np.array(list(cache)), features=np.array(list(cache.values())))
+    feats = np.array([cache[rel(c["src"])] for c in cands])
+    return feats / np.linalg.norm(feats, axis=1, keepdims=True)
+
+
+def duplicate_groups(cands, feats=None):
     """Union-find: two photos are in the same group if
        - both come from Mendeley / Roboflow and have the same stem before "_output", or
-       - their phashes differ in <= phash_max_distance bits (also comparing with the mirror image).
+       - their phashes differ in <= phash_max_distance bits (also comparing with the mirror image), or
+       - (only when feats is given) their ResNet-18 features have cosine similarity >= near_copy_min_cosine:
+         crops and burst photos of the same scene, which phash does not catch.
     Returns the group number of every candidate."""
     parent = list(range(len(cands)))
 
@@ -130,30 +181,56 @@ def duplicate_groups(cands):
         near = (np.bitwise_count(h[i + 1:] ^ h[i]) <= t) | (np.bitwise_count(h_mirror[i + 1:] ^ h[i]) <= t)
         for j in np.nonzero(near)[0]:
             join(i, i + 1 + int(j))
+
+    # near-copy: cosine similarity of the features (one photo against all later ones)
+    if feats is not None:
+        for i in range(len(cands) - 1):
+            near = feats[i + 1:] @ feats[i] >= cfg["near_copy_min_cosine"]
+            for j in np.nonzero(near)[0]:
+                join(i, i + 1 + int(j))
     return [find(i) for i in range(len(cands))]
 
 
-def keep_one_per_group(head, cands, groups, dropped):
-    """Give every group an id; drop ALL copies if they disagree on the label; else keep one copy
-    (Mendeley / MIT original first, then the biggest)."""
+def keep_one_per_group(head, cands, groups, copies, rejected, dropped):
+    """Give every group an id; drop ALL copies if they disagree on the label or if one of them was
+    rejected in the review tool; else keep one copy (Mendeley / MIT original first, then the biggest).
+    groups = all groups (with near-copies); copies = groups without near-copies (only for the reason text)."""
     members = collections.defaultdict(list)
-    for c, g in zip(cands, groups):
+    for c, g, k in zip(cands, groups, copies):
+        c["copy_group"] = k
         members[g].append(c)
     kept = []
     ordered = sorted(members.values(), key=lambda group: min(rel(c["src"]) for c in group))
     for n, group in enumerate(ordered, start=1):
         for c in group:
             c["dup_group"] = f"{head}_{n:05d}"
+            c["out"] = processed_path(head, c["label"], c["source"], c["src"])   # where it would be saved
         labels = sorted({c["label"] for c in group})
-        if len(labels) > 1:
+        marked = [rejected[rel(c["out"])] for c in group if rel(c["out"]) in rejected]
+        if len(labels) > 1 or marked:
+            reason = ("label conflict: copies say " + " vs ".join(labels) if len(labels) > 1
+                      else f"rejected in review: {marked[0]}")
             for c in group:
-                dropped.append(dict(c, reason="label conflict: copies say " + " vs ".join(labels)))
+                dropped.append(dict(c, reason=reason))
             continue
         group.sort(key=lambda c: (SOURCE_RANK.get(c["source"], 2), -c["pixels"], rel(c["src"])))
         kept.append(group[0])
         for c in group[1:]:
-            dropped.append(dict(c, reason=f"duplicate: copy of {rel(group[0]['src'])}"))
+            what = "duplicate: copy of" if c["copy_group"] == group[0]["copy_group"] else "near-copy: almost the same as"
+            dropped.append(dict(c, reason=f"{what} {rel(group[0]['src'])}"))
     return kept
+
+
+def only_checked(kept, checked, dropped):
+    """After the team review: a public photo is used only if a human has seen it (in reviewed.csv), so
+    photos that were never checked do not slip in to fill a class up to its cap. QU photos always count."""
+    out = []
+    for c in kept:
+        if c["source"] == "qu" or rel(c["out"]) in checked:
+            out.append(c)
+        else:
+            dropped.append(dict(c, reason="not checked by a human"))
+    return out
 
 
 def pick(items, n):
@@ -209,25 +286,18 @@ def write_images(head, selected):
                 p.unlink()
 
 
-def build(head, mit, manual, rejected):
+def build(head, mit, places, manual, rejected, checked):
     print(f"\n== {head} ==")
-    cands, dropped = collect(head, mit, manual)
+    cands, dropped = collect(head, mit, places, manual)
     print(f"  {len(cands)} candidate photos, opening them ...")
     cands = clean_and_hash(cands, dropped)
-    kept = keep_one_per_group(head, cands, duplicate_groups(cands), dropped)
-
-    # where each photo will be saved; photos marked wrong in the review tool are left out
-    for c in kept:
-        c["out"] = processed_path(head, c["label"], c["source"], c["src"])
+    groups = duplicate_groups(cands, resnet_features(cands))
+    kept = keep_one_per_group(head, cands, groups, duplicate_groups(cands), rejected, dropped)
     assert len({c["out"] for c in kept}) == len(kept), "two photos would get the same file name"
-    reviewed_ok = []
-    for c in kept:
-        if rel(c["out"]) in rejected:
-            dropped.append(dict(c, reason=f"rejected in review: {rejected[rel(c['out'])]}"))
-        else:
-            reviewed_ok.append(c)
+    if cfg["only_checked_photos"]:
+        kept = only_checked(kept, checked, dropped)
 
-    selected = apply_caps(head, reviewed_ok, dropped)
+    selected = apply_caps(head, kept, dropped)
     write_images(head, selected)
 
     # the two CSV files
@@ -255,9 +325,24 @@ if __name__ == "__main__":
     for name in cfg["place_classes"] + cfg["place_other_from"] + cfg["stairs_none_from"]:
         assert name in classes, f"MIT has no class '{name}' (check the spelling in config/data.yaml)"
 
-    manual = {r["file"]: r["label"] for r in read_csv(MANUAL_LABELS)}
-    rejected = {r["path"]: r["reason"] for r in read_csv(REJECTED)}
-    print(f"hand labels: {len(manual)}, rejected in review: {len(rejected)}")
+    places = places365_images(PLACES_DIR)
+    if places:
+        categories = collections.Counter(c for _, c in places)
+        print(f"Places365 val: {len(places)} photos, used: "
+              + ", ".join(f"{k} ({categories[k]})" for k in list(cfg["places365_to_place"]) + [cfg["places365_stairs"]]))
+        for name in list(cfg["places365_to_place"]) + [cfg["places365_stairs"]]:
+            assert name in categories, f"Places365 has no category '{name}' (check config/data.yaml)"
+    else:
+        print("Places365: not downloaded (python scripts/00_places365.py), continuing without it")
+
+    manual = {r["file"]: dict(r, decided_by=r.get("decided_by") or "human_labelled")   # old CSV: typed in 06
+              for r in read_csv(MANUAL_LABELS)}
+    rejected = suspect_rejections(cfg["count_claude_suggested"])           # suspects Claude / a human judged wrong
+    rejected.update({r["path"]: r["reason"] for r in read_csv(REJECTED)})  # marked in 07_review.py / team review
+    checked = {r["path"] for r in read_csv(REVIEWED)}                      # photos a human has seen
+    who = collections.Counter(r["decided_by"] for r in manual.values())
+    print(f"stairs pool labels: {len(manual)} {dict(who)}; rejected photos: {len(rejected)}; "
+          f"checked by a human: {len(checked)} (only these: {cfg['only_checked_photos']})")
     for head in HEAD_CLASSES:
-        build(head, mit, manual, rejected)
+        build(head, mit, places, manual, rejected, checked)
     print("\nnext: python scripts/05_make_splits.py")

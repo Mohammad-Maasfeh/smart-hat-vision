@@ -1,5 +1,5 @@
 """Shared dataset code for step 2 (scripts 04 to 10): where the images come from, how every image is
-opened, and the CSV files written by the two human tools (stairs labels, photo review)."""
+opened, and the CSV files written by the human tools (stairs labels, photo review, team review)."""
 import csv
 import json
 import hashlib
@@ -13,12 +13,20 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
 QU_DIR = ROOT / "data" / "qu_photos"
-MANUAL_LABELS = RAW / "stairs_manual_labels.csv"     # written by scripts/06_label_stairs.py
-REJECTED = PROCESSED / "rejected.csv"               # written by scripts/07_review.py
-REVIEWED = PROCESSED / "reviewed.csv"               # pages already seen in scripts/07_review.py
+MANUAL_LABELS = RAW / "stairs_manual_labels.csv"     # stairs pool labels: 06_label_stairs.py / 08_team_review.py
+MANUAL_COLUMNS = ["file", "label", "model_says", "unsure", "decided_by"]
+REJECTED = PROCESSED / "rejected.csv"               # photos marked wrong: 07_review.py, 08_team_review.py
+REJECTED_COLUMNS = ["path", "head", "label", "reason", "decided_by"]
+REVIEWED = PROCESSED / "reviewed.csv"               # photos a human has checked: 07_review.py, 08_team_review.py
+SUSPECT_REVIEW = PROCESSED / "suspect_review.csv"   # Claude's verdict on the step-3 suspects, 08_team_review.py
+SUSPECT_COLUMNS = ["path", "head", "label", "claude_says", "model_says", "p_label", "decided_by"]
+# decided_by: claude_suggested (not checked yet), human_confirmed / human_rejected (team review, 08),
+# human_labelled (typed in 06_label_stairs.py). Only labels a human gave or confirmed are used.
+HUMAN_OK = ("human_confirmed", "human_labelled")
 HEAD_CLASSES = {"stairs": ["up", "down", "none"],
                 "place": ["corridor", "elevator", "classroom", "office", "bathroom", "other"]}
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".gif", ".bmp")
+FOLDER_LABELS = {"upstair": "up", "downstair": "down"}   # Roboflow "folder format" (staircaseclassify)
 
 
 def rel(path):
@@ -74,6 +82,23 @@ def mit_images(mit_dir):
     return out
 
 
+def places365_images(places_dir):
+    """All Places365 validation photos as (path, category), e.g. category "corridor" or "elevator/door".
+    Read from the two text files that come with the download. [] if Places365 is not downloaded."""
+    places_dir = Path(places_dir)
+    if not (places_dir / "places365_val.txt").exists():
+        return []
+    names = {}
+    for line in open(places_dir / "categories_places365.txt", encoding="utf-8"):
+        name, number = line.split()
+        names[number] = name[3:]                     # "/e/elevator/door" -> "elevator/door"
+    out = []
+    for line in open(places_dir / "places365_val.txt", encoding="utf-8"):
+        file, number = line.split()
+        out.append((places_dir / "val_256" / file, names[number]))
+    return out
+
+
 def direction(box_names):
     """Box class names of one photo -> ONE label: only up boxes -> "up", only down -> "down",
     both -> "both", only the generic "Stairs" box -> "generic"."""
@@ -87,7 +112,8 @@ def direction(box_names):
 def stairs_public_images():
     """Every photo of the public stairs sets with one label: (path, label, source).
     label: "up", "down", "both", "generic" (box without direction) or "nolabel".
-    Reads Pascal VOC XML (Mendeley, Roboflow) and YOLO txt (Roboflow's other export format).
+    Reads Pascal VOC XML (Mendeley, Roboflow), YOLO txt (Roboflow's other export format) and the
+    folder format (staircaseclassify: train/upstair/x.jpg, the class is the folder name).
     Roboflow's own train/valid/test folders are simply merged (we make our own split)."""
     folders = [(RAW / "stairs_mendeley", "mendeley")]
     folders += [(f, "roboflow_" + f.name) for f in sorted((RAW / "stairs_roboflow").iterdir()) if f.is_dir()]
@@ -106,6 +132,8 @@ def stairs_public_images():
             elif yolo_names is not None and txt.exists():
                 ids = [int(line.split()[0]) for line in txt.read_text().splitlines() if line.strip()]
                 out.append((img, direction([yolo_names[i] for i in ids]), source))
+            elif img.parent.name in FOLDER_LABELS:
+                out.append((img, FOLDER_LABELS[img.parent.name], source))
             else:
                 out.append((img, "nolabel", source))
     return out
@@ -133,6 +161,21 @@ def processed_path(head, label, source, src):
     case ("Waiting Room.JPG", "Waiting_Room.jpg"), which would otherwise give the same file on Windows."""
     name = re.sub(r"[^A-Za-z0-9_-]", "_", f"{source}__{Path(src).parent.name}__{Path(src).stem}")
     return PROCESSED / head / label / f"{name}_{hashlib.md5(rel(src).encode()).hexdigest()[:6]}.jpg"
+
+
+def suspect_rejections(count_claude_suggested=False):
+    """The suspects that are WRONG, as {processed path: reason}: Claude said "wrong label" / "bad photo" /
+    "face" and a human confirmed it, or Claude said "right" and a human disagreed. Rows not checked yet
+    (claude_suggested) count only with count_claude_suggested=True (config/data.yaml)."""
+    out = {}
+    for r in read_csv(SUSPECT_REVIEW):
+        if r["decided_by"] == "claude_suggested" and count_claude_suggested and r["claude_says"] != "right":
+            out[r["path"]] = f"{r['claude_says']} (Claude, not checked yet)"
+        elif r["decided_by"] == "human_confirmed" and r["claude_says"] != "right":
+            out[r["path"]] = f"{r['claude_says']} (Claude, human-confirmed)"
+        elif r["decided_by"] == "human_rejected" and r["claude_says"] == "right":
+            out[r["path"]] = "wrong (a human disagreed with Claude's \"right\")"
+    return out
 
 
 def random_key(seed, text):

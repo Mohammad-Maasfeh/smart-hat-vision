@@ -20,8 +20,11 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 RAW = ROOT / "data" / "raw"
 TEST_IMAGE = ROOT / "results" / "camera_test.jpg"
-EXPECTED_STAIRS = {"stairs_mendeley": 505, "stairs_roboflow/katti": 516}   # image counts from step 0
+EXPECTED_STAIRS = {"stairs_mendeley": 502, "stairs_roboflow/katti": 516,   # image counts from step 0 (Mendeley:
+                   "stairs_roboflow/staircaseclassify": 1523}                 # 3 without label deleted, see
+                                                                              # results/removed_files.md)
 EXPECTED_MIT = 15620
+EXPECTED_PLACES365 = 36500                           # validation set, small 256 px
 rows = []                                            # (result, check, details) for the report
 cfg = {}                                             # filled by check_configs
 
@@ -124,8 +127,10 @@ def check_configs():
                     "stairs_every_n_frames", "place_every_n_frames", "stable_k", "stable_n", "repeat_block_s",
                     "qu_save_every_s"],
             "data": ["cap_stairs", "cap_place", "long_side_px", "jpeg_quality", "min_short_side_px",
-                     "phash_max_distance", "seed", "public_test_fraction", "val_fraction_of_train", "mit_dir",
-                     "hf_home", "place_classes", "place_other_from", "stairs_none_from"],
+                     "phash_max_distance", "near_copy_min_cosine", "count_claude_suggested", "only_checked_photos",
+                     "seed", "public_test_fraction",
+                     "val_fraction_of_train", "mit_dir", "hf_home", "place_classes", "place_other_from",
+                     "stairs_none_from", "places365_dir", "places365_to_place", "places365_stairs"],
             "train": ["svm_kernels", "svm_C", "train_layers", "batch_size", "epochs", "patience", "lr",
                       "weight_decay", "max_minutes_per_head"]}
     for name, keys in need.items():
@@ -232,6 +237,13 @@ def check_data():
     ok = n == len(samples) == EXPECTED_MIT
     report("PASS" if ok else "FAIL", "data MIT Indoor 67",
            f"{n} image files, {len(samples)} in samples.json (expected {EXPECTED_MIT}) via {where}")
+
+    places = ROOT / cfg["data"]["places365_dir"]
+    where = f"{cfg['data']['places365_dir']}" + (f" -> junction to {os.path.realpath(places)}"
+                                                if os.path.isjunction(places) else "")
+    n = len(list((places / "val_256").glob("*.jpg")))
+    report("PASS" if n == EXPECTED_PLACES365 else "FAIL", "data Places365 val",
+           f"{n} image files (expected {EXPECTED_PLACES365}) via {where}")
 
 
 def check_disk():

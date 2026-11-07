@@ -1,21 +1,41 @@
 # Data settings (used by step 2 and 3 scripts)
 cap_stairs: 450           # max images per class, stairs head ("none" = size of the larger of up/down)
-cap_place: 250            # max images per class, place head (training also uses class weights, step 3)
+cap_place: 350            # max images per class, place head (training also uses class weights, step 3)
 long_side_px: 640         # shrink so the long side is this many pixels (smaller images are not enlarged)
 jpeg_quality: 95
 min_short_side_px: 200    # drop images smaller than this
 phash_max_distance: 4     # near-duplicate threshold
+near_copy_min_cosine: 0.95   # ResNet-18 feature similarity: crops / burst photos of the same scene = one group
+count_claude_suggested: false  # true = Claude's labels / suspect verdicts count before a human checked them
+only_checked_photos: true      # public photos are used only if a human checked them (data/processed/reviewed.csv,
+                               # team review 2026-11-07); QU photos always count. To add NEW public photos:
+                               # false -> rebuild -> check them in 07_review.py -> true -> rebuild
 seed: 42
 public_test_fraction: 0.10      # 90 % train / 10 % test
 val_fraction_of_train: 0.10     # 10 % of train becomes validation
 
 # Which MIT Indoor 67 classes feed which class (exact MIT spelling)
 place_classes: [corridor, elevator, classroom, office, bathroom]           # used as they are
-place_other_from: [library, lobby, auditorium, laboratorywet, waitingroom,  # "other" = even mix of these
-                   stairscase, gym, fastfood_restaurant]                    # (NOT computerroom / meeting_room)
+place_other_from: [library, lobby, poolinside, laboratorywet, waitingroom,  # "other" = even mix of these
+                   stairscase, gym, fastfood_restaurant]                    # (NOT computerroom / meeting_room;
+                                                                            #  NOT auditorium: looks like a lecture room)
 stairs_none_from: [corridor, office, classroom, elevator, bathroom]         # stairs "none" (NOT lobby / stairscase)
 
 # MIT Indoor 67 (2.6 GB): MIT lives on D:, reached through the junction data/raw/mit_indoor67
 # (C: is nearly full). Paths are relative to the project folder.
 mit_dir: data/raw/mit_indoor67
 hf_home: 'D:\<folder>\hf_cache'     # Hugging Face cache; scripts set HF_HOME to this (change on Linux)
+
+# Places365 validation set, small 256 px (100 photos per category). Lives on D:, reached through the
+# junction data/raw/places365 (same as MIT). Download: python scripts/00_places365.py
+places365_dir: data/raw/places365
+places365_to_place:              # Places365 category -> our place class
+  corridor: corridor
+  elevator/door: elevator
+  elevator_lobby: elevator
+  classroom: classroom
+  lecture_room: classroom
+  office: office
+  office_cubicles: office
+  bathroom: bathroom
+places365_stairs: staircase      # goes to the stairs labelling tool (06), like MIT stairscase

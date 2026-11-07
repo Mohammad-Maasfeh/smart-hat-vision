@@ -1,123 +1,238 @@
-# Step 3: accuracy of the two heads
+# Step 3: accuracy of the two heads (data round 2)
 
-Date: 2026-11-03. Trained and tested on the **CPU** (Smart App Control blocks CUDA, see docs/gpu_options.md).
-Data: `data/processed/<head>_manifest.csv` (step 2). Settings: `config/train.yaml`.
-Scripts: `20_train_svm.py`, `21_finetune.py`, `22_evaluate.py` (numbers in `results/<head>_metrics.json`).
+Date: 2026-11-07. Trained and tested on the **CPU** (Smart App Control blocks CUDA, see docs/gpu_options.md).
+Data: `data/processed/<head>_manifest.csv` (data round 2, after the team review). Settings: `config/train.yaml`,
+**unchanged since the first run** (git commit 3fbbb17, 2026-11-03).
+Scripts: `20_train_svm.py`, `21_finetune.py`, `22_evaluate.py` (numbers in `results/<head>_metrics.json`) and
+`23_compare_first_run.py` (fair before / after, numbers in `results/<head>_compare.json`).
 
 - **SVM baseline**: frozen ImageNet ResNet-18 -> 512 features -> scaling -> SVM with `class_weight="balanced"`.
   Kernel (linear / RBF) and C (0.01 to 100) chosen on the **val** split only.
-- **Fine-tuned ResNet-18**: new last layer; only `layer4` and `fc` learn (8.4 M of 11.2 M weights), the rest
-  frozen. Augmentation on train only (random resized crop, mirror, rotation up to 10 degrees, brightness /
-  contrast, slight blur), class weights in the loss, AdamW (lr 0.0003), batch 32, early stopping on val
-  accuracy (patience 4). Epoch 1 was timed first: about 30 s, so 15 epochs = about 8 min per head (limit 60).
-- **Which model we keep**: the better **val** accuracy; on a tie the simpler SVM. The test sets were not
-  used to choose anything.
-- **QU test**: no QU photos yet, so there is no QU column with numbers. It will be added when the photos exist.
-- Uncertainty: with about 90 to 100 test photos, an accuracy has a 95 % margin of about +-5 to 6 points.
+- **Fine-tuned ResNet-18**: new last layer; only `layer4` and `fc` learn, the rest frozen. Augmentation on train
+  only, class weights in the loss, AdamW (lr 0.0003), batch 32, early stopping on val accuracy (patience 4).
+- **Which model we keep**: the better **val** accuracy; on a tie the simpler SVM. The test sets were not used
+  to choose anything.
+- **QU test**: no QU photos yet, so there is no QU column with numbers.
+- Uncertainty: with 100 to 150 test photos, an accuracy has a 95 % margin of about +-4 to 6 points; for one class
+  with 9 to 15 test photos, one photo moves its recall by 7 to 11 points.
 
-## Stairs head (up / down / none)
+## What changed in the data (first run -> data round 2)
 
-| model | val (78) | public test (86) | QU test | CPU ms / photo | GPU |
+1. Near-copies (crops, burst photos: ResNet-18 cosine >= 0.95) are now in the same duplicate group, so they never
+   end up in two splits.
+2. New photos: Places365 (place head; 256 px), the stairs labelling pool (Roboflow photos without direction, MIT
+   "stairscase", Places365 "staircase") labelled by Claude, "other" without auditorium (looks like a lecture
+   room; replaced by indoor pool).
+3. **Team review**: the team checked all 2 985 photos of the class folders and moved 483 into `_wrong`
+   (elevator 206, office 65, classroom 60, other 46, corridor 40, bathroom 19, down 19, none 15, up 13); those and
+   75 copies of them are out. Only photos the team checked are used (2 502).
+
+| photos (train / val / test) | first run | data round 2 |
+|---|---|---|
+| stairs: up | 282 / 31 / 35 | 353 / 40 / 44 |
+| stairs: down | 136 / 16 / 16 | 126 / 14 / 15 |
+| stairs: none | 282 / 31 / 35 | 352 / 39 / 44 |
+| place: corridor | 203 / 22 / 25 | 251 / 28 / 31 |
+| place: elevator | 81 / 9 / 10 | 74 / 9 / 9 |
+| place: classroom | 91 / 11 / 11 | 204 / 23 / 26 |
+| place: office | 87 / 10 / 11 | 195 / 22 / 24 |
+| place: bathroom | 160 / 17 / 20 | 223 / 24 / 28 |
+| place: other | 202 / 23 / 25 | 247 / 27 / 30 |
+
+## Before / after
+
+Two kinds of numbers:
+
+- **own test set**: each run on its own test set. These are different photos: the new test set is bigger and,
+  for the place head, 40 of its 148 photos are Places365 photos (the first-run test set was all MIT).
+- **same photos (fair)**: the saved first-run models and the new models on the same photos: the new test set
+  without every photo the first run used. Left out: **stairs 73 of 103** (67 were in the first run's train
+  split, 6 in its val split, 0 more as copies / near-copies); **place 88 of 148** (85 in train, 3 in val, 0
+  copies). This leaves 30 stairs and 60 place photos. Note what is left: mostly photos from sources that are
+  new in round 2 (place: 40 Places365 + 20 MIT; stairs: 13 of the 18 up / down photos are hand-labelled pool
+  photos). Neither model saw these photos, but the new models saw other photos of the same kinds, so this gain
+  mixes "cleaner labels" with "more kinds of photos".
+
+### Stairs head (up / down / none)
+
+| | first run | data round 2 |
+|---|---|---|
+| SVM: val accuracy | 0.910 | 0.946 |
+| SVM: own test | 0.895 (77 / 86) | 0.922 (95 / 103) |
+| SVM: same 30 photos | 0.900 (27 / 30) | 0.933 (28 / 30) |
+| fine-tuned: val accuracy | 0.936 | 0.935 |
+| fine-tuned: own test | 0.930 (80 / 86) | **0.981** (101 / 103) |
+| fine-tuned: same 30 photos | 0.867 (26 / 30) | 0.967 (29 / 30) |
+| kept (val rule) | fine-tuned | **SVM** (by one val photo) |
+
+Per class, own test sets (first run -> data round 2):
+
+| class (test photos) | SVM recall | SVM F1 | fine-tuned recall | fine-tuned F1 |
+|---|---|---|---|---|
+| up (35 -> 44) | 0.89 -> 0.95 | 0.90 -> 0.94 | 0.94 -> 0.95 | 0.92 -> 0.98 |
+| down (16 -> 15) | 0.88 -> **0.73** | 0.78 -> 0.76 | 0.81 -> **1.00** | 0.87 -> 0.94 |
+| none (35 -> 44) | 0.91 -> 0.95 | 0.95 -> 0.95 | 0.97 -> 1.00 | 0.97 -> 1.00 |
+
+Per class, same 30 photos (recall, first run -> data round 2):
+
+| class (photos) | SVM | fine-tuned |
+|---|---|---|
+| up (14) | 0.93 -> 0.93 | 0.86 -> 0.93 |
+| down (4) | 0.50 -> 0.75 | 0.50 -> 1.00 |
+| none (12) | 1.00 -> 1.00 | 1.00 -> 1.00 |
+
+30 photos with 4 "down" are too few for strong claims: the differences are 1 to 3 photos.
+
+### Place head (corridor / elevator / classroom / office / bathroom / other)
+
+| | first run | data round 2 |
+|---|---|---|
+| SVM: val accuracy | 0.913 | 0.917 |
+| SVM: own test | 0.873 (89 / 102) | 0.858 (127 / 148) |
+| SVM: same 60 photos | 0.550 (33 / 60) | **0.767** (46 / 60) |
+| fine-tuned: val accuracy | 0.913 | 0.902 |
+| fine-tuned: own test | 0.892 (91 / 102) | 0.838 (124 / 148) |
+| fine-tuned: same 60 photos | 0.600 (36 / 60) | 0.750 (45 / 60) |
+| kept (val rule) | SVM | **SVM** |
+
+Per class, own test sets (first run -> data round 2):
+
+| class (test photos) | SVM recall | SVM F1 | fine-tuned recall | fine-tuned F1 |
+|---|---|---|---|---|
+| corridor (25 -> 31) | 0.96 -> 0.87 | 0.92 -> 0.89 | 1.00 -> 0.94 | 0.96 -> 0.94 |
+| elevator (10 -> 9) | 0.60 -> **1.00** | 0.75 -> 0.90 | 0.90 -> 0.89 | 0.95 -> 0.84 |
+| classroom (11 -> 26) | 0.82 -> 0.81 | 0.90 -> 0.84 | 0.91 -> 0.77 | 0.91 -> 0.80 |
+| office (11 -> 24) | 0.91 -> 0.92 | 0.91 -> 0.86 | 0.91 -> 0.75 | 0.71 -> 0.84 |
+| bathroom (20 -> 28) | 0.85 -> 0.89 | 0.90 -> 0.94 | 0.80 -> 0.86 | 0.89 -> 0.87 |
+| other (25 -> 30) | 0.92 -> 0.77 | 0.82 -> 0.75 | 0.84 -> 0.83 | 0.89 -> 0.75 |
+
+Per class, same 60 photos (recall, first run -> data round 2):
+
+| class (photos) | SVM | fine-tuned |
+|---|---|---|
+| corridor (10) | 0.80 -> 0.80 | 0.90 -> 0.90 |
+| elevator (0) | no photos | no photos |
+| classroom (14) | 0.21 -> **0.71** | 0.21 -> **0.71** |
+| office (12) | 0.33 -> 0.83 | 0.67 -> 0.50 |
+| bathroom (11) | 0.64 -> 0.73 | 0.55 -> 0.73 |
+| other (13) | 0.85 -> 0.77 | 0.77 -> 0.92 |
+
+What this says:
+
+- **Own test, place head, looks worse (0.873 -> 0.858) but is a harder test set.** On its 108 MIT photos the new
+  SVM gets 0.907, on its 40 Places365 photos 0.725 (fine-tuned: 0.898 / 0.675). Places365 photos are small
+  (256 px) and much more varied than MIT's professional room photos. The first-run test set had no such photos.
+- **Same photos: the new models are clearly better on the place head** (SVM +22 points, fine-tuned +15). Most of
+  the gain is classroom: the first run called 10 of 14 lecture rooms "other", because its "other" class
+  contained auditoriums. With auditorium gone from "other" and lecture rooms added to classroom, this is fixed.
+- **Stairs: better on every number except SVM down recall**, which fell from 0.88 to 0.73 (11 of 15). The
+  fine-tuned model finds all 15 down photos.
+- No elevator photo is in the fair set: all 9 elevator test photos were in the first run's train split, so the
+  first-run models cannot be scored fairly on elevators.
+
+## Data round 2 results (full new test set)
+
+### Stairs head
+
+| model | val (93) | public test (103) | QU test | CPU ms / photo | GPU |
 |---|---|---|---|---|---|
-| SVM (linear, C = 0.1) | 0.910 | 0.895 (77 / 86) | no photos yet | 37 to 58 | blocked |
-| **fine-tuned ResNet-18** (best epoch 2 of 6, 3.0 min) | **0.936** | **0.930** (80 / 86) | no photos yet | 32 to 45 | blocked |
-
-Per class, public test (P = precision, R = recall):
+| **SVM (linear, C = 0.01)** | **0.946** | 0.922 (95 / 103) | no photos yet | 26 | blocked |
+| fine-tuned ResNet-18 (best epoch 4 of 8, 4.8 min) | 0.935 | 0.981 (101 / 103) | no photos yet | 29 | blocked |
 
 | class (test photos) | SVM P | SVM R | SVM F1 | fine-tuned P | fine-tuned R | fine-tuned F1 |
 |---|---|---|---|---|---|---|
-| up (35) | 0.91 | 0.89 | 0.90 | 0.89 | 0.94 | 0.92 |
-| down (16) | 0.70 | 0.88 | 0.78 | 0.93 | 0.81 | 0.87 |
-| none (35) | 1.00 | 0.91 | 0.95 | 0.97 | 0.97 | 0.97 |
+| up (44) | 0.93 | 0.95 | 0.94 | 1.00 | 0.95 | 0.98 |
+| down (15) | 0.79 | 0.73 | 0.76 | 0.88 | 1.00 | 0.94 |
+| none (44) | 0.95 | 0.95 | 0.95 | 1.00 | 1.00 | 1.00 |
 
 Confusion matrices: ![stairs confusion](stairs_confusion.png)
 
-**Kept: fine-tuned ResNet-18** (val 0.936 against 0.910; it is also better on the test set and on every F1).
+**Kept: SVM**, by the rule fixed before testing (val 0.946 against 0.935: 88 against 87 of 93 val photos).
+Honest note: on the test set the fine-tuned model is much better (101 against 95 of 103, and it finds all down
+photos). Switching because of the test set would be tuning on the test set, so the rule stays; the choice should
+be checked again on the QU test set, where it matters.
 
-Typical mistakes (`stairs_mistakes.jpg`): most errors are up vs down (4 of the 6 fine-tuned errors, 6 of the
-9 SVM errors), and almost all are photos without a clear walker's view: close-ups of the step edges, stairs
-seen from the side, or steps far below a landscape. **"down" is the weakest class** (recall 0.81): it has only
-136 train photos, because 137 of its photos were mirrored or recoloured copies and were removed in step 2.
-The other two: a MIT corridor whose striped floor and ceiling look like steps (none -> up), and floating
-stairs seen from the side (up -> none).
+### Place head
 
-## Place head (corridor / elevator / classroom / office / bathroom / other)
-
-| model | val (92) | public test (102) | QU test | CPU ms / photo | GPU |
+| model | val (133) | public test (148) | QU test | CPU ms / photo | GPU |
 |---|---|---|---|---|---|
-| **SVM (RBF, C = 10)** | **0.913** | 0.873 (89 / 102) | no photos yet | 41 to 50 | blocked |
-| fine-tuned ResNet-18 (best epoch 3 of 7, 3.8 min) | 0.913 | 0.892 (91 / 102) | no photos yet | 34 to 43 | blocked |
+| **SVM (RBF, C = 1)** | **0.917** | 0.858 (127 / 148) | no photos yet | 76 (*) | blocked |
+| fine-tuned ResNet-18 (best epoch 4 of 8, 6.0 min) | 0.902 | 0.838 (124 / 148) | no photos yet | 31 | blocked |
 
-Per class, public test:
+(*) measured once while other programs were running; both models need the same one ResNet-18 pass, so the SVM
+cannot really be 2.5 times slower (first run: 41 to 50 ms).
 
 | class (test photos) | SVM P | SVM R | SVM F1 | fine-tuned P | fine-tuned R | fine-tuned F1 |
 |---|---|---|---|---|---|---|
-| corridor (25) | 0.89 | 0.96 | 0.92 | 0.93 | 1.00 | 0.96 |
-| elevator (10) | 1.00 | **0.60** | 0.75 | 1.00 | 0.90 | 0.95 |
-| classroom (11) | 1.00 | 0.82 | 0.90 | 0.91 | 0.91 | 0.91 |
-| office (11) | 0.91 | 0.91 | 0.91 | **0.59** | 0.91 | 0.71 |
-| bathroom (20) | 0.94 | 0.85 | 0.90 | 1.00 | 0.80 | 0.89 |
-| other (25) | 0.74 | 0.92 | 0.82 | 0.95 | 0.84 | 0.89 |
+| corridor (31) | 0.90 | 0.87 | 0.89 | 0.94 | 0.94 | 0.94 |
+| elevator (9) | 0.82 | 1.00 | 0.90 | 0.80 | 0.89 | 0.84 |
+| classroom (26) | 0.88 | 0.81 | 0.84 | 0.83 | 0.77 | 0.80 |
+| office (24) | 0.81 | 0.92 | 0.86 | 0.95 | 0.75 | 0.84 |
+| bathroom (28) | 1.00 | 0.89 | 0.94 | 0.89 | 0.86 | 0.87 |
+| other (30) | 0.74 | 0.77 | 0.75 | 0.68 | 0.83 | 0.75 |
 
 Confusion matrices: ![place confusion](place_confusion.png)
 
-**Kept: SVM**, by the rule fixed before testing: both have val accuracy 0.913, so the simpler model wins.
-Honest note: the fine-tuned model is 2 photos better on the test set (0.892 against 0.873), which is well
-inside the +-6 point margin, so the two are not really different. Each has its own weak spot: the SVM misses
-elevators (recall 0.60, 4 of 10), the fine-tuned model calls bathrooms "office" (4 of 20). For a blind user a
-missed elevator matters, so this choice is worth checking again on the QU photos.
+**Kept: SVM** (val 0.917 against 0.902; it is also 3 photos better on the test set).
 
-Typical mistakes (`place_mistakes.jpg`): 10 of the 13 SVM errors go into or out of the broad "other" class:
-elevators with people or colourful walls become "other", lobbies and waiting rooms become "corridor". MIT
-photos are mostly professional photos of nice rooms, which is not what a forehead camera in a QU building
-sees; the QU test set will show how big that gap is.
+Typical mistakes (`place_mistakes.jpg`): "other" is still the class most errors go into or come from (SVM: 7 of
+its 30 "other" photos wrong, 8 photos of other classes called "other"): big lecture halls and long open halls
+become "other", lobbies and lab photos become corridor or office.
+
+## The two smallest classes: elevator and down
+
+**Elevator** (92 photos: 74 train, 9 val, 9 test; the team kept only 22 of the 199 Places365 "elevator" photos,
+which were mostly front doors, door close-ups, corridors and hotel lobbies).
+
+- Test: the SVM finds **all 9** (recall 1.00, first run 0.60) but also calls 2 bathrooms "elevator"
+  (precision 0.82). The fine-tuned model finds 8 of 9 (the 9th it calls bathroom) and also calls 2 bathrooms
+  "elevator".
+- Val + test together (18 photos, more stable): both models get 17 of 18 right. Photos wrongly called
+  "elevator": SVM 3 bathrooms + 2 corridors, fine-tuned 4 bathrooms + 2 corridors. So elevator is mixed up with
+  **bathroom** (small closed rooms with metal or mirror walls and cubicle doors: `place_mistakes.jpg` shows a
+  toilet cubicle and a washbasin seen through a door) and **corridor** (doors along a hallway).
+- Caveat: all 18 val / test elevators are MIT photos; the 22 Places365 elevators happen to be all in train. With
+  9 test photos, one photo is 11 points of recall.
+
+**Down** (155 photos: 126 train, 14 val, 15 test; fewer than in the first run, 136 train, because the team
+removed 19 down photos and their 35 copies).
+
+- Test: SVM finds 11 of 15 (recall 0.73: 3 called up, 1 none) and calls 1 up and 2 none photos "down". The
+  fine-tuned model finds **all 15** and calls 2 up photos "down" (precision 0.88).
+- Val + test together (29 photos): SVM 22 right (6 called up, 1 none); fine-tuned 27 right (2 called up).
+- So down is mixed up with **up**: stairs seen from the top and from the bottom share the same parts (steps,
+  rails), and frozen ImageNet features (SVM) do not keep the direction well; fine-tuning learns it better.
+  `stairs_mistakes.jpg`: down photos with strong stripes on the steps or seen at an angle become "up".
+
+## Known limitation: one near-copy not caught
+
+Most similar photo pair in two different splits: cosine 0.935 (stairs) and 0.923 (place), under the 0.95 limit
+(`dataset_report.md`). One case below the limit is still a real near-copy: MIT `S28.jpg` (train, "down") is
+almost a crop of `N28.jpg` (test, "down"), cosine 0.907. One test photo, so the effect is under 1 point.
 
 ## Photos that may be labelled wrong (suspects)
 
-For every class, the 15 photos (all splits) where the fine-tuned model is most sure the label is wrong:
-`stairs_suspects.jpg`, `place_suspects.jpg`, with the paths in `stairs_suspects.csv` / `place_suspects.csv`.
-Looking at them, some are probably real label mistakes, for example:
-
-- stairs `up`, rank 4 (train, p(up) = 0.21, `mendeley__..._4316492799_output`): wooden steps clearly going
-  DOWN to a beach. Almost certainly a wrong label.
-- stairs `down`, ranks 1 to 5 (p(down) <= 0.13): several look like stairs going UP, seen from the bottom.
-  4 of these 5 are Mendeley `*_output_output.jpg` files; all 78 such files are in "down", and the model agrees
-  with them less often (90 %) than with Mendeley's other down photos (98 %). Most of them look right, though.
-- place `bathroom`, rank 2 (test, `mit__data_7__indoor_0187`): mostly a fridge and a microwave; the bathroom is
-  only visible through a door at the back. A borderline label.
-- Not every suspect is a label mistake: stairs `none` rank 1 (`mit__data_10__Main_Hallway`, a tall atrium) shows
-  no stairs that I can see, so there the model is wrong, not the label.
-
-Train photos on that list are the strongest hints: the model learned them with that label and still disagrees.
-To fix: mark them in `scripts/07_review.py`, rebuild (04, 05) and train again.
-
-## Known limitation: near-copies that phash does not catch
-
-phash finds exact, mirrored and recoloured copies, but not **crops or burst photos** of the same staircase.
-Checking the ResNet features afterwards: 5 stairs **test** photos have an almost identical train photo
-(cosine similarity >= 0.95; also 1 in val). Both models get all 5 right; without them the stairs test accuracy
-is 0.926 (fine-tuned) and 0.889 (SVM) instead of 0.930 / 0.895, so the effect is under 1 point. The place
-test set has none. Fix for the next rebuild: also put photos with cosine >= 0.95 into the same dup_group.
+New lists from the round-2 fine-tuned models: `stairs_suspects.jpg` / `place_suspects.jpg` (paths in
+`stairs_suspects.csv` / `place_suspects.csv`), 15 per class, for the next review with `07_review.py`.
 
 ## Training details
 
 | | stairs | place |
 |---|---|---|
-| train / val photos | 700 / 78 | 824 / 92 |
-| class weights | up 0.83, down 1.72, none 0.83 | corridor 0.68, elevator 1.70, classroom 1.51, office 1.58, bathroom 0.86, other 0.68 |
-| SVM: best on val | linear, C = 0.1 (rbf best 0.910 too, linear chosen first) | RBF, C = 10 (linear best 0.870) |
-| fine-tuning: epochs run / best | 6 / 2 (early stop) | 7 / 3 (early stop) |
-| time | 3.0 min | 3.8 min |
-| overfitting | train accuracy 0.99 by epoch 6 while val loss rises: early stopping needed | same pattern, milder |
-| ONNX copy (`models/<head>_resnet18.onnx`) | max difference to PyTorch 5.7e-6 on 10 photos, same class | 5.0e-6, same class |
+| train / val photos | 831 / 93 | 1 194 / 133 |
+| class weights | up 0.78, down 2.20, none 0.79 | corridor 0.79, elevator 2.69, classroom 0.98, office 1.02, bathroom 0.89, other 0.81 |
+| SVM: best on val | linear, C = 0.01 (0.946; rbf best 0.914) | RBF, C = 1 (0.917; linear best 0.857) |
+| fine-tuning: epochs run / best | 8 / 4 (early stop) | 8 / 4 (early stop) |
+| time per epoch / total | 32 to 39 s / 4.8 min | 43 to 48 s / 6.0 min |
+| overfitting | train accuracy 0.99 by epoch 7, val loss jumps around: early stopping needed | train 0.97 by epoch 8, val stays 0.84 to 0.90 |
+| ONNX copy (`models/<head>_resnet18.onnx`) | max difference to PyTorch 4.3e-6 on 10 photos, same class | 5.7e-6, same class |
 
 Curves: ![stairs curves](stairs_curves.png) ![place curves](place_curves.png)
 
-CPU times are for one photo at a time (preprocessing + model), measured twice while another program
-(Blender) was using part of the CPU, hence the ranges. Both models need one ResNet-18 pass per photo.
+The first-run models and data are kept for comparisons: `models/first_run/`, `data/processed/first_run/`.
 
 ## Next
 
-1. Label the 322 generic stairs photos (`06_label_stairs.py`): "down" is the weakest class.
-2. Check the suspects and the near-copies, rebuild, train again.
-3. QU photos with the hat camera: the QU test set is the number that matters for the demo.
+1. QU photos with the hat camera: the QU test set is the number that matters for the demo, especially for
+   elevators and for walking down stairs (both are the smallest classes, and every val / test elevator is MIT).
+2. Decide SVM or fine-tuned for the stairs head on the QU test set (the public test set favours fine-tuned).

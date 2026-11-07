@@ -1,29 +1,34 @@
 # Dataset report
 
-Date: 2026-11-03. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
+Date: 2026-11-07. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
 
-Rules: every photo EXIF-rotated, made 3-channel RGB, shrunk to a long side of 640 px (never enlarged), saved as JPEG quality 95; photos with a short side under 200 px dropped. Caps: stairs 450 per class ("none" = size of the larger of up/down), place 250 per class. Public split 90 / 10 train/test (stratified, seed 42, grouped by dup_group), then 10 % of train -> val. QU photos split by place.
+Rules: every photo EXIF-rotated, made 3-channel RGB, shrunk to a long side of 640 px (never enlarged), saved as JPEG quality 95; photos with a short side under 200 px dropped. Caps: stairs 450 per class ("none" = size of the larger of up/down), place 350 per class. Public split 90 / 10 train/test (stratified, seed 42, grouped by dup_group), then 10 % of train -> val. QU photos split by place.
 
-Hand labels (`data/raw/stairs_manual_labels.csv`): none yet.
+AI-assisted labelling, human-verified: Claude suggested the stairs pool labels and a verdict on the step-3 suspects; the team then checked every photo of the class folders (`scripts/08_team_review.py`). Only labels a human typed or confirmed are used, and only photos a human has checked.
 
-## Stairs head (864 photos)
+- photos checked by a human (`data/processed/reviewed.csv`): 2985
+- rejected photos (`data/processed/rejected.csv`), reason and who decided: {'team review (team)': 558}
+- stairs pool labels (`data/raw/stairs_manual_labels.csv`), label and who decided: {'down claude_suggested': 8, 'down human_confirmed': 16, 'down human_rejected': 4, 'not_usable claude_suggested': 217, 'up claude_suggested': 186, 'up human_confirmed': 146}
+- suspects (`data/processed/suspect_review.csv`), Claude's verdict and who decided: {'bad photo claude_suggested': 3, 'face claude_suggested': 7, 'right claude_suggested': 4, 'right human_confirmed': 100, 'right human_rejected': 13, 'wrong label claude_suggested': 8}
+
+## Stairs head (1027 photos)
 
 ### Photos per class and split
 
 | class | train | val | test | public total | QU train | QU test |
 |---|---|---|---|---|---|---|
-| up | 282 | 31 | 35 | 348 | 0 | 0 |
-| down | 136 | 16 | 16 | 168 | 0 | 0 |
-| none | 282 | 31 | 35 | 348 | 0 | 0 |
-| **total** | 700 | 78 | 86 | 864 | 0 | 0 |
+| up | 353 | 40 | 44 | 437 | 0 | 0 |
+| down | 126 | 14 | 15 | 155 | 0 | 0 |
+| none | 352 | 39 | 44 | 435 | 0 | 0 |
+| **total** | 831 | 93 | 103 | 1027 | 0 | 0 |
 
 ### Photos per class and source
 
-| class | mendeley | mit | roboflow_katti | total |
-|---|---|---|---|---|
-| up | 268 | 0 | 80 | 348 |
-| down | 161 | 0 | 7 | 168 |
-| none | 0 | 348 | 0 | 348 |
+| class | mendeley | mit | mit_manual | places365_manual | roboflow_katti | roboflow_manual | total |
+|---|---|---|---|---|---|---|---|
+| up | 238 | 0 | 63 | 19 | 53 | 64 | 437 |
+| down | 137 | 0 | 10 | 6 | 2 | 0 | 155 |
+| none | 0 | 435 | 0 | 0 | 0 | 0 | 435 |
 
 ### Dropped, and why
 
@@ -32,26 +37,143 @@ Hand labels (`data/raw/stairs_manual_labels.csv`): none yet.
 | reason | up | down | none | - | total |
 |---|---|---|---|---|---|
 | both up and down boxes | 0 | 0 | 0 | 4 | 4 |
-| duplicate | 37 | 137 | 4 | 0 | 178 |
-| label conflict | 1 | 1 | 0 | 0 | 2 |
-| no direction | 0 | 0 | 0 | 322 | 322 |
-| no label file | 0 | 0 | 0 | 3 | 3 |
-| over the cap | 0 | 0 | 513 | 0 | 513 |
+| duplicate | 829 | 767 | 4 | 0 | 1600 |
+| label conflict | 4 | 1 | 0 | 0 | 5 |
+| near-copy | 24 | 32 | 12 | 0 | 68 |
+| no direction | 0 | 0 | 0 | 415 | 415 |
+| not checked by a human | 24 | 3 | 399 | 0 | 426 |
+| rejected in review | 51 | 50 | 15 | 0 | 116 |
 | too small | 0 | 0 | 1 | 0 | 1 |
 
-### Duplicates
+### Duplicates and near-copies
 
-- 125 duplicate groups with 2 or more copies; 178 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
-- matched by file-name stem ("<stem>_output"): 89; by picture only (phash distance <= 4, also mirrored copies): 89.
+- 413 groups with 2 or more copies; 1668 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
+- matched by file-name stem ("<stem>_output"): 1329; by picture only (phash distance <= 4, also mirrored copies): 271; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 68.
 - every dup_group is in ONE split only: PASS.
+- most similar pair of photos in two different splits: cosine 0.935 (PASS, must be under 0.95).
 
 ### Label conflicts (all copies dropped)
 
-- stairs_00918: `data/raw/stairs_mendeley/Staircase Dataset/2452326566_output.jpg` = up; `data/raw/stairs_roboflow/katti/test/2452326566_output_jpg.rf.d629f1891be09905b1b144cd04d235ea.jpg` = down
+- stairs_01004: `data/raw/stairs_mendeley/Staircase Dataset/2452326566_output.jpg` = up; `data/raw/stairs_roboflow/katti/test/2452326566_output_jpg.rf.d629f1891be09905b1b144cd04d235ea.jpg` = down; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.8d02ac1245deb7f8d81cc13d4a08bdbe.jpg` = up; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.ae61ae0259844728566c70f2d4ea41d7.jpg` = up; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.f867fbeac3bdd919bba749a9f9126a62.jpg` = up
 
-### Rejected in the review (0)
+### Rejected in the review (116)
 
-- none
+- none: `data/raw/mit_indoor67/data/data_10/2326_2.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_10/Corridor_to_2nd_floor.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0011.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0016.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0023.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0025.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0032.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0033.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0056.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0060.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0063.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0076.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0087.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0089.jpg` (team review)
+- none: `data/raw/mit_indoor67/data/data_5/elevator_google_0095.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/2176023639_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2176023639_output_jpg.rf.b8a7bf5aa3f9cda945d9b9eda5a3978c.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2176023639_output_jpg.rf.d6df0a012cc1064e25fe574d549147b0.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2176023639_output_jpg.rf.fc9685064edf8353c00a8efc0b1d73ce.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/2507182959_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/valid/upstair/2507182959_output_jpg.rf.688b4740abf88ad6fb10a267bc6cd073.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/3531977197_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/3531977197_output_output_jpg.rf.16e5b5045541edec74d708db610218f1.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/3531977197_output_output_jpg.rf.aabb5bc59b70a941f971e5303f170e60.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/3531977197_output_output_jpg.rf.c477e25db8705345f991716b2bccde52.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/3668112032_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/3668112032_output_jpg.rf.4f6765a285c3e155ce91d2d6b7245b66.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/3668112032_output_jpg.rf.b8da39ce237487cd075e943b8d4be7ee.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/3668112032_output_jpg.rf.d8151b836e1740afdd54569377569292.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/3834218629_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/3834218629_output_output_jpg.rf.6802a9a160054338382a4ea40adb7ef5.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/3834218629_output_output_jpg.rf.e1db0563c0e07e8770a2214ca2e6a12c.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/3834218629_output_output_jpg.rf.e3d7fef6a3c778f2a570c636bc0ff9da.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/3937328117_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/test/downstair/3937328117_output_output_jpg.rf.4ba58c1bf37bcc8cd84ad97c2b894443.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/46580788_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/46580788_output_jpg.rf.2934e9ebc8cc94b8b98013cfc53a3d24.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/46580788_output_jpg.rf.59456eccf6bbd82e70c0309a78b4ff4c.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/46580788_output_jpg.rf.ecf0dee2068226616638258d48183ded.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/487556426_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/487556426_output_output_jpg.rf.2fbbd941cd0475cdb3dfae86626397ca.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/487556426_output_output_jpg.rf.49df37109513bfb6ad6ec65e9f71cd3a.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/487556426_output_output_jpg.rf.8f382078d6fe8fc4612fce32a6db00b8.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/487556426_output_output_jpg.rf.91d936b959ee0f820d857b144995e8d4.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/487556426_output_output_jpg.rf.bd85b807cade043513118755aa4bb175.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/487556426_output_output_jpg.rf.f6988ae23e8953e2aae63f0f3fb34de2.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/4909106236_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/valid/upstair/4909106236_output_jpg.rf.6206bd5145ae40dafe5fd6726fef958a.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/valid/upstair/4909106236_output_jpg.rf.b87ab7954cc883ab8635c1c214b118dd.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/5155847970_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5155847970_output_jpg.rf.0011b26d6be24e3c0f46fe79750a87e0.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5155847970_output_jpg.rf.2baf0b31e3b0bbae9638b646a7b817e2.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5155847970_output_jpg.rf.7702767a6534e45821f0a8fe3176c2c3.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5155847970_output_jpg.rf.9514994826026a2938758491449ff561.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5155847970_output_jpg.rf.9916dde9bb59e4f85c2650ecd625f3c3.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5155847970_output_jpg.rf.ac919c23c4dc941efc0998377e2f064b.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/5506438543_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/test/upstair/5506438543_output_jpg.rf.43a2ccd8a2d624437a4a7cda181cfdd7.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/test/upstair/5506438543_output_jpg.rf.5355e6737bef7f9dff42f78d9ecd4c40.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/5678809423_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5678809423_output_jpg.rf.1a9e506f56c5475489c0674ac590dede.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5678809423_output_jpg.rf.31deffafae18934304d33eeb0f3da10e.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5678809423_output_jpg.rf.38b5ec19926a8710a520ae4371d80a11.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5678809423_output_jpg.rf.395a5a2e2157f6bf7f1364576e3c4ab4.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5678809423_output_jpg.rf.61e4e418f7dba424cf36c381cf3f71b2.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/5678809423_output_jpg.rf.982a459ccaf9edc7920cd55d2be99339.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/5994056563_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/5994056563_output_output_jpg.rf.14e5846ebb7fbf65b8dcbdbfb5fe3479.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/5994056563_output_output_jpg.rf.1aaf88756d516dc901b2a779953393f7.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/5994056563_output_output_jpg.rf.3fe09417cdafd972468abcff3d34c4cd.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/5994056563_output_output_jpg.rf.5337d82fb5a80efef392e424a12fa7e6.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/5994056563_output_output_jpg.rf.5bf4ea21eaaa73f693a60517a7ffd57a.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/5994056563_output_output_jpg.rf.70e83f7adbc7142a0fe753edc4859577.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/6cf43f6ddcfed4bf_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/test/upstair/6cf43f6ddcfed4bf_output_jpg.rf.6bbd48d5277878fd3d85b5400fe5a714.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/test/upstair/6cf43f6ddcfed4bf_output_jpg.rf.bcfb5d83b48826f07803a0e4cb1da35e.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/6dc96bd812e8eadc_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/6dc96bd812e8eadc_output_jpg.rf.2a341d30f52d247db56df9dd6340213c.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/6dc96bd812e8eadc_output_jpg.rf.2c32d90e0c3d10c20d1cd725883cb743.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/6dc96bd812e8eadc_output_jpg.rf.4a5791590635ca79259c13076fca04e7.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/6dc96bd812e8eadc_output_jpg.rf.5a3ed4d68d2e30b11f61020e0e298eac.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/6dc96bd812e8eadc_output_jpg.rf.78d082797f02e66af8c348ef94355a16.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/6dc96bd812e8eadc_output_jpg.rf.9c5e8f5a2a36b9abf2dd435208bccbcf.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/931288421_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/test/downstair/931288421_output_output_jpg.rf.50ea06dd450b963d2bfe05a32828a775.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/test/downstair/931288421_output_output_jpg.rf.de5cc93de9c9fbaea1d45899e8474433.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/947949850_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/947949850_output_output_jpg.rf.3a6173a157a2da8cdc026397fb4057ce.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/947949850_output_output_jpg.rf.526a86cf16cad04fd403caf425d00529.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/947949850_output_output_jpg.rf.66af5863549c38f53901c4acf315455c.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/947949850_output_output_jpg.rf.7dd88756a0bf72c3d089e908ba2f37c6.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/947949850_output_output_jpg.rf.7eea4165db88f0f85ddc6a024e96f7e9.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/947949850_output_output_jpg.rf.8f4a62d4e6797e322a95eea2d29364cf.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/down51_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/down51_output_output_jpg.rf.593fc70bef71aebc93ccc99626718608.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/down51_output_output_jpg.rf.d18fef55ae6ce01350fad7026a29214f.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/down51_output_output_jpg.rf.e5ffeb5a5c8f683afac31157151dd388.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/down51flip_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/test/downstair/down51flip_output_output_jpg.rf.52614431ae9cc6b53fe40e7741191b18.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/down56_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/valid/downstair/down56_output_output_jpg.rf.bee26c8dc642f1d21d72069a0b20afad.jpg` (team review)
+- down: `data/raw/stairs_mendeley/Staircase Dataset/down72_output_output.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/down72_output_output_jpg.rf.000461f5f1f5eb09812942ecf694ef67.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/down72_output_output_jpg.rf.2c3ef40a9d9fa3166b016d704a604d72.jpg` (team review)
+- down: `data/raw/stairs_roboflow/staircaseclassify/train/downstair/down72_output_output_jpg.rf.4ce56d63455903fb9f3fa868864bc26c.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/up51_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/valid/upstair/up51_output_jpg.rf.869576746698da405ab2a29e2a8b3444.jpg` (team review)
+- up: `data/raw/stairs_mendeley/Staircase Dataset/up69_output.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/up69_output_jpg.rf.09df3f54c4a32aba42fa67dabefea600.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/up69_output_jpg.rf.201d36c4d3071d71cdd83a2e5c07fff9.jpg` (team review)
+- up: `data/raw/stairs_roboflow/staircaseclassify/train/upstair/up69_output_jpg.rf.9fb4dad0ab1c00f3eb6579ebafb1a285.jpg` (team review)
+- up: `data/raw/stairs_roboflow/katti/test/4-6-_jpg.rf.e8f78bcd38d5a4fa2f512ef209c4a98d.jpg` (team review)
+- down: `data/raw/stairs_roboflow/katti/train/105_jpg.rf.e0633cc0ddea5557c1f3b470efa42d85.jpg` (team review)
+- down: `data/raw/stairs_roboflow/katti/train/108_jpg.rf.2f63b8a957b4fce8aebe1fc0b3f26f3f.jpg` (team review)
+- down: `data/raw/stairs_roboflow/katti/train/124_jpg.rf.a5876c562ba1ebf3c611209fbecc9725.jpg` (team review)
+- down: `data/raw/stairs_roboflow/katti/train/133_jpg.rf.e756a84e5aea2f066d9739887504736d.jpg` (team review)
 
 ### Too small or unreadable
 
@@ -61,38 +183,38 @@ Hand labels (`data/raw/stairs_manual_labels.csv`): none yet.
 
 | class | train photos | weight |
 |---|---|---|
-| up | 282 | 0.83 |
-| down | 136 | 1.72 |
-| none | 282 | 0.83 |
+| up | 353 | 0.78 |
+| down | 126 | 2.20 |
+| none | 352 | 0.79 |
 
 ### Sample grid (8 random photos per class)
 
 ![stairs samples](samples_stairs.jpg)
 
-## Place head (1018 photos)
+## Place head (1475 photos)
 
 ### Photos per class and split
 
 | class | train | val | test | public total | QU train | QU test |
 |---|---|---|---|---|---|---|
-| corridor | 203 | 22 | 25 | 250 | 0 | 0 |
-| elevator | 81 | 9 | 10 | 100 | 0 | 0 |
-| classroom | 91 | 11 | 11 | 113 | 0 | 0 |
-| office | 87 | 10 | 11 | 108 | 0 | 0 |
-| bathroom | 160 | 17 | 20 | 197 | 0 | 0 |
-| other | 202 | 23 | 25 | 250 | 0 | 0 |
-| **total** | 824 | 92 | 102 | 1018 | 0 | 0 |
+| corridor | 251 | 28 | 31 | 310 | 0 | 0 |
+| elevator | 74 | 9 | 9 | 92 | 0 | 0 |
+| classroom | 204 | 23 | 26 | 253 | 0 | 0 |
+| office | 195 | 22 | 24 | 241 | 0 | 0 |
+| bathroom | 223 | 24 | 28 | 275 | 0 | 0 |
+| other | 247 | 27 | 30 | 304 | 0 | 0 |
+| **total** | 1194 | 133 | 148 | 1475 | 0 | 0 |
 
 ### Photos per class and source
 
-| class | mit | total |
-|---|---|---|
-| corridor | 250 | 250 |
-| elevator | 100 | 100 |
-| classroom | 113 | 113 |
-| office | 108 | 108 |
-| bathroom | 197 | 197 |
-| other | 250 | 250 |
+| class | mit | places365 | total |
+|---|---|---|---|
+| corridor | 232 | 78 | 310 |
+| elevator | 70 | 22 | 92 |
+| classroom | 112 | 141 | 253 |
+| office | 103 | 138 | 241 |
+| bathroom | 190 | 85 | 275 |
+| other | 304 | 0 | 304 |
 
 ### Dropped, and why
 
@@ -100,29 +222,473 @@ Hand labels (`data/raw/stairs_manual_labels.csv`): none yet.
 
 | reason | corridor | elevator | classroom | office | bathroom | other | total |
 |---|---|---|---|---|---|---|---|
-| duplicate | 2 | 1 | 0 | 1 | 0 | 8 | 12 |
-| over the cap | 93 | 0 | 0 | 0 | 0 | 900 | 993 |
-| too small | 1 | 0 | 0 | 0 | 0 | 4 | 5 |
+| duplicate | 2 | 1 | 0 | 1 | 0 | 10 | 14 |
+| near-copy | 11 | 0 | 0 | 0 | 1 | 3 | 15 |
+| not checked by a human | 82 | 1 | 0 | 2 | 2 | 788 | 875 |
+| rejected in review | 40 | 207 | 60 | 65 | 19 | 47 | 438 |
+| too small | 1 | 0 | 0 | 0 | 0 | 8 | 9 |
 
-### Duplicates
+### Duplicates and near-copies
 
-- 12 duplicate groups with 2 or more copies; 12 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
-- matched by file-name stem ("<stem>_output"): 0; by picture only (phash distance <= 4, also mirrored copies): 12.
+- 27 groups with 2 or more copies; 29 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
+- matched by file-name stem ("<stem>_output"): 0; by picture only (phash distance <= 4, also mirrored copies): 14; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 15.
 - every dup_group is in ONE split only: PASS.
+- most similar pair of photos in two different splits: cosine 0.923 (PASS, must be under 0.95).
 
 ### Label conflicts (all copies dropped)
 
 - none
 
-### Rejected in the review (0)
+### Rejected in the review (438)
 
-- none
+- other: `data/raw/mit_indoor67/data/data_0/0307280855117les8.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/11_hammer_treppe_unten.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/2_ESCALIER_PRIVATIF_2.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/7429g.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/D05b.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/D16a.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/HO_06_04_4000_07_l.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/LV_98_3_647_12A_l.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/L_Opera_Escalier_pr.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/N05m.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/N190049.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/N457081.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/S67.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/N67.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/OR_97_3_5172_2_l.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/PO_06_03_3000_41_l.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/S26.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/VA_04_02_6000_66_l.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/escalier46.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/escalier7.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/escalier_400.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/int5.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/int663.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/int67.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/int7.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/int79.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/int839.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/lest_b.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/room228.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/stairs02.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/stairs06.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/treppe_neu_g.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_0/va_02_04_7114_21a_l.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/16666G_11_Diele.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/AT_97_4_9094_14_l.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/Corridor_to_2nd_floor.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/NWC_Hallway.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/aa043606.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/corridor1.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/corridor65.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/corridora3.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/corridora7.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/couloir01.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/couloir_gite_normandie.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/img_7677.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/ins27.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/n190057.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/n190094.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/n457069.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/room450.jpg` (team review)
+- corridor: `data/raw/mit_indoor67/data/data_10/va_04_01_5000_32_l.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_12/27y5_1.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_12/LV_00_07_4491_02A_l.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_12/LobbyWide.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_12/entrhallstair66.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_12/pinelakeLOBBY01large.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_14/204942053_a5d52d7746.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_14/473767793_d3cafc4eff.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_14/Bibliotheque02.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_14/bibliothek_neu.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_14/scotland_library.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_5/539w.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0005.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0007.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0010.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0011.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0013.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0016.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0027.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0032.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0033.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0038.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0039.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0041.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0042.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0050.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0061.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0068.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0071.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0072.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0073.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0076.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0077.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0080.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0086.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0089.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0090.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0092.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0094.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0095.jpg` (team review)
+- elevator: `data/raw/mit_indoor67/data/data_5/elevator_google_0100.jpg` (team review)
+- office: `data/raw/mit_indoor67/data/data_5/homeoff005.jpg` (team review)
+- office: `data/raw/mit_indoor67/data/data_5/img_0017.jpg` (team review)
+- office: `data/raw/mit_indoor67/data/data_5/int61.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_6/laboratorio_quimica_11_01_altavista.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_6/wet_lab_13_03_altavista.jpg` (team review)
+- other: `data/raw/mit_indoor67/data/data_6/wet_lab_38_01_altavista.jpg` (team review)
+- bathroom: `data/raw/mit_indoor67/data/data_7/indoor_0065.jpg` (team review)
+- bathroom: `data/raw/mit_indoor67/data/data_7/indoor_0323.jpg` (team review)
+- bathroom: `data/raw/mit_indoor67/data/data_7/indoor_0332.jpg` (team review)
+- bathroom: `data/raw/mit_indoor67/data/data_7/pittsburgh_IMG_4083.jpg` (team review)
+- classroom: `data/raw/mit_indoor67/data/data_9/classroom8-2.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00000028.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00000154.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00000172.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00000238.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00000343.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00000576.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00000616.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00000718.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00000758.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00000925.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00000935.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00001078.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00001299.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00001320.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00001439.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00001705.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00001812.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00001824.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00001920.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00002141.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00002153.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00002235.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00002266.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00002272.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00002378.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00002419.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00002513.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00002567.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00002575.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00002580.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00002722.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00002837.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00002846.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00002938.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00003063.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00003152.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00003220.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00003288.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00003523.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00003542.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00003568.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00003570.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00003837.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00004119.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00004278.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00004330.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00004567.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00004601.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00004659.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00004733.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00005034.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00005077.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00005125.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00005173.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00005254.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00005446.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00005604.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00005620.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00005625.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00005710.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00005783.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00005876.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00005908.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00005944.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00005964.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00006054.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00006095.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00006136.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00006174.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00006268.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00006344.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00006437.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00006500.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00006618.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00006626.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00006823.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00006876.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00006947.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00006955.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00007168.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00007305.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00007534.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00007618.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00007714.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00007852.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00007901.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00008001.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00008245.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00008270.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00008465.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00008559.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00008717.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00008893.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00008933.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00008963.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00009009.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00009278.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00009572.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00009876.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00009977.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00010017.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00010047.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00010098.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00010194.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00010449.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00010592.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00010657.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00010732.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00010831.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00010952.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011020.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011062.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011161.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011295.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00011373.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00011418.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011474.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011649.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011695.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00011706.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00011769.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00011921.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00012016.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00012037.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00012047.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00012237.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00012271.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00012502.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00012520.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00012524.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00012581.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00012712.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00012864.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00013218.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00013221.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00013755.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00014183.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00014305.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00014472.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00014605.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00014637.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00014753.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00014845.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00014847.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00014862.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00014916.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00015161.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00015284.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00015395.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00015489.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00015744.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00015998.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00016024.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00016153.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00016468.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00016563.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00016878.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00016926.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00016987.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00017069.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00017468.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00017778.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00017818.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00017902.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00017971.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00017991.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00018044.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00018095.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00018216.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00018293.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00018306.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00018530.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00018792.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00018897.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00018941.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00019038.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00019061.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00019069.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00019226.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00019259.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00019535.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00019571.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00019593.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00019712.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00019739.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00020077.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00020104.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00020175.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00020272.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00020377.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00020616.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00020733.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00020941.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00020961.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00021218.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00021272.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00021300.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00021311.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00021349.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00021407.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00021845.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00021892.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00021906.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022052.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00022061.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00022094.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022132.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022143.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00022183.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00022248.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00022774.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022805.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022821.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022856.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022929.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022944.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00022971.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00023363.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00023421.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00023458.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00023488.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00023527.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00023580.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00023763.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00023835.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00023908.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00023970.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00031301.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00024022.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00024323.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00024498.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00024509.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00024527.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00024683.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00024720.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00024837.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00024846.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00024860.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00024931.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00025119.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00025185.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00025340.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00025500.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00025683.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00025770.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00025945.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00025999.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00026392.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00026405.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00026471.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00026501.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00026530.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00026593.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00026601.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00026645.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00026810.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027009.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027123.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00027268.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00027427.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027494.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027678.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027695.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00027713.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027751.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027765.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00027816.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00027909.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00028081.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00028452.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00028492.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00028494.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00028545.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00028678.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00028706.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00028750.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00028936.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00028991.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00029035.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00029047.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00029103.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00029349.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00029495.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00029553.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00029746.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00029991.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00030059.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00030301.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00030419.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00030577.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00030611.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00030858.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00031283.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00031398.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00031541.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00031569.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00031599.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00031789.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00031922.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00032029.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00032082.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00032087.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00032094.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00032651.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00032785.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00032930.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00032955.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00033077.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00033614.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00033623.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00033823.jpg` (team review)
+- office: `data/raw/places365/val_256/Places365_val_00033873.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00034157.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00034209.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00034289.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00034308.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00034469.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00034647.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00034748.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00034934.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00034994.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00035032.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00035112.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00035138.jpg` (team review)
+- bathroom: `data/raw/places365/val_256/Places365_val_00035406.jpg` (team review)
+- corridor: `data/raw/places365/val_256/Places365_val_00035473.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00035547.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00035624.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00035626.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00035758.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00035810.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00035823.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00035894.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00036224.jpg` (team review)
+- elevator: `data/raw/places365/val_256/Places365_val_00036236.jpg` (team review)
+- classroom: `data/raw/places365/val_256/Places365_val_00036323.jpg` (team review)
 
 ### Too small or unreadable
 
 - other: `data/raw/mit_indoor67/data/data_5/KFC_Interior_1.jpg` (too small: 130x96)
 - other: `data/raw/mit_indoor67/data/data_5/KFC_Interior_2.jpg` (too small: 130x96)
 - corridor: `data/raw/mit_indoor67/data/data_10/cpg_corridor.jpg` (too small: 191x191)
+- other: `data/raw/mit_indoor67/data/data_10/pool_inside.jpg` (too small: 250x188)
+- other: `data/raw/mit_indoor67/data/data_10/piscina_cubierta_02_19_altavista.jpg` (too small: 260x173)
+- other: `data/raw/mit_indoor67/data/data_10/piscina_cubierta_01_14_altavista.jpg` (too small: 200x150)
+- other: `data/raw/mit_indoor67/data/data_10/Pool_inside2_1.jpg` (too small: 250x187)
 - other: `data/raw/mit_indoor67/data/data_11/gimnasio_26_17_altavista.jpg` (too small: 252x165)
 - other: `data/raw/mit_indoor67/data/data_11/gimnasio_24_15_altavista.jpg` (too small: 350x199)
 
@@ -130,12 +696,12 @@ Hand labels (`data/raw/stairs_manual_labels.csv`): none yet.
 
 | class | train photos | weight |
 |---|---|---|
-| corridor | 203 | 0.68 |
-| elevator | 81 | 1.70 |
-| classroom | 91 | 1.51 |
-| office | 87 | 1.58 |
-| bathroom | 160 | 0.86 |
-| other | 202 | 0.68 |
+| corridor | 251 | 0.79 |
+| elevator | 74 | 2.69 |
+| classroom | 204 | 0.98 |
+| office | 195 | 1.02 |
+| bathroom | 223 | 0.89 |
+| other | 247 | 0.81 |
 
 ### Sample grid (8 random photos per class)
 

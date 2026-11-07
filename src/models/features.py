@@ -21,11 +21,12 @@ def load_resnet18():
     return resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)
 
 
-def load_finetuned(head, n_classes):
-    """Our fine-tuned ResNet-18 of one head (models/<head>_resnet18.pt), ready for prediction."""
+def load_finetuned(head, n_classes, folder=ROOT / "models"):
+    """Our fine-tuned ResNet-18 of one head (<folder>/<head>_resnet18.pt), ready for prediction.
+    folder = models/first_run for the saved first-run model."""
     model = resnet18()
     model.fc = torch.nn.Linear(512, n_classes)
-    model.load_state_dict(torch.load(ROOT / "models" / f"{head}_resnet18.pt", weights_only=True))
+    model.load_state_dict(torch.load(Path(folder) / f"{head}_resnet18.pt", weights_only=True))
     return model.eval()
 
 

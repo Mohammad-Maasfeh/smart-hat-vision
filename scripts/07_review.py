@@ -4,7 +4,7 @@ Step 2: human review of the photos in the manifests: both heads, class by class,
 Click a photo to mark it WRONG (click again to undo). The reason is the one chosen with keys 1-4:
     1 = wrong label   2 = bad photo (blurry, dark, not a real photo)   3 = recognisable face   4 = other
 Keys:   n or SPACE = next page    b = previous page    c = next class    q = save and quit
-Marked photos go to data/processed/rejected.csv (path,head,label,reason) and are left out of the
+Marked photos go to data/processed/rejected.csv (path,head,label,reason,decided_by) and are left out of the
 manifest the next time you run 04_build_dataset.py and 05_make_splits.py.
 Pages you have seen are remembered (data/processed/reviewed.csv): after a rebuild only the NEW photos
 are shown. To undo a rejection after a rebuild, delete its line in rejected.csv.
@@ -12,6 +12,8 @@ are shown. To undo a rejection after a rebuild, delete its line in rejected.csv.
 Run: python scripts/07_review.py                          all classes of both heads
      python scripts/07_review.py --head place --class office   start at one class
      python scripts/07_review.py --all                    show photos already reviewed too
+     python scripts/07_review.py --suspects               only the suspects of step 3
+                                    (results/<head>_suspects.csv), worst first, with what the model says
 """
 import sys
 from pathlib import Path
@@ -20,19 +22,20 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
-from src.dataset import HEAD_CLASSES, PROCESSED, REJECTED, REVIEWED, read_csv, write_csv  # noqa: E402
+from src.dataset import HEAD_CLASSES, PROCESSED, REJECTED, REJECTED_COLUMNS, REVIEWED, read_csv, write_csv  # noqa: E402
 
 WINDOW = "review (click = wrong)"
 COLS, ROWS, CELL_W, CELL_H, TOP = 6, 4, 220, 165, 60   # 24 photos per page; window 1320 x 720
 REASONS = {ord("1"): "wrong label", ord("2"): "bad photo", ord("3"): "face", ord("4"): "other"}
 
-marks = {r["path"]: r for r in read_csv(REJECTED)}      # path -> {path, head, label, reason}
+marks = {r["path"]: r for r in read_csv(REJECTED)}      # path -> {path, head, label, reason, decided_by}
 reviewed = {r["path"] for r in read_csv(REVIEWED)}
+captions = {}                                           # --suspects: text on each photo (path -> text)
 ui = {"page": [], "head": "", "label": "", "reason": "wrong label", "changed": True}
 
 
 def save():
-    write_csv(REJECTED, sorted(marks.values(), key=lambda r: r["path"]), ["path", "head", "label", "reason"])
+    write_csv(REJECTED, sorted(marks.values(), key=lambda r: r["path"]), REJECTED_COLUMNS)
     write_csv(REVIEWED, [{"path": p} for p in sorted(reviewed)], ["path"])
 
 
@@ -41,10 +44,26 @@ def arg(name, default=None):
     return sys.argv[sys.argv.index(name) + 1] if name in sys.argv else default
 
 
+def suspects(head, label):
+    """--suspects: the photos of one class in results/<head>_suspects.csv, worst first (lowest
+    probability the fine-tuned model gives to their own label). Photos gone after a rebuild are skipped."""
+    rows = [r for r in read_csv(ROOT / "results" / f"{head}_suspects.csv") if r["label"] == label]
+    rows.sort(key=lambda r: float(r["p_label"]))
+    for r in rows:
+        captions[r["path"]] = f"p={float(r['p_label']):.2f}  model: {r['model_says']}"
+    gone = [r["path"] for r in rows if not (ROOT / r["path"]).exists()]
+    if gone:
+        print(f"{head} / {label}: {len(gone)} suspects no longer in data/processed, skipped")
+    return [r["path"] for r in rows if r["path"] not in gone]
+
+
 def classes_to_review():
     """(head, label, photo paths) for every class, starting at --head / --class if given."""
     todo = []
     for head, labels in HEAD_CLASSES.items():
+        if "--suspects" in sys.argv:
+            todo += [(head, label, suspects(head, label)) for label in labels]
+            continue
         manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
         for label in labels:
             paths = sorted(r["path"] for r in manifest if r["label"] == label)
@@ -66,7 +85,8 @@ def on_mouse(event, x, y, flags, param):
         if path in marks:
             del marks[path]
         else:
-            marks[path] = {"path": path, "head": ui["head"], "label": ui["label"], "reason": ui["reason"]}
+            marks[path] = {"path": path, "head": ui["head"], "label": ui["label"], "reason": ui["reason"],
+                           "decided_by": "team"}
         ui["changed"] = True
 
 
@@ -84,6 +104,9 @@ def draw(page_no, n_pages, n_photos):
         img = cv2.resize(img, (int(img.shape[1] * scale), int(img.shape[0] * scale)))
         ox, oy = x + (CELL_W - img.shape[1]) // 2, y + (CELL_H - img.shape[0]) // 2
         canvas[oy:oy + img.shape[0], ox:ox + img.shape[1]] = img
+        if path in captions:                          # --suspects: what the model thinks, on top
+            cv2.rectangle(canvas, (x + 2, y + 2), (x + CELL_W - 3, y + 22), (0, 0, 0), -1)
+            cv2.putText(canvas, captions[path], (x + 6, y + 17), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (255, 255, 255), 1)
         if path in marks:
             cv2.rectangle(canvas, (x + 2, y + 2), (x + CELL_W - 3, y + CELL_H - 3), (0, 0, 255), 5)
             cv2.rectangle(canvas, (x + 2, y + CELL_H - 26), (x + CELL_W - 3, y + CELL_H - 3), (0, 0, 255), -1)

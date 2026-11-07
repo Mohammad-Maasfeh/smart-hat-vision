@@ -3,7 +3,7 @@ Step 2: write results/dataset_report.md and the sample grids results/samples_sta
 results/samples_place.jpg (8 photos per class, to spot label mistakes).
 Run after 04_build_dataset.py and 05_make_splits.py.
 
-Run: python scripts/08_dataset_report.py
+Run: python scripts/09_dataset_report.py
 """
 import sys
 import datetime
@@ -15,8 +15,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
-from src.dataset import (HEAD_CLASSES, PROCESSED, MANUAL_LABELS, read_csv, name_stem,  # noqa: E402
-                         random_key)
+from src.dataset import (HEAD_CLASSES, PROCESSED, MANUAL_LABELS, SUSPECT_REVIEW, REJECTED, REVIEWED, read_csv,  # noqa: E402
+                         name_stem, random_key)
+from src.models.features import cached_features     # noqa: E402
 
 cfg = load_config("data")
 RESULTS = ROOT / "results"
@@ -78,20 +79,33 @@ def head_section(head):
             "\"-\" = no usable class yet. Full list: `data/processed/" + head + "_dropped.csv`.", ""]
     out += table(["reason"] + labels + ["total"], rows) + [""]
 
-    # duplicates
-    dups = [d for d in dropped if d["reason"].startswith("duplicate")]
-    by_name = sum(1 for d in dups if name_stem(Path(d["src"]).name) is not None and
+    # duplicates and near-copies
+    dups = [d for d in dropped if d["reason"].startswith(("duplicate", "near-copy"))]
+    copies = [d for d in dups if d["reason"].startswith("duplicate")]
+    by_name = sum(1 for d in copies if name_stem(Path(d["src"]).name) is not None and
                   name_stem(Path(d["src"]).name) == name_stem(Path(d["reason"].split("copy of ")[1]).name))
     splits_of_group = collections.defaultdict(set)
     for r in manifest:
         splits_of_group[r["dup_group"]].add(r["split"])
     leak_free = all(len(s) == 1 for s in splits_of_group.values())
-    out += ["### Duplicates", "",
-            f"- {len({d['dup_group'] for d in dups})} duplicate groups with 2 or more copies; "
+
+    # check on the final photos: the most similar pair of photos in two different splits
+    feats = cached_features(head, [r["path"] for r in manifest])
+    feats = feats / np.linalg.norm(feats, axis=1, keepdims=True)
+    split = np.array([r["split"] for r in manifest])
+    worst = max(float((feats[i + 1:] @ feats[i])[split[i + 1:] != split[i]].max(initial=0))
+                for i in range(len(manifest) - 1))
+    out += ["### Duplicates and near-copies", "",
+            f"- {len({d['dup_group'] for d in dups})} groups with 2 or more copies; "
             f"{len(dups)} extra copies dropped, one copy per group kept (Mendeley / MIT original first).",
             f"- matched by file-name stem (\"<stem>_output\"): {by_name}; by picture only "
-            f"(phash distance <= {cfg['phash_max_distance']}, also mirrored copies): {len(dups) - by_name}.",
-            f"- every dup_group is in ONE split only: {'PASS' if leak_free else 'FAIL'}.", ""]
+            f"(phash distance <= {cfg['phash_max_distance']}, also mirrored copies): {len(copies) - by_name}; "
+            f"near-copies (crops, burst photos: ResNet-18 cosine >= {cfg['near_copy_min_cosine']}): "
+            f"{len(dups) - len(copies)}.",
+            f"- every dup_group is in ONE split only: {'PASS' if leak_free else 'FAIL'}.",
+            f"- most similar pair of photos in two different splits: cosine {worst:.3f} "
+            f"({'PASS' if worst < cfg['near_copy_min_cosine'] else 'FAIL'}, must be under "
+            f"{cfg['near_copy_min_cosine']}).", ""]
 
     # label conflicts, rejected, too small / unreadable: full lists
     conflicts = collections.defaultdict(list)
@@ -120,7 +134,9 @@ def head_section(head):
 
 
 if __name__ == "__main__":
-    hand = collections.Counter(r["label"] for r in read_csv(MANUAL_LABELS))
+    hand = collections.Counter(f"{r['label']} {r.get('decided_by') or 'human_labelled'}" for r in read_csv(MANUAL_LABELS))
+    checked = collections.Counter(f"{r['claude_says']} {r['decided_by']}" for r in read_csv(SUSPECT_REVIEW))
+    rejected = collections.Counter(f"{r['reason']} ({r.get('decided_by') or '-'})" for r in read_csv(REJECTED))
     lines = ["# Dataset report", "",
              f"Date: {datetime.date.today()}. Built with `scripts/04_build_dataset.py` and "
              f"`scripts/05_make_splits.py`; settings in `config/data.yaml`.", "",
@@ -132,7 +148,17 @@ if __name__ == "__main__":
              f"{round(100 * cfg['public_test_fraction'])} train/test (stratified, seed {cfg['seed']}, grouped by "
              f"dup_group), then {round(100 * cfg['val_fraction_of_train'])} % of train -> val. QU photos split by place.",
              "",
-             f"Hand labels (`data/raw/stairs_manual_labels.csv`): {dict(hand) if hand else 'none yet'}.", ""]
+             "AI-assisted labelling, human-verified: Claude suggested the stairs pool labels and a verdict on "
+             "the step-3 suspects; the team then checked every photo of the class folders "
+             "(`scripts/08_team_review.py`). Only labels a human typed or confirmed are used"
+             + (", and only photos a human has checked." if cfg["only_checked_photos"] else "."), "",
+             f"- photos checked by a human (`data/processed/reviewed.csv`): {len(read_csv(REVIEWED))}",
+             f"- rejected photos (`data/processed/rejected.csv`), reason and who decided: "
+             f"{dict(sorted(rejected.items())) if rejected else 'none yet'}",
+             f"- stairs pool labels (`data/raw/stairs_manual_labels.csv`), label and who decided: "
+             f"{dict(sorted(hand.items())) if hand else 'none yet'}",
+             f"- suspects (`data/processed/suspect_review.csv`), Claude's verdict and who decided: "
+             f"{dict(sorted(checked.items())) if checked else 'none yet'}", ""]
     for head in HEAD_CLASSES:
         lines += head_section(head)
     (RESULTS / "dataset_report.md").write_text("\n".join(lines), encoding="utf-8")

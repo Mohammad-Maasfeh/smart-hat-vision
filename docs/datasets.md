@@ -2,13 +2,16 @@
 
 Keep this table updated. The course grades data provenance and privacy.
 Counts and every dropped photo with its reason: results/dataset_report.md.
+"Images used" below = data round 2 (build of 2026-11-07, after the team review: only photos the team
+checked and kept). The first-run counts (build of 2026-11-03) are in git commit 3fbbb17.
 
-| Dataset | Used for | URL | Licence | Date downloaded | Images used (after cleaning) |
+| Dataset | Used for | URL | Licence | Date downloaded | Images used (after cleaning and team review) |
 |---|---|---|---|---|---|
-| MIT Indoor 67 (Quattoni and Torralba, CVPR 2009), via Hugging Face mirror Voxel51/IndoorSceneRecognition | place head; stairs `none` | https://web.mit.edu/torralba/www/indoor.html , https://huggingface.co/datasets/Voxel51/IndoorSceneRecognition | research use (mirror card: MIT) | 2026-11-03 (full, 15 620 images, all open; kept on D:, see `mit_dir` in config/data.yaml) | 1 366: place 1 018 (corridor 250, elevator 100, classroom 113, office 108, bathroom 197, other 250 from 8 classes); stairs `none` 348 (from corridor, office, classroom, elevator, bathroom; same photos as the place head may use) |
-| Staircase Dataset (Mendeley) | stairs `up` / `down` | https://data.mendeley.com/datasets/7m97gp4yz9/2 | see page | included in the project zip (before 2026-11-03) | 429 of 505: up 268, down 161 (72 flipped or recoloured copies, 3 without label file and 1 label conflict removed) |
-| Roboflow "Stairs" (katti), 516 images | stairs `up` / `down` | https://universe.roboflow.com/katti/stairs-5yily | CC BY 4.0 | included in the project zip (before 2026-11-03) | 87 of 516: up 80, down 7 (102 copies of Mendeley or of each other and 1 label conflict removed; 322 without direction not labelled yet; 4 with both) |
-| Roboflow "up-down" (StaircaseClassify) | stairs `up` / `down` | https://universe.roboflow.com/staircaseclassify/up-down | CC BY 4.0 | not downloaded (optional) | 0 |
+| MIT Indoor 67 (Quattoni and Torralba, CVPR 2009), via Hugging Face mirror Voxel51/IndoorSceneRecognition | place head; stairs `none` | https://web.mit.edu/torralba/www/indoor.html , https://huggingface.co/datasets/Voxel51/IndoorSceneRecognition | research use (mirror card: MIT) | 2026-11-03 (full, 15 620 images, all open; kept on D:, see `mit_dir` in config/data.yaml) | 1 519: place 1 011 (corridor 232, elevator 70, classroom 112, office 103, bathroom 190, other 304 from 8 classes); stairs `none` 435 (from corridor, office, classroom, elevator, bathroom; same photos as the place head may use); stairs hand labels from "stairscase" 73 (up 63, down 10) |
+| Staircase Dataset (Mendeley) | stairs `up` / `down` | https://data.mendeley.com/datasets/7m97gp4yz9/2 | see page | included in the project zip (before 2026-11-03) | 375 of 502: up 238, down 137 (flipped or recoloured copies, label conflicts and 23 photos the team rejected removed) |
+| Roboflow "Stairs" (katti), 516 images | stairs `up` / `down` | https://universe.roboflow.com/katti/stairs-5yily | CC BY 4.0 | included in the project zip (before 2026-11-03) | 119 of 516: up 117, down 2 (55 with the dataset's direction + 64 of the 322 without direction, hand-labelled; copies of Mendeley or of each other removed; 4 with both directions) |
+| Roboflow "up-down" v1 (StaircaseClassify), 1 523 images in folder format (`upstair` / `downstair`); exported 2023-12-22, 640x640 stretched, 3 versions of every train photo (brightness +-25 %, salt-and-pepper noise on 5 % of pixels). Mostly the same photos as Mendeley (same file stems) | stairs `up` / `down` | https://universe.roboflow.com/staircaseclassify/up-down | CC BY 4.0 | 2026-11-03 (by the team, from Roboflow) | 0 new: every photo is a copy of a Mendeley photo (kept as Mendeley); used only to check the labels |
+| Places365 validation set, small 256x256 (Zhou et al., "Places: A 10 Million Image Database for Scene Recognition", TPAMI 2017), 36 500 photos, 100 per category | place head: corridor <- corridor; elevator <- elevator/door + elevator_lobby; classroom <- classroom + lecture_room; office <- office + office_cubicles; bathroom <- bathroom. Stairs labelling tool: staircase | http://places2.csail.mit.edu/ (downloaded with `torchvision.datasets.Places365(split="val", small=True, download=True)`) | non-commercial research and education only (Places terms of use); photos belong to their owners | 2026-11-03 (kept on D:, junction data/raw/places365; all 900 photos of the 9 categories open, results/dataset_check_places365.md) | 489: place 464 (corridor 78, elevator 22, classroom 141, office 138, bathroom 85); stairs hand labels from "staircase" 25 (up 19, down 6) |
 | QU photos (ours) | few in training, most in the QU test set | taken with the hat webcam | ours | not taken yet | 0 |
 
 Ready models (not trained by us):
@@ -17,6 +20,29 @@ Ready models (not trained by us):
 |---|---|---|---|
 | YOLO11n (COCO) | obstacles | Ultralytics | AGPL-3.0 |
 | ResNet-18 (ImageNet) | features for both heads | torchvision | BSD-3-Clause (torchvision) |
+
+Labels we added ourselves: **AI-assisted labelling, human-verified.** Claude (Anthropic's AI assistant)
+looked at every photo of the stairs labelling pool (322 Roboflow "Stairs" without direction, 155 MIT
+"stairscase", 100 Places365 "staircase") and suggested up / down / not usable, and gave a verdict on the
+135 step-3 suspects (label right, wrong label, bad photo, recognisable face; the 18 judged wrong were
+removed). Where Claude and the first-run stairs model disagreed, the label is marked `unsure`. Photos
+Claude called "not usable" are simply left out. Then the team checked EVERY photo of the built data set
+(public and pool photos alike) directly in the class folders `data/processed/<head>/<class>/`, moving
+wrong ones into the `_wrong` subfolder; those go to `data/processed/rejected.csv` ("team review",
+with their whole duplicate group) and every photo left counts as human-confirmed. Who decided each
+pool label is saved in the `decided_by` column of `data/raw/stairs_manual_labels.csv`
+(claude_suggested, human_confirmed, human_rejected, human_labelled).
+
+Team review, 2026-11-07 (`scripts/08_team_review.py`): 2 985 photos checked, 483 moved to `_wrong`
+(elevator 206, office 65, classroom 60, other 46, corridor 40, bathroom 19, down 19, none 15, up 13),
+plus 75 copies / near-copies of them; 2 502 kept. Places365 lost the most: 177 of its 199 "elevator"
+photos (elevator/door 86 of 99, elevator_lobby 91 of 100: mostly front doors, door close-ups, corridors
+and hotel lobbies without a visible elevator), 335 of 799 photos overall; MIT place photos lost 101 of
+1 112. Claude's pool labels: 162 of the 166 in the data set confirmed, 4 rejected (all "down").
+Since then `count_claude_suggested: false` and `only_checked_photos: true` (config/data.yaml): only
+labels and photos a human checked are used.
+
+Removed broken files: `results/removed_files.md` (3 Mendeley images without a label file, deleted 2026-11-03).
 
 Privacy: no recognisable faces in our photos; bathrooms only when empty and with permission;
 photos stay on the team's laptops.

@@ -91,6 +91,7 @@ models/              downloaded + trained weights (git-ignored)
 data/raw/            downloads exactly as received (git-ignored)
                      MIT lives on D:, reached through the junction data/raw/mit_indoor67
                      (mit_dir in config/data.yaml; never delete that folder recursively, see data/raw/README.md)
+                     Places365 (val, 256 px) the same way: junction data/raw/places365 (places365_dir)
 data/processed/      cleaned images + CSV manifests (git-ignored)
 data/qu_photos/<head>/<class>/<place>_<nnn>.jpg   our QU photos
 results/             benchmark, dataset report, accuracy, confusion matrices, sample grids
@@ -104,11 +105,17 @@ results/             benchmark, dataset report, accuracy, confusion matrices, sa
   photo**: a staircase or room is entirely train or entirely test (config/qu_split.yaml).
 - Always report two numbers separately: public test and QU test, each with a confusion matrix.
 - Remove corrupt files and near-duplicates (perceptual hash); no near-duplicate pair across train/test.
-  Duplicate groups (`dup_group`): same Mendeley/Roboflow stem before "_output", or phash distance
-  <= 4 (also mirrored copies). One copy per group is kept; a group never spans two splits. Copies
-  with different labels (up vs down): all dropped.
+  Duplicate groups (`dup_group`), across all sources of a head: same Mendeley/Roboflow stem before
+  "_output", or phash distance <= 4 (also mirrored copies), or ResNet-18 feature cosine >= 0.95
+  (near-copies: crops, burst photos). One copy per group is kept; a group never spans two splits.
+  Copies with different labels (up vs down): all dropped. A photo rejected in 07_review.py or the team
+  review (08_team_review.py) takes its whole group with it.
 - Caps per head (config/data.yaml): stairs 450 per class ("none" = size of the larger of up/down),
-  place 250 per class. Classes stay unbalanced, so training ALWAYS uses class weights (step 3).
-- Human work lives in git: data/raw/stairs_manual_labels.csv (06_label_stairs.py) and
-  data/processed/rejected.csv + reviewed.csv (07_review.py).
+  place 350 per class. Classes stay unbalanced, so training ALWAYS uses class weights (step 3).
+- Human work lives in git: data/raw/stairs_manual_labels.csv (06_label_stairs.py),
+  data/processed/rejected.csv + reviewed.csv (07_review.py, 08_team_review.py) and
+  data/processed/suspect_review.csv. AI-assisted labelling, human-verified: Claude's suggestions are
+  `claude_suggested` in the `decided_by` column and count only after a human confirmed them (team review
+  of every class folder, 2026-11-07). Since then only photos a human checked are used
+  (`only_checked_photos` in config/data.yaml); new public photos must go through 07_review.py first.
 - Privacy: no recognisable faces (avoid people or blur them); bathrooms only empty and with permission.
