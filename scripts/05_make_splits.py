@@ -1,7 +1,8 @@
 """
 Step 2: split the selected photos into train / val / test and write the manifests (no file copies).
   public photos: 90 % train / 10 % test, stratified by class, seed 42; then 10 % of train -> val.
-                 Grouped by dup_group: a whole duplicate group always goes to the SAME split.
+                 Grouped: a whole duplicate group, and a whole Mendeley WhatsApp series (IMG-<date>-WA...:
+                 shots of the same staircase), always goes to the SAME split (split_group in src/dataset.py).
   QU photos:     split BY PLACE with config/qu_split.yaml (places not listed there -> test).
 Output: data/processed/<head>_manifest.csv  with columns path,label,source,place,split,dup_group
 
@@ -17,7 +18,7 @@ from sklearn.model_selection import StratifiedGroupKFold
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
-from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv  # noqa: E402
+from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, split_group  # noqa: E402
 
 cfg = load_config("data")
 qu_split = load_config("qu_split") or {}
@@ -25,10 +26,10 @@ qu_split = load_config("qu_split") or {}
 
 def split_off(rows, fraction):
     """Split rows into (rest, part), part = about `fraction` of the rows, stratified by label,
-    never cutting a dup_group in two (StratifiedGroupKFold; its first fold is the part)."""
+    never cutting a split_group in two (StratifiedGroupKFold; its first fold is the part)."""
     folds = StratifiedGroupKFold(n_splits=round(1 / fraction), shuffle=True, random_state=cfg["seed"])
     labels = [r["label"] for r in rows]
-    groups = [r["dup_group"] for r in rows]
+    groups = [split_group(r) for r in rows]
     rest, part = next(folds.split(np.zeros(len(rows)), labels, groups))
     return [rows[i] for i in rest], [rows[i] for i in part]
 
@@ -54,11 +55,12 @@ for head in HEAD_CLASSES:
             if r["split"] not in ("train", "test"):
                 sys.exit(f"config/qu_split.yaml: {head} / {r['place']} must be train or test")
 
-    # check: no duplicate group in two splits
+    # check: no duplicate group, WhatsApp series or QU place in two splits
     splits_of_group = collections.defaultdict(set)
     for r in rows:
         splits_of_group[r["dup_group"]].add(r["split"])
-    assert all(len(s) == 1 for s in splits_of_group.values()), "a duplicate group is in two splits"
+        splits_of_group[split_group(r)].add(r["split"])
+    assert all(len(s) == 1 for s in splits_of_group.values()), "a duplicate group / series / place is in two splits"
 
     write_csv(PROCESSED / f"{head}_manifest.csv", rows, ["path", "label", "source", "place", "split", "dup_group"])
 

@@ -109,6 +109,8 @@ results/             benchmark, dataset report, accuracy, confusion matrices, sa
   Duplicate groups (`dup_group`), across all sources of a head: same Mendeley/Roboflow stem before
   "_output", or phash distance <= 4 (also mirrored copies), or ResNet-18 feature cosine >= 0.95
   (near-copies: crops, burst photos). One copy per group is kept; a group never spans two splits.
+  Mendeley WhatsApp series (IMG-<date>-WA...: shots of the same staircase) and QU places are kept together
+  the same way, in the splits and in the cross-validation folds (split_group in src/dataset.py).
   Copies with different labels (up vs down): all dropped. A photo rejected in 07_review.py or the team
   review (08_team_review.py) takes its whole group with it.
 - Caps per head (config/data.yaml): stairs 450 per class ("none" = size of the larger of up/down),

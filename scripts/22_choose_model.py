@@ -2,8 +2,8 @@
 Step 3: choose between the SVM and the fine-tuned ResNet-18 with 5-fold cross-validation on train + val.
 The test sets are never used. One val split of about 100 photos is too small to choose with (data round 2:
 88 against 87 right); here every train and val photo is predicted once, by a model that did not see it.
-  - folds (cv_folds in config/train.yaml): stratified by class, seed 42, a whole duplicate / near-copy group
-    in one fold (QU photos: a whole place); the SAME folds for both models
+  - folds (cv_folds in config/train.yaml): stratified by class, seed 42, a whole duplicate / near-copy group,
+    Mendeley WhatsApp series or QU place in one fold (split_group in src/dataset.py); the SAME folds for both models
   - in every fold the other folds are the training data; 10 % of it (grouped the same way, like
     05_make_splits.py) is the inner val split. Both models are trained exactly like 20_train_svm.py and
     21_finetune.py (same code: src/models/train.py): SVM kernel and C chosen on the inner val,
@@ -30,20 +30,15 @@ from sklearn.model_selection import StratifiedGroupKFold
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
-from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, train_val_id  # noqa: E402
+from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, split_group, train_val_id  # noqa: E402
 from src.models.features import EVAL_TRANSFORM, cached_features  # noqa: E402
 from src.models.train import finetune, load_photos, say, train_svm  # noqa: E402
-
-
-def group_of(r):
-    """Fold group: a whole duplicate / near-copy group; for QU photos a whole place (split by place)."""
-    return "qu/" + r["place"] if r["source"] == "qu" else r["dup_group"]
 
 
 def folds(rows, k, seed):
     """k (fit, held-out) pairs of row numbers: stratified by class, a whole group always in one fold."""
     sgkf = StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=seed)
-    return list(sgkf.split(np.zeros(len(rows)), [r["label"] for r in rows], [group_of(r) for r in rows]))
+    return list(sgkf.split(np.zeros(len(rows)), [r["label"] for r in rows], [split_group(r) for r in rows]))
 
 
 def score(name, true, pred, classes):

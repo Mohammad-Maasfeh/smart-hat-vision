@@ -125,7 +125,8 @@ def check_configs():
     cfg["train"] = load_config("train")
     need = {"app": ["camera_index", "width", "height", "yolo_model", "yolo_conf", "keep_classes",
                     "stairs_every_n_frames", "place_every_n_frames", "stable_k", "stable_n", "repeat_block_s",
-                    "qu_save_every_s"],
+                    "qu_save_every_s", "camera_hfov_deg", "ahead_half_angle_deg", "light_dark_below",
+                    "light_dim_below", "stair_lines"],
             "data": ["cap_stairs", "cap_place", "long_side_px", "jpeg_quality", "min_short_side_px",
                      "phash_max_distance", "near_copy_min_cosine", "near_pair_check_cosine", "count_claude_suggested",
                      "only_checked_photos",

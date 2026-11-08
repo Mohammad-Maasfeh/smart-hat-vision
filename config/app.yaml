@@ -38,3 +38,26 @@ repeat_block_s: 3         # never speak the same message again within this many 
 
 # QU photo tool (scripts/10_capture_qu.py): one photo every this many seconds while recording
 qu_save_every_s: 0.5
+
+# from-scratch lecture functions (src/scratch/)
+camera_hfov_deg: 65       # horizontal field of view of the webcam: pixel x -> angle (measure it for the real camera)
+ahead_half_angle_deg: 10  # -10 .. +10 degrees = "ahead", outside = "left" / "right"
+light_dark_below: 0.20    # mean V (0-1) under this = "dark"
+light_dim_below: 0.40     # under this = "dim", else "bright"
+
+# classic stair-line detector (src/scratch/stair_lines.py). Settings chosen on the stairs VAL split, never on
+# test: 972 combinations tried, best val accuracy 0.624 (3 ties; this one has the highest stairs recall)
+stair_lines:
+  work_width: 320         # shrink to about this width first (speed)
+  blur_size: 5            # Gaussian blur: 5 x 5 kernel
+  blur_sigma: 1.0
+  open_length: 15         # opening with a 1 x 15 horizontal line: only horizontal edges survive
+  max_tilt_deg: 20        # Hough only for near-horizontal lines (normal angle 90 +- 20 degrees)
+  max_lines: 40           # look at the 40 strongest lines
+  min_votes: 0.15         # a line needs edge pixels along at least this part of the image width
+  min_gap_px: 5           # lines closer than this many pixels ...
+  min_angle_gap_deg: 20   # ... AND this many degrees count as the same line
+  lower_part: 0.667       # stair lines must be in the lower 2/3 of the image
+  parallel_deg: 5         # lines within 5 degrees of each other are "parallel"
+  spacing_ratio: 3.0      # neighbouring gaps may differ by at most this factor ("roughly even")
+  min_lines: 4            # this many parallel, evenly spaced lines -> "stairs"

@@ -178,6 +178,19 @@ def suspect_rejections(count_claude_suggested=False):
     return out
 
 
+def split_group(row):
+    """The unit a split (05_make_splits.py) or a cross-validation fold (22_choose_model.py) never cuts in two:
+    - a QU photo: its whole place (QU photos are split by place)
+    - a Mendeley WhatsApp photo "IMG-<date>-WA<n>": the whole series of that date (shots of the same staircase)
+    - any other photo: its duplicate / near-copy group (dup_group)"""
+    if row["source"] == "qu":
+        return "qu/" + row["place"]
+    series = re.search(r"IMG-(\d{8})-WA\d+", row["path"])
+    if series:
+        return "whatsapp/" + series.group(1)
+    return row["dup_group"]
+
+
 def train_val_id(manifest):
     """Short fingerprint of the train + val photos of a manifest: 23_evaluate.py checks with it that the
     model choice of 22_choose_model.py was made on the same photos."""
