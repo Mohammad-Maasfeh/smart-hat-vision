@@ -30,9 +30,10 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
-from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, random_key, train_val_id  # noqa: E402
+from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, random_key  # noqa: E402
 from src.models.features import (EVAL_TRANSFORM, cached_features, feature_extractor,  # noqa: E402
                                  load_finetuned, open_photo)
+from src.models.heads import read_choice            # noqa: E402  (the live app reads the same choice)
 
 RESULTS = ROOT / "results"
 
@@ -113,13 +114,10 @@ if __name__ == "__main__":
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
 
     # which model we keep: chosen by cross-validation on train + val (22_choose_model.py), never by test
-    choice_file = RESULTS / f"{head}_choice.json"
-    if not choice_file.exists():
-        sys.exit(f"no results/{head}_choice.json: run python scripts/22_choose_model.py --head {head} first")
-    choice = json.loads(choice_file.read_text())
-    if choice["train_val_id"] != train_val_id(manifest):
-        sys.exit(f"results/{head}_choice.json was made on other train / val photos: run 22_choose_model.py again")
-    kept = choice["kept"]
+    kept, why_not = read_choice(head)
+    if why_not:
+        sys.exit(why_not)
+    choice = json.loads((RESULTS / f"{head}_choice.json").read_text())
     paths = [r["path"] for r in manifest]
     labels = np.array([r["label"] for r in manifest])
 

@@ -1,0 +1,228 @@
+"""
+Step 5: the live app (the demo). Frames from the hat webcam (or a video / a folder of photos for testing)
+-> our light check, YOLO11n obstacles, the stairs and place heads (src/app/pipeline.py)
+-> at most one message at a time (src/app/decide.py) -> voice (src/app/speech.py) and the screen.
+Window: the video with boxes; a side panel with stairs / place / nearest obstacle / light / FPS; switches
+for voice, obstacles, stairs and place; the log of spoken messages; "Save frame" and "Record"
+(results/snapshots/). Settings: config/app.yaml. Tkinter is part of Python: runs on Windows and Linux.
+
+Run: python app.py                     the hat webcam (camera_index in config/app.yaml); same as --camera
+     python app.py --video walk.mp4    a video file, every frame once
+     python app.py --images <folder>   photos, each one held image_hold_frames frames
+     q or closing the window quits
+"""
+import sys
+import time
+import datetime
+import argparse
+from pathlib import Path
+import tkinter as tk
+import cv2
+import numpy as np
+from PIL import Image, ImageTk
+
+ROOT = Path(__file__).resolve().parent              # project folder
+sys.path.insert(0, str(ROOT))
+from src.app.config import load_config              # noqa: E402
+from src.app.decide import decide, new_state        # noqa: E402
+from src.app.pipeline import load_models, process   # noqa: E402
+from src.app.source import frames                   # noqa: E402
+from src.app.speech import start_speaker            # noqa: E402
+
+SNAPSHOTS = ROOT / "results" / "snapshots"
+PRIVACY = "PRIVACY: check that no face is recognisable in {} before committing it (blur or delete it)."
+FONT, BOLD = ("Arial", 11), ("Arial", 11, "bold")
+
+
+def letterbox(frame, width, height):
+    """The frame scaled to fit width x height with black bars. Returns (image, scale, x offset, y offset)."""
+    scale = min(width / frame.shape[1], height / frame.shape[0])
+    small = cv2.resize(frame, (int(frame.shape[1] * scale), int(frame.shape[0] * scale)))
+    out = np.zeros((height, width, 3), np.uint8)
+    ox, oy = (width - small.shape[1]) // 2, (height - small.shape[0]) // 2
+    out[oy:oy + small.shape[0], ox:ox + small.shape[1]] = small
+    return out, scale, ox, oy
+
+
+def text(img, words, x, y, size=0.6):
+    """White text on a black box: readable on any background (x, y = bottom-left of the text)."""
+    (w, h), base = cv2.getTextSize(words, cv2.FONT_HERSHEY_SIMPLEX, size, 1)
+    cv2.rectangle(img, (x - 2, y - h - 3), (x + w + 2, y + base), (0, 0, 0), -1)
+    cv2.putText(img, words, (x, y), cv2.FONT_HERSHEY_SIMPLEX, size, (255, 255, 255), 1, cv2.LINE_AA)
+
+
+def draw(frame, result, now_stable, message, cfg):
+    """The picture for the screen and the recordings: boxes with name, confidence and zone; the stable
+    stairs / place / light at the top; the message just spoken at the bottom."""
+    img, scale, ox, oy = letterbox(frame, cfg["display_width"], cfg["display_height"])
+    for o in result["objects"]:
+        x1, y1, x2, y2 = (int(v * scale) for v in o["box"])
+        cv2.rectangle(img, (x1 + ox, y1 + oy), (x2 + ox, y2 + oy), (0, 200, 255), 2)
+        text(img, f"{o['name']} {o['conf']:.2f} {o['zone']}", x1 + ox, max(15, y1 + oy - 6), 0.5)
+    text(img, f"stairs: {now_stable['stairs'] or '-'}   place: {now_stable['place'] or '-'}   "
+              f"light: {now_stable['light'] or '-'}", 10, 25)
+    if message:
+        text(img, f"said: {message}", 10, cfg["display_height"] - 15, 0.8)
+    return img
+
+
+def build_app(args, cfg):
+    """Load the models, open the frame source and build the window. Returns the ui dict that step() uses."""
+    models, loaded = load_models(cfg)
+    if args.video:
+        kind, value = "video", args.video
+    elif args.images:
+        kind, value = "images", args.images
+    else:
+        kind, value = "camera", cfg["camera_index"]
+    print("loaded:\n  " + "\n  ".join(loaded) + f"\nsource: {kind} {value}")
+    ui = {"cfg": cfg, "models": models, "source": frames(kind, value, cfg), "state": new_state(cfg),
+          "say": start_speaker(), "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
+          "latest": {"stairs": None, "place": None}, "writer": None, "image": None, "log": [], "ended": False}
+
+    root = tk.Tk()
+    root.title("Smart Hat - live")
+    ui["root"] = root
+    ui["video"] = tk.Label(root, bg="black")
+    ui["video"].grid(row=0, column=0, rowspan=2)
+    panel = tk.Frame(root, padx=10)
+    panel.grid(row=0, column=1, sticky="n")
+
+    # what the app sees now
+    ui["info"] = {}
+    for name in ("Stairs", "Place", "Nearest obstacle", "Light", "FPS"):
+        row = tk.Frame(panel)
+        row.pack(anchor="w")
+        tk.Label(row, text=name + ":", width=15, anchor="w", font=BOLD).pack(side="left")
+        ui["info"][name] = tk.Label(row, text="-", anchor="w", font=FONT)
+        ui["info"][name].pack(side="left")
+
+    # switches: voice, and each part of the pipeline
+    ui["switch"] = {}
+    for name in ("voice", "obstacles", "stairs", "place"):
+        ui["switch"][name] = tk.BooleanVar(value=True)
+        tk.Checkbutton(panel, text=f"{name} on", variable=ui["switch"][name], font=FONT,
+                       command=lambda n=name: switched(ui, n)).pack(anchor="w")
+
+    # buttons and the log of spoken messages
+    buttons = tk.Frame(panel, pady=6)
+    buttons.pack(anchor="w")
+    tk.Button(buttons, text="Save frame", font=FONT, command=lambda: save_frame(ui)).pack(side="left")
+    ui["record_button"] = tk.Button(buttons, text="Record", font=FONT, command=lambda: record(ui))
+    ui["record_button"].pack(side="left", padx=6)
+    tk.Label(panel, text="Spoken messages:", font=BOLD).pack(anchor="w")
+    ui["log_box"] = tk.Listbox(panel, width=42, height=14, font=FONT)
+    ui["log_box"].pack(anchor="w")
+    tk.Label(root, text=f"source: {kind} {value}\n" + "\n".join(loaded), justify="left", anchor="w",
+             font=("Arial", 8), wraplength=cfg["display_width"]).grid(row=2, column=0, columnspan=2, sticky="w")
+
+    root.protocol("WM_DELETE_WINDOW", lambda: close(ui))
+    root.bind("q", lambda event: close(ui))
+    return ui
+
+
+def switched(ui, name):
+    """A switch was turned off: forget that part's old checks, so nothing stale is spoken later."""
+    if not ui["switch"][name].get() and name != "voice":
+        ui["state"]["obstacle" if name == "obstacles" else name].clear()
+
+
+def save_frame(ui):
+    """Save the picture on the screen to results/snapshots/."""
+    if ui["image"] is None:
+        return
+    SNAPSHOTS.mkdir(parents=True, exist_ok=True)
+    path = SNAPSHOTS / f"frame_{datetime.datetime.now():%Y%m%d_%H%M%S}.jpg"
+    cv2.imwrite(str(path), ui["image"])
+    print(f"saved {path.relative_to(ROOT).as_posix()}\n" + PRIVACY.format("this frame"))
+
+
+def record(ui):
+    """Start / stop writing the screen pictures to an mp4 in results/snapshots/ (for the report)."""
+    cfg = ui["cfg"]
+    if ui["writer"] is None:
+        SNAPSHOTS.mkdir(parents=True, exist_ok=True)
+        ui["record_path"] = SNAPSHOTS / f"record_{datetime.datetime.now():%Y%m%d_%H%M%S}.mp4"
+        ui["writer"] = cv2.VideoWriter(str(ui["record_path"]), cv2.VideoWriter_fourcc(*"mp4v"), cfg["record_fps"],
+                                       (cfg["display_width"], cfg["display_height"]))
+        ui["record_button"].configure(text="Stop recording")
+        print(f"recording to {ui['record_path'].relative_to(ROOT).as_posix()} ...")
+    else:
+        ui["writer"].release()
+        ui["writer"] = None
+        ui["record_button"].configure(text="Record")
+        print(f"saved {ui['record_path'].relative_to(ROOT).as_posix()}\n" + PRIVACY.format("this video"))
+
+
+def step(ui):
+    """Process ONE frame: pipeline, decision, voice, screen. Returns False when the source has run out."""
+    item = next(ui["source"], None)
+    if item is None:
+        return False
+    frame, name = item
+    cfg = ui["cfg"]
+    switches = {k: v.get() for k, v in ui["switch"].items()}
+
+    result = process(frame, ui["n"], ui["models"], cfg, switches)
+    ui["n"] += 1
+    message, now_stable = decide(ui["state"], result, time.time(), cfg)
+    if message:
+        stamp = f"{datetime.datetime.now():%H:%M:%S}"
+        ui["log"].append((stamp, message, name, time.time()))
+        ui["log_box"].insert(0, f"{stamp}  {message}")
+        ui["log_box"].delete(200, "end")             # keep the newest 200 lines
+        if switches["voice"]:
+            ui["say"](message)
+
+    # the picture (and the recording)
+    ui["image"] = draw(frame, result, now_stable, message, cfg)
+    if ui["writer"] is not None:
+        ui["writer"].write(ui["image"])
+    ui["photo"] = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(ui["image"], cv2.COLOR_BGR2RGB)))
+    ui["video"].configure(image=ui["photo"])
+
+    # the side panel: latest result of each head, and what is stable
+    for head in ("stairs", "place"):
+        if result[head]:
+            ui["latest"][head] = result[head]
+        latest = ui["latest"][head]
+        shown = f"{latest[0]} {latest[1]:.2f}" if latest else "-"
+        ui["info"][head.capitalize()].configure(text=f"{shown}  (stable: {now_stable[head] or '-'})")
+    o = result["objects"][0] if result["objects"] else None
+    ui["info"]["Nearest obstacle"].configure(text=f"{o['name']} {o['conf']:.2f}, {o['zone']} ({o['angle']:+.0f} deg)"
+                                             if o else "-")
+    ui["info"]["Light"].configure(text=f"{result['light'][0]} (mean V {result['light'][1]:.2f})")
+    t = time.time()
+    ui["fps"] = 0.9 * ui["fps"] + 0.1 / max(t - ui["t_prev"], 1e-6)   # smoothed, so the number is readable
+    ui["t_prev"] = t
+    ui["info"]["FPS"].configure(text=f"{ui['fps']:.1f}")
+    return True
+
+
+def loop(ui):
+    """Tkinter calls this again and again; it stops when the video or the photos run out."""
+    if step(ui):
+        ui["root"].after(1, loop, ui)
+    else:
+        ui["ended"] = True
+        ui["info"]["FPS"].configure(text=ui["info"]["FPS"].cget("text") + " (end of source)")
+        print(f"end of source: {ui['n']} frames, {ui['n'] / (time.time() - ui['t_start']):.1f} FPS on average")
+
+
+def close(ui):
+    """Stop a running recording and close the window."""
+    if ui["writer"] is not None:
+        record(ui)
+    ui["root"].destroy()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Smart Hat live app")
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--camera", action="store_true",
+                        help="the hat webcam, camera_index in config/app.yaml (the default)")
+    source.add_argument("--video", help="a video file")
+    source.add_argument("--images", help="a folder of photos")
+    app = build_app(parser.parse_args(), load_config("app"))
+    app["root"].after(1, loop, app)
+    app["root"].mainloop()
