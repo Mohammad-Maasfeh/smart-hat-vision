@@ -178,6 +178,13 @@ def suspect_rejections(count_claude_suggested=False):
     return out
 
 
+def train_val_id(manifest):
+    """Short fingerprint of the train + val photos of a manifest: 23_evaluate.py checks with it that the
+    model choice of 22_choose_model.py was made on the same photos."""
+    paths = sorted(r["path"] for r in manifest if r["split"] in ("train", "val"))
+    return hashlib.md5("\n".join(paths).encode()).hexdigest()[:12]
+
+
 def random_key(seed, text):
     """A fixed "random" number per photo: the same on every run, and removing one photo does not
     reshuffle the others (a rebuild after the review keeps the same selection)."""

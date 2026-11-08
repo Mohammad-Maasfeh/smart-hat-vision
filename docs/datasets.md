@@ -41,6 +41,9 @@ and hotel lobbies without a visible elevator), 335 of 799 photos overall; MIT pl
 1 112. Claude's pool labels: 162 of the 166 in the data set confirmed, 4 rejected (all "down").
 Since then `count_claude_suggested: false` and `only_checked_photos: true` (config/data.yaml): only
 labels and photos a human checked are used.
+Team review 2, 2026-11-08: the team also rejected 6 doubtful "down" labels by Claude (MIT N24, N28, S28,
+N457075, N457078, Places365 00009910; reason "team review 2"). Claude's pool labels in the data set: 156 of
+166 confirmed, 10 rejected (all "down").
 
 Removed broken files: `results/removed_files.md` (3 Mendeley images without a label file, deleted 2026-11-03).
 

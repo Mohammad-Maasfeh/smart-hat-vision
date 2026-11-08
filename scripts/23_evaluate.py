@@ -8,9 +8,10 @@ public test set and on the QU test set (the QU one only when there are QU photos
   - suspects: per class the 15 photos (all splits) where the fine-tuned model most disagrees with the
     label (lowest probability for the labelled class), to find wrong labels -> results/<head>_suspects.jpg
     and results/<head>_suspects.csv (same photos with their paths)
-The kept model is the one with the better VAL accuracy: the test set is never used to choose.
+The kept model is the one chosen by 5-fold cross-validation on train + val (22_choose_model.py,
+results/<head>_choice.json): the test set is never used to choose.
 
-Run: python scripts/22_evaluate.py --head stairs      (or --head place)
+Run: python scripts/23_evaluate.py --head stairs      (or --head place)
 """
 import sys
 import json
@@ -29,7 +30,7 @@ from sklearn.metrics import accuracy_score, classification_report, confusion_mat
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
-from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, random_key  # noqa: E402
+from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, random_key, train_val_id  # noqa: E402
 from src.models.features import (EVAL_TRANSFORM, cached_features, feature_extractor,  # noqa: E402
                                  load_finetuned, open_photo)
 
@@ -110,6 +111,15 @@ if __name__ == "__main__":
     seed = load_config("data")["seed"]
 
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
+
+    # which model we keep: chosen by cross-validation on train + val (22_choose_model.py), never by test
+    choice_file = RESULTS / f"{head}_choice.json"
+    if not choice_file.exists():
+        sys.exit(f"no results/{head}_choice.json: run python scripts/22_choose_model.py --head {head} first")
+    choice = json.loads(choice_file.read_text())
+    if choice["train_val_id"] != train_val_id(manifest):
+        sys.exit(f"results/{head}_choice.json was made on other train / val photos: run 22_choose_model.py again")
+    kept = choice["kept"]
     paths = [r["path"] for r in manifest]
     labels = np.array([r["label"] for r in manifest])
 
@@ -122,10 +132,9 @@ if __name__ == "__main__":
     net_pred = np.array(classes)[probs.argmax(1)]
     preds = {"SVM": svm_pred, "fine-tuned": net_pred}
 
-    # which model we keep: the better VAL accuracy (ties: the simpler SVM)
+    # val accuracy of the final training runs (for the report; the choice was made above)
     val_acc = {"SVM": json.loads((RESULTS / f"{head}_svm.json").read_text())["best"]["val_accuracy"],
                "fine-tuned": json.loads((RESULTS / f"{head}_finetune.json").read_text())["val_accuracy"]}
-    kept = "fine-tuned" if val_acc["fine-tuned"] > val_acc["SVM"] else "SVM"
 
     # scores on each test set, separately
     test_sets = {"public test": [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] != "qu"],
@@ -157,10 +166,14 @@ if __name__ == "__main__":
               "fine-tuned": ms_per_photo(lambda im: net(EVAL_TRANSFORM(im)[None]), paths)}
 
     (RESULTS / f"{head}_metrics.json").write_text(json.dumps(
-        {"val_accuracy": val_acc, "kept": kept, "cpu_ms_per_photo": timing, "gpu_ms_per_photo": None,
+        {"val_accuracy": val_acc, "kept": kept,
+         "kept_by": f"{choice['folds']}-fold cross-validation on train + val, {choice['choose_by']}",
+         "cross_validation": {m: {k: v for k, v in sc.items() if k != "confusion"}
+                              for m, sc in choice["scores"].items()},
+         "cpu_ms_per_photo": timing, "gpu_ms_per_photo": None,
          "test": results}, indent=2))
     for m in results:
         line = ", ".join(f"{s} {r['accuracy']:.3f} ({r['photos']} photos)" for s, r in results[m].items())
         print(f"{m:10s} val {val_acc[m]:.3f} | {line} | CPU {timing[m]} ms/photo")
-    print(f"kept (better val accuracy): {kept}")
+    print(f"kept ({choice['folds']}-fold cross-validation on train + val, {choice['choose_by']}): {kept}")
     print(f"wrote results/{head}_metrics.json, _confusion.png, _mistakes.jpg, _suspects.jpg")

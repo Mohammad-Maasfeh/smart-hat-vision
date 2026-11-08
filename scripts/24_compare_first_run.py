@@ -5,7 +5,7 @@ test photos they never used: a new test photo is left out when it, or a copy / n
 dup_group in the new build), was in the first run's train or val split.
 The first-run and the new models are scored on exactly the same photos -> results/<head>_compare.json
 
-Run after 22_evaluate.py: python scripts/23_compare_first_run.py --head stairs      (or --head place)
+Run after 23_evaluate.py: python scripts/24_compare_first_run.py --head stairs      (or --head place)
 """
 import sys
 import json
@@ -26,7 +26,7 @@ RESULTS = ROOT / "results"
 
 
 def scores(true, pred):
-    """Accuracy, per-class precision / recall / F1 and the confusion matrix (same format as 22_evaluate.py)."""
+    """Accuracy, per-class precision / recall / F1 and the confusion matrix (same format as 23_evaluate.py)."""
     report = classification_report(true, pred, labels=classes, output_dict=True, zero_division=0)
     return {"photos": len(true), "accuracy": round(accuracy_score(true, pred), 4),
             "per_class": {c: {"precision": round(report[c]["precision"], 3), "recall": round(report[c]["recall"], 3),

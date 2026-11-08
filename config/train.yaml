@@ -1,4 +1,4 @@
-# Training settings for step 3 (scripts 20, 21, 22). We train on the CPU: see docs/gpu_options.md.
+# Training settings for step 3 (scripts 20 to 24). We train on the CPU: see docs/gpu_options.md.
 
 # SVM baseline on frozen ResNet-18 features: every kernel x C is tried, the best on VAL is kept
 svm_kernels: [linear, rbf]
@@ -12,3 +12,9 @@ patience: 4                  # early stopping: stop after this many epochs witho
 lr: 0.0003                   # AdamW
 weight_decay: 0.0001
 max_minutes_per_head: 60     # epoch 1 is timed first: stop if all epochs would take longer than this
+
+# choosing SVM or fine-tuned (22_choose_model.py): k-fold cross-validation on train + val, test set never used
+cv_folds: 5
+choose_by:                   # out-of-fold scores, compared in this order (the next one only on a tie)
+  stairs: [recall_down, accuracy]   # missing "down" stairs is the dangerous mistake
+  place: [macro_f1]                 # every class counts the same, so the small elevator class counts

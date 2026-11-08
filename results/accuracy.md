@@ -3,15 +3,17 @@
 Date: 2026-11-07. Trained and tested on the **CPU** (Smart App Control blocks CUDA, see docs/gpu_options.md).
 Data: `data/processed/<head>_manifest.csv` (data round 2, after the team review). Settings: `config/train.yaml`,
 **unchanged since the first run** (git commit 3fbbb17, 2026-11-03).
-Scripts: `20_train_svm.py`, `21_finetune.py`, `22_evaluate.py` (numbers in `results/<head>_metrics.json`) and
-`23_compare_first_run.py` (fair before / after, numbers in `results/<head>_compare.json`).
+Scripts: `20_train_svm.py`, `21_finetune.py`, `23_evaluate.py` (numbers in `results/<head>_metrics.json`) and
+`24_compare_first_run.py` (fair before / after, numbers in `results/<head>_compare.json`); in round 2 these two
+were still called 22_evaluate.py and 23_compare_first_run.py.
 
 - **SVM baseline**: frozen ImageNet ResNet-18 -> 512 features -> scaling -> SVM with `class_weight="balanced"`.
   Kernel (linear / RBF) and C (0.01 to 100) chosen on the **val** split only.
 - **Fine-tuned ResNet-18**: new last layer; only `layer4` and `fc` learn, the rest frozen. Augmentation on train
   only, class weights in the loss, AdamW (lr 0.0003), batch 32, early stopping on val accuracy (patience 4).
-- **Which model we keep**: the better **val** accuracy; on a tie the simpler SVM. The test sets were not used
-  to choose anything.
+- **Which model we keep** (round 2): the better **val** accuracy; on a tie the simpler SVM. The test sets were
+  not used to choose anything. From the next retrain on, the choice is made by 5-fold cross-validation
+  (`22_choose_model.py`, see "Round 2 fixes" below).
 - **QU test**: no QU photos yet, so there is no QU column with numbers.
 - Uncertainty: with 100 to 150 test photos, an accuracy has a 95 % margin of about +-4 to 6 points; for one class
   with 9 to 15 test photos, one photo moves its recall by 7 to 11 points.
@@ -204,11 +206,11 @@ removed 19 down photos and their 35 copies).
   rails), and frozen ImageNet features (SVM) do not keep the direction well; fine-tuning learns it better.
   `stairs_mistakes.jpg`: down photos with strong stripes on the steps or seen at an angle become "up".
 
-## Known limitation: one near-copy not caught
+## Known limitation: near-copies below the 0.95 rule
 
 Most similar photo pair in two different splits: cosine 0.935 (stairs) and 0.923 (place), under the 0.95 limit
-(`dataset_report.md`). One case below the limit is still a real near-copy: MIT `S28.jpg` (train, "down") is
-almost a crop of `N28.jpg` (test, "down"), cosine 0.907. One test photo, so the effect is under 1 point.
+(`dataset_report.md`). Some pairs below the limit are still the same scene: see the leakage check in "Round 2
+fixes" below.
 
 ## Photos that may be labelled wrong (suspects)
 
@@ -231,8 +233,31 @@ Curves: ![stairs curves](stairs_curves.png) ![place curves](place_curves.png)
 
 The first-run models and data are kept for comparisons: `models/first_run/`, `data/processed/first_run/`.
 
+## Round 2 fixes (2026-11-08, no retraining yet)
+
+- **6 more down labels rejected** by the team ("team review 2" in `data/processed/rejected.csv`): MIT N24, N28,
+  S28, N457075, N457078 and Places365 00009910, labels by Claude that were doubtful (stairs going up seen from
+  the bottom, no steps visible, or curved stairs seen from the side). None has a near-copy under the 0.95 rule.
+  They leave the data set at the next rebuild; **the numbers above still include them** (N28 is one of the 15
+  down test photos, the other 5 are in train).
+- **Leakage check below the rule** (`09_dataset_report.py` -> `near_pairs.csv`, `near_pairs.jpg`): train / val
+  photos with a test photo above cosine 0.90: **stairs 4 pairs, place 7 pairs**. Looking at them, **3 are the
+  same scene, all stairs "down"**: S28 / N28 (both now rejected) and two pairs of Mendeley WhatsApp photos
+  (`IMG-20210903-WA0013` / `WA0014` and `WA0001` / `WA0004`: the same staircase, a few shots apart). The other 8
+  are different places that look alike: 6 pairs of long corridors (one of them stairs "none"), a corridor and an
+  elevator, and two different elevators with open doors. Mendeley has 39
+  of these WhatsApp photos from 6 dates (38 down, 5 of them in test), so more shots of the same staircase may
+  sit below 0.90. The 0.95 rule is unchanged for now.
+- **Model choice by 5-fold cross-validation** from the next retrain on (`22_choose_model.py`): one val split
+  of about 100 photos is too small (stairs: 88 against 87 right). The same 5 folds for both models, a whole
+  near-copy group (QU photos: a whole place) in one fold; inside each fold both models are trained exactly like
+  20 / 21 (shared code in `src/models/train.py`) with a 10 % inner val split; all held-out predictions are
+  scored together. Stairs: down recall first, then accuracy; place: macro F1 (the small elevator class counts
+  as much as the others). The test sets stay out. CPU time: about 20 to 40 min (stairs) and 25 to 50 min (place).
+
 ## Next
 
 1. QU photos with the hat camera: the QU test set is the number that matters for the demo, especially for
    elevators and for walking down stairs (both are the smallest classes, and every val / test elevator is MIT).
-2. Decide SVM or fine-tuned for the stairs head on the QU test set (the public test set favours fine-tuned).
+2. Retrain once with the QU photos: `04_build_dataset.py`, `05_make_splits.py`, `09_dataset_report.py`, then
+   per head `20_train_svm.py`, `21_finetune.py`, `22_choose_model.py`, `23_evaluate.py`.

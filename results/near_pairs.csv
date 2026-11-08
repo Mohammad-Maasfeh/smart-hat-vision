@@ -1,0 +1,12 @@
+head,cosine,split,label,train_val,test_label,test
+stairs,0.915,train,down,data/processed/stairs/down/mendeley__Staircase_Dataset__IMG-20210903-WA0014_output_output_d0792b.jpg,down,data/processed/stairs/down/mendeley__Staircase_Dataset__IMG-20210903-WA0013_output_output_820824.jpg
+place,0.911,train,corridor,data/processed/place/corridor/mit__data_10__p1010072_c_058d47.jpg,corridor,data/processed/place/corridor/places365__val_256__Places365_val_00021963_04a786.jpg
+place,0.911,train,corridor,data/processed/place/corridor/mit__data_10__pasillo1_g_7f9699.jpg,elevator,data/processed/place/elevator/mit__data_5__elevator_google_0091_1f9cf0.jpg
+place,0.911,val,elevator,data/processed/place/elevator/mit__data_5__elevator_google_0044_148332.jpg,elevator,data/processed/place/elevator/mit__data_5__elevator_google_0091_1f9cf0.jpg
+stairs,0.907,train,down,data/processed/stairs/down/mit_manual__data_0__S28_2ca5ee.jpg,down,data/processed/stairs/down/mit_manual__data_0__N28_fa2432.jpg
+stairs,0.906,train,none,data/processed/stairs/none/mit__data_10__003_bb2626.jpg,none,data/processed/stairs/none/mit__data_10__corridor22_266de3.jpg
+place,0.905,train,corridor,data/processed/place/corridor/mit__data_10__pasillo_lorca_a4ffac.jpg,corridor,data/processed/place/corridor/places365__val_256__Places365_val_00021963_04a786.jpg
+place,0.903,train,corridor,data/processed/place/corridor/mit__data_10__PASILLO223_2802f9.jpg,corridor,data/processed/place/corridor/mit__data_10__corrido2r_dd1368.jpg
+place,0.903,train,corridor,data/processed/place/corridor/mit__data_10__hallway010_4b659c.jpg,corridor,data/processed/place/corridor/places365__val_256__Places365_val_00021963_04a786.jpg
+stairs,0.902,train,down,data/processed/stairs/down/mendeley__Staircase_Dataset__IMG-20210903-WA0001_output_output_e4847f.jpg,down,data/processed/stairs/down/mendeley__Staircase_Dataset__IMG-20210903-WA0004_output_output_6e688b.jpg
+place,0.901,train,corridor,data/processed/place/corridor/mit__data_10__c11_f4399f.jpg,corridor,data/processed/place/corridor/mit__data_10__Completed_corridor_d1b2d0.jpg

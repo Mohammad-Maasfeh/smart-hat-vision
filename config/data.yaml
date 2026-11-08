@@ -6,6 +6,7 @@ jpeg_quality: 95
 min_short_side_px: 200    # drop images smaller than this
 phash_max_distance: 4     # near-duplicate threshold
 near_copy_min_cosine: 0.95   # ResNet-18 feature similarity: crops / burst photos of the same scene = one group
+near_pair_check_cosine: 0.90 # only a check (09_dataset_report.py): train / val photos this close to a test photo
 count_claude_suggested: false  # true = Claude's labels / suspect verdicts count before a human checked them
 only_checked_photos: true      # public photos are used only if a human checked them (data/processed/reviewed.csv,
                                # team review 2026-11-07); QU photos always count. To add NEW public photos:

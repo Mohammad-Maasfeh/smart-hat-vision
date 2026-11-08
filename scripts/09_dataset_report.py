@@ -1,6 +1,8 @@
 """
 Step 2: write results/dataset_report.md and the sample grids results/samples_stairs.jpg and
 results/samples_place.jpg (8 photos per class, to spot label mistakes).
+Leakage check below the near-copy rule: every train / val photo with a test photo closer than
+near_pair_check_cosine -> results/near_pairs.csv, the 20 closest pairs -> results/near_pairs.jpg.
 Run after 04_build_dataset.py and 05_make_splits.py.
 
 Run: python scripts/09_dataset_report.py
@@ -16,11 +18,12 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import (HEAD_CLASSES, PROCESSED, MANUAL_LABELS, SUSPECT_REVIEW, REJECTED, REVIEWED, read_csv,  # noqa: E402
-                         name_stem, random_key)
+                         write_csv, name_stem, random_key)
 from src.models.features import cached_features     # noqa: E402
 
 cfg = load_config("data")
 RESULTS = ROOT / "results"
+near_pairs = []                                      # (train / val photo, test photo) pairs of both heads
 
 
 def table(header, rows):
@@ -46,6 +49,26 @@ def sample_grid(head, manifest):
             row[y:y + img.shape[0], x:x + img.shape[1]] = img
         rows.append(row)
     cv2.imwrite(str(RESULTS / f"samples_{head}.jpg"), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 90])
+
+
+def pair_grid(pairs, path, thumb_w=160, thumb_h=120):
+    """4 pairs per row: train / val photo and test photo side by side, cosine and labels below."""
+    text_h, cols, pair_w = 34, 4, 2 * thumb_w + 12
+    rows = max(1, (len(pairs) + cols - 1) // cols)
+    canvas = np.full((rows * (thumb_h + text_h), cols * pair_w, 3), 255, np.uint8)
+    for k, p in enumerate(pairs):
+        x0, y0 = k % cols * pair_w, k // cols * (thumb_h + text_h)
+        for n, photo in enumerate((p["train_val"], p["test"])):
+            img = cv2.imread(str(ROOT / photo))
+            scale = min((thumb_w - 4) / img.shape[1], (thumb_h - 4) / img.shape[0])
+            img = cv2.resize(img, (int(img.shape[1] * scale), int(img.shape[0] * scale)))
+            x = x0 + n * thumb_w + (thumb_w - img.shape[1]) // 2
+            canvas[y0:y0 + img.shape[0], x:x + img.shape[1]] = img
+        lines = [f"{k + 1}. {p['head']}  cosine {p['cosine']:.3f}",
+                 f"{p['split']} {p['label']} | test {p['test_label']}"]
+        for j, line in enumerate(lines):
+            cv2.putText(canvas, line, (x0 + 4, y0 + thumb_h + 13 + 14 * j), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 0, 0), 1)
+    cv2.imwrite(str(path), canvas, [cv2.IMWRITE_JPEG_QUALITY, 90])
 
 
 def head_section(head):
@@ -95,6 +118,18 @@ def head_section(head):
     split = np.array([r["split"] for r in manifest])
     worst = max(float((feats[i + 1:] @ feats[i])[split[i + 1:] != split[i]].max(initial=0))
                 for i in range(len(manifest) - 1))
+
+    # below the rule: every (train / val photo, test photo) pair closer than near_pair_check_cosine
+    test = np.nonzero(split == "test")[0]
+    pairs = []
+    for i in np.nonzero(split != "test")[0]:
+        sims = feats[test] @ feats[i]
+        for j in np.nonzero(sims > cfg["near_pair_check_cosine"])[0]:
+            t = manifest[test[j]]
+            pairs.append({"head": head, "cosine": round(float(sims[j]), 3), "train_val": manifest[i]["path"],
+                          "split": manifest[i]["split"], "label": manifest[i]["label"], "test": t["path"],
+                          "test_label": t["label"]})
+    near_pairs.extend(pairs)
     out += ["### Duplicates and near-copies", "",
             f"- {len({d['dup_group'] for d in dups})} groups with 2 or more copies; "
             f"{len(dups)} extra copies dropped, one copy per group kept (Mendeley / MIT original first).",
@@ -105,7 +140,12 @@ def head_section(head):
             f"- every dup_group is in ONE split only: {'PASS' if leak_free else 'FAIL'}.",
             f"- most similar pair of photos in two different splits: cosine {worst:.3f} "
             f"({'PASS' if worst < cfg['near_copy_min_cosine'] else 'FAIL'}, must be under "
-            f"{cfg['near_copy_min_cosine']}).", ""]
+            f"{cfg['near_copy_min_cosine']}).",
+            f"- check below the rule: {len({p['train_val'] for p in pairs})} train / val photos have a test photo "
+            f"with cosine over {cfg['near_pair_check_cosine']} ({len(pairs)} pairs, "
+            f"{len({p['test'] for p in pairs})} test photos, {sum(p['label'] == p['test_label'] for p in pairs)} "
+            f"pairs with the same label). List: `near_pairs.csv`; the 20 closest pairs of both heads: "
+            f"`near_pairs.jpg`.", ""]
 
     # label conflicts, rejected, too small / unreadable: full lists
     conflicts = collections.defaultdict(list)
@@ -162,4 +202,11 @@ if __name__ == "__main__":
     for head in HEAD_CLASSES:
         lines += head_section(head)
     (RESULTS / "dataset_report.md").write_text("\n".join(lines), encoding="utf-8")
-    print("wrote results/dataset_report.md, results/samples_stairs.jpg, results/samples_place.jpg")
+
+    # near pairs of both heads, closest first
+    near_pairs.sort(key=lambda p: -p["cosine"])
+    write_csv(RESULTS / "near_pairs.csv", near_pairs,
+              ["head", "cosine", "split", "label", "train_val", "test_label", "test"])
+    pair_grid(near_pairs[:20], RESULTS / "near_pairs.jpg")
+    print(f"wrote results/dataset_report.md, results/samples_stairs.jpg, results/samples_place.jpg, "
+          f"results/near_pairs.csv ({len(near_pairs)} pairs), results/near_pairs.jpg")

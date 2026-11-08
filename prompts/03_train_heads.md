@@ -20,7 +20,7 @@ from step 2 (train / val / test, public and QU). Run on the GPU.
      (check the ONNX output matches PyTorch on 10 images)
    - plot train/val loss and accuracy to `results/<head>_curves.png`
 
-4. Evaluation, `scripts/22_evaluate.py --head stairs|place`, for BOTH models (SVM and fine-tuned):
+4. Evaluation, `scripts/23_evaluate.py --head stairs|place` (was 22_evaluate.py), for BOTH models (SVM and fine-tuned):
    - accuracy, per-class precision/recall/F1, confusion matrix image
    - SEPARATELY on: public test, and QU test (if QU photos exist)
    - 12 example mistakes saved as an image grid `results/<head>_mistakes.jpg` for failure analysis

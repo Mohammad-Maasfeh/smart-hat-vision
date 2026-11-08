@@ -1,14 +1,14 @@
 # Dataset report
 
-Date: 2026-11-07. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
+Date: 2026-11-08. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
 
 Rules: every photo EXIF-rotated, made 3-channel RGB, shrunk to a long side of 640 px (never enlarged), saved as JPEG quality 95; photos with a short side under 200 px dropped. Caps: stairs 450 per class ("none" = size of the larger of up/down), place 350 per class. Public split 90 / 10 train/test (stratified, seed 42, grouped by dup_group), then 10 % of train -> val. QU photos split by place.
 
 AI-assisted labelling, human-verified: Claude suggested the stairs pool labels and a verdict on the step-3 suspects; the team then checked every photo of the class folders (`scripts/08_team_review.py`). Only labels a human typed or confirmed are used, and only photos a human has checked.
 
 - photos checked by a human (`data/processed/reviewed.csv`): 2985
-- rejected photos (`data/processed/rejected.csv`), reason and who decided: {'team review (team)': 558}
-- stairs pool labels (`data/raw/stairs_manual_labels.csv`), label and who decided: {'down claude_suggested': 8, 'down human_confirmed': 16, 'down human_rejected': 4, 'not_usable claude_suggested': 217, 'up claude_suggested': 186, 'up human_confirmed': 146}
+- rejected photos (`data/processed/rejected.csv`), reason and who decided: {'team review (team)': 558, 'team review 2 (team)': 6}
+- stairs pool labels (`data/raw/stairs_manual_labels.csv`), label and who decided: {'down claude_suggested': 8, 'down human_confirmed': 10, 'down human_rejected': 10, 'not_usable claude_suggested': 217, 'up claude_suggested': 186, 'up human_confirmed': 146}
 - suspects (`data/processed/suspect_review.csv`), Claude's verdict and who decided: {'bad photo claude_suggested': 3, 'face claude_suggested': 7, 'right claude_suggested': 4, 'right human_confirmed': 100, 'right human_rejected': 13, 'wrong label claude_suggested': 8}
 
 ## Stairs head (1027 photos)
@@ -51,6 +51,7 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 - matched by file-name stem ("<stem>_output"): 1329; by picture only (phash distance <= 4, also mirrored copies): 271; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 68.
 - every dup_group is in ONE split only: PASS.
 - most similar pair of photos in two different splits: cosine 0.935 (PASS, must be under 0.95).
+- check below the rule: 4 train / val photos have a test photo with cosine over 0.9 (4 pairs, 4 test photos, 4 pairs with the same label). List: `near_pairs.csv`; the 20 closest pairs of both heads: `near_pairs.jpg`.
 
 ### Label conflicts (all copies dropped)
 
@@ -234,6 +235,7 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 - matched by file-name stem ("<stem>_output"): 0; by picture only (phash distance <= 4, also mirrored copies): 14; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 15.
 - every dup_group is in ONE split only: PASS.
 - most similar pair of photos in two different splits: cosine 0.923 (PASS, must be under 0.95).
+- check below the rule: 7 train / val photos have a test photo with cosine over 0.9 (7 pairs, 4 test photos, 6 pairs with the same label). List: `near_pairs.csv`; the 20 closest pairs of both heads: `near_pairs.jpg`.
 
 ### Label conflicts (all copies dropped)
 

@@ -1,0 +1,139 @@
+"""Training code shared by scripts 20 (SVM), 21 (fine-tuning) and 22 (5-fold cross-validation), so the
+cross-validation trains both models exactly like the real training runs. Settings: config/train.yaml."""
+import time
+import numpy as np
+import torch
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+from torchvision.transforms import v2 as T
+
+from src.models.features import EVAL_TRANSFORM, MEAN, STD, load_resnet18, open_photo
+
+TRAIN_TRANSFORM = T.Compose([
+    T.RandomResizedCrop(224, scale=(0.6, 1.0), antialias=True),   # a random part of the photo
+    T.RandomHorizontalFlip(),                                     # mirror: up stays up
+    T.RandomRotation(10),                                         # head tilted a little
+    T.ColorJitter(brightness=0.3, contrast=0.3),                  # other light
+    T.RandomApply([T.GaussianBlur(5, sigma=(0.1, 1.5))], p=0.3),  # slight blur (walking, focus)
+    T.ToImage(), T.ToDtype(torch.float32, scale=True), T.Normalize(MEAN, STD)])
+
+
+def say(text):
+    """print at once, also when the output goes to a log file"""
+    print(text, flush=True)
+
+
+def train_svm(X_train, y_train, X_val, y_val, cfg, log=say):
+    """Try every kernel x C of the config (scaling first, class_weight="balanced"), trained on train,
+    scored on val. Returns (best model, kernel, C, val accuracy, all results); ties keep the earlier
+    (simpler) one."""
+    results, best = [], None
+    for kernel in cfg["svm_kernels"]:
+        for C in cfg["svm_C"]:
+            model = make_pipeline(StandardScaler(), SVC(kernel=kernel, C=C, class_weight="balanced"))
+            model.fit(X_train, y_train)
+            val_acc = float((model.predict(X_val) == y_val).mean())
+            results.append({"kernel": kernel, "C": C, "val_accuracy": round(val_acc, 4)})
+            log(f"  {kernel:6s} C={C:<6} val accuracy {val_acc:.3f}")
+            if best is None or val_acc > best[0]:
+                best = (val_acc, kernel, C, model)
+    val_acc, kernel, C, model = best
+    return model, kernel, C, val_acc, results
+
+
+def load_photos(rows):
+    """All photos of a split in memory, shrunk to 320 px (augmenting small photos is fast)."""
+    photos = []
+    for r in rows:
+        im = open_photo(r["path"])
+        im.thumbnail((320, 320))
+        photos.append(im)
+    return photos
+
+
+def class_weights(labels, n_classes):
+    """All train photos / (number of classes x photos of the class): rare classes count more in the loss."""
+    counts = np.bincount(labels, minlength=n_classes)
+    return len(labels) / (n_classes * counts)
+
+
+def set_mode(model, train, cfg):
+    """Train mode only for the layers that learn; frozen layers keep their ImageNet batch-norm statistics."""
+    model.eval()
+    if train:
+        for name in cfg["train_layers"]:
+            getattr(model, name).train()
+
+
+def run_epoch(model, photos, labels, train, optimizer, loss_fn, rng, cfg):
+    """One pass over the photos in batches. Returns (mean loss, accuracy)."""
+    set_mode(model, train, cfg)
+    order = rng.permutation(len(photos)) if train else np.arange(len(photos))
+    transform = TRAIN_TRANSFORM if train else EVAL_TRANSFORM
+    total_loss, correct = 0.0, 0
+    with torch.set_grad_enabled(train):
+        for i in range(0, len(order), cfg["batch_size"]):
+            idx = order[i:i + cfg["batch_size"]]
+            x = torch.stack([transform(photos[k]) for k in idx])
+            y = torch.tensor([labels[k] for k in idx])
+            out = model(x)
+            loss = loss_fn(out, y)
+            if train:
+                optimizer.zero_grad()
+                loss.backward()
+                optimizer.step()
+            total_loss += loss.item() * len(idx)
+            correct += (out.argmax(1) == y).sum().item()
+    return total_loss / len(photos), correct / len(photos)
+
+
+def finetune(train_photos, train_labels, val_photos, val_labels, n_classes, cfg, seed, max_minutes=None, log=say):
+    """Fine-tune ResNet-18 (ImageNet): new last layer, only cfg["train_layers"] learn, class weights in the
+    loss, AdamW, early stopping on val accuracy. Epoch 1 is timed: with max_minutes, a run that would take
+    longer stops (SystemExit, nothing saved).
+    Returns (model with the weights of the best epoch, best epoch, best val accuracy, history, class weights)."""
+    torch.manual_seed(seed)                          # same start every time
+    rng = np.random.default_rng(seed)
+    weights = class_weights(train_labels, n_classes)
+
+    # ResNet-18 with a new last layer; only train_layers learn
+    model = load_resnet18()
+    model.fc = torch.nn.Linear(512, n_classes)
+    for name, p in model.named_parameters():
+        p.requires_grad = name.split(".")[0] in cfg["train_layers"]
+    learn = [p for p in model.parameters() if p.requires_grad]
+    log(f"learning {sum(p.numel() for p in learn):,} of {sum(p.numel() for p in model.parameters()):,} weights")
+    optimizer = torch.optim.AdamW(learn, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+    loss_fn = torch.nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32))
+
+    history, best_acc, best_state, best_epoch, waited = [], -1.0, None, 0, 0
+    for epoch in range(1, cfg["epochs"] + 1):
+        t0 = time.time()
+        train_loss, train_acc = run_epoch(model, train_photos, train_labels, True, optimizer, loss_fn, rng, cfg)
+        val_loss, val_acc = run_epoch(model, val_photos, val_labels, False, None, loss_fn, rng, cfg)
+        secs = time.time() - t0
+        history.append({"epoch": epoch, "train_loss": round(train_loss, 4), "train_acc": round(train_acc, 4),
+                        "val_loss": round(val_loss, 4), "val_acc": round(val_acc, 4), "seconds": round(secs, 1)})
+        log(f"epoch {epoch:2d}: train loss {train_loss:.3f} acc {train_acc:.3f} | "
+            f"val loss {val_loss:.3f} acc {val_acc:.3f} | {secs:.0f} s")
+
+        # the timing rule: after epoch 1, estimate the whole run and stop if it is too long
+        if epoch == 1:
+            estimate = secs * cfg["epochs"] / 60
+            log(f"epoch 1 took {secs:.0f} s -> {cfg['epochs']} epochs would take about {estimate:.0f} min")
+            if max_minutes is not None and estimate > max_minutes:
+                raise SystemExit(f"STOP: more than {max_minutes} min. Nothing saved.")
+
+        # early stopping on val accuracy; keep the weights of the best epoch
+        if val_acc > best_acc:
+            best_acc, best_epoch, waited = val_acc, epoch, 0
+            best_state = {k: v.clone() for k, v in model.state_dict().items()}
+        else:
+            waited += 1
+            if waited >= cfg["patience"]:
+                log(f"early stop: no better val accuracy for {cfg['patience']} epochs")
+                break
+
+    model.load_state_dict(best_state)
+    return model, best_epoch, best_acc, history, weights

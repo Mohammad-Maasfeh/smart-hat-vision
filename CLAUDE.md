@@ -33,7 +33,8 @@ webcam frame (1280x720)
   -> voice (non-blocking) + text overlay in the GUI
 ```
 Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.
-Report both and keep the better one.
+Report both and keep the better one, chosen by 5-fold cross-validation on train + val (22_choose_model.py:
+stairs by down recall, then accuracy; place by macro F1), never by the test set.
 
 ## Course requirements (still apply with Python)
 - At least one **from-scratch algorithm**, and use of the **lecture topics** (table below).
