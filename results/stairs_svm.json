@@ -1,59 +1,59 @@
 {
   "best": {
-    "kernel": "linear",
-    "C": 0.01,
-    "val_accuracy": 0.9462
+    "kernel": "rbf",
+    "C": 1,
+    "val_accuracy": 0.9348
   },
   "tried": [
     {
       "kernel": "linear",
       "C": 0.01,
-      "val_accuracy": 0.9462
+      "val_accuracy": 0.9022
     },
     {
       "kernel": "linear",
       "C": 0.1,
-      "val_accuracy": 0.914
+      "val_accuracy": 0.913
     },
     {
       "kernel": "linear",
       "C": 1,
-      "val_accuracy": 0.914
+      "val_accuracy": 0.913
     },
     {
       "kernel": "linear",
       "C": 10,
-      "val_accuracy": 0.914
+      "val_accuracy": 0.913
     },
     {
       "kernel": "linear",
       "C": 100,
-      "val_accuracy": 0.914
+      "val_accuracy": 0.913
     },
     {
       "kernel": "rbf",
       "C": 0.01,
-      "val_accuracy": 0.1505
+      "val_accuracy": 0.1413
     },
     {
       "kernel": "rbf",
       "C": 0.1,
-      "val_accuracy": 0.9032
+      "val_accuracy": 0.8913
     },
     {
       "kernel": "rbf",
       "C": 1,
-      "val_accuracy": 0.914
+      "val_accuracy": 0.9348
     },
     {
       "kernel": "rbf",
       "C": 10,
-      "val_accuracy": 0.9032
+      "val_accuracy": 0.9022
     },
     {
       "kernel": "rbf",
       "C": 100,
-      "val_accuracy": 0.9032
+      "val_accuracy": 0.9022
     }
   ]
 }

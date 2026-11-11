@@ -80,49 +80,53 @@ look smaller). Up vs down is not attempted.
 ## 3. Detector against the trained stairs models
 
 <!-- stair_lines: start (written by scripts/30_eval_stair_lines.py, do not edit by hand) -->
-Run: 2026-11-08 06:57, `python scripts/30_eval_stair_lines.py`.
+Run: 2026-11-11 16:14, `python scripts/30_eval_stair_lines.py`.
 
-- **Photos**: the public test split of data/processed/stairs_manifest.csv, 103 photos (up 44, down 15, none 44); train + val fingerprint 7c9ad6c0d014. The same photos for all three.
-- **Models**: SVM `models/stairs_svm.joblib` (trained 2026-11-07 19:39); fine-tuned ResNet-18 `models/stairs_resnet18.pt` (trained 2026-11-07 19:49). Kept stairs model (23_evaluate.py): SVM. Both models predict up / down / none; up and down are merged to "stairs".
-- **Detector**: settings `stair_lines` in config/app.yaml (chosen on the val split); 16 ms per photo on the CPU.
+- **Photos**: the public test split of data/processed/stairs_manifest.csv, 102 photos (up 43, down 15, none 44); train + val fingerprint 8baf27ab2776. The same photos for all three.
+- **Models**: SVM `models/stairs_svm.joblib` (trained 2026-11-11 15:31); fine-tuned ResNet-18 `models/stairs_resnet18.pt` (trained 2026-11-11 15:33). Kept stairs model (23_evaluate.py): fine-tuned. Both models predict up / down / none; up and down are merged to "stairs".
+- **Detector**: settings `stair_lines` in config/app.yaml (chosen on the val split); 12 ms per photo on the CPU.
 
-| model, public test (103 photos) | accuracy | stairs recall | stairs precision | none recall | up found | down found |
+| model, public test (102 photos) | accuracy | stairs recall | stairs precision | none recall | up found | down found |
 |---|---|---|---|---|---|---|
-| stair-line detector (from scratch) | 0.544 | 0.559 | 0.611 | 0.523 | 28 / 44 | 5 / 15 |
-| SVM, up + down merged | 0.961 | 0.966 | 0.966 | 0.955 | 43 / 44 | 14 / 15 |
-| fine-tuned ResNet-18, up + down merged | 1.000 | 1.000 | 1.000 | 1.000 | 44 / 44 | 15 / 15 |
+| stair-line detector (from scratch) | 0.578 | 0.552 | 0.653 | 0.614 | 30 / 43 | 2 / 15 |
+| SVM, up + down merged | 0.990 | 0.983 | 1.000 | 1.000 | 42 / 43 | 15 / 15 |
+| fine-tuned ResNet-18, up + down merged | 0.941 | 0.914 | 0.982 | 0.977 | 39 / 43 | 14 / 15 |
+
+| model, QU test (119 photos) | accuracy | stairs recall | stairs precision | none recall | up found | down found |
+|---|---|---|---|---|---|---|
+| stair-line detector (from scratch) | 0.529 | 0.378 | 0.378 | 0.622 | 7 / 22 | 10 / 23 |
+| SVM, up + down merged | 0.975 | 0.933 | 1.000 | 1.000 | 22 / 22 | 20 / 23 |
+| fine-tuned ResNet-18, up + down merged | 0.924 | 0.800 | 1.000 | 1.000 | 21 / 22 | 15 / 23 |
 
 Confusion matrices (rows = true, columns = predicted):
 
 ![stair-line detector vs trained models](stair_lines_confusion.png)
 <!-- stair_lines: end -->
 
-## 4. What the comparison shows (run of 2026-11-08)
+## 4. What the comparison shows (run of 2026-11-11, with the QU photos)
 
-- **The detector is no better than guessing**: 0.544 on the test set, below always answering "stairs" (59 of 103
-  = 0.573), and 0.624 on val. Both trained models are almost perfect on this 2-class question (SVM 0.961,
-  fine-tuned 1.000).
-- **Misses (26 of 59 stairs photos: 16 up, 10 down)**: "down" is the worst (only 5 of 15 found, against 28 of
-  44 "up"). From the top, the step edges are thin, low-contrast lines far below the camera and tilted by
-  perspective; from the bottom, the risers give strong horizontal bands. Curved stairs and stairs seen from the
+- **The detector is no better than guessing**: public test 0.578 (always answering "stairs" would give 58 of
+  102 = 0.569), QU test 0.529 (always "none" would give 74 of 119 = 0.622); val 0.624 (2026-11-08). The trained
+  models on the same 2-class question: SVM 0.990 / 0.975, fine-tuned 0.941 / 0.924 (public / QU).
+- **Misses**: on the public test "down" is the worst (2 of 15 found, against 30 of 43 "up"); on the QU photos
+  it finds even fewer "up" (7 of 22) than "down" (10 of 23). From the top, the step edges are thin,
+  low-contrast lines far below the camera and tilted by perspective; curved stairs and stairs seen from the
   side give lines tilted more than 20 degrees.
-- **False alarms (21 of 44 "none" photos)**: of the 12 we looked at, 5 elevators (horizontal panel lines in the
-  cabin), 6 offices (desk edges, keyboards, shelves) and 1 bathroom counter. One thick horizontal edge gives
-  several almost parallel Hough lines a few pixels apart, and those look like "evenly spaced steps". Parallel
-  horizontal lines are simply not unique to stairs indoors.
+- **False alarms** (none recall 0.61 public, 0.62 QU): in the 2026-11-08 run we looked at 12 of them: 5
+  elevators (horizontal panel lines in the cabin), 6 offices (desk edges, keyboards, shelves) and 1 bathroom
+  counter. One thick horizontal edge gives several almost parallel Hough lines a few pixels apart, and those
+  look like "evenly spaced steps". Parallel horizontal lines are simply not unique to stairs indoors.
 - **Why the trained models win**: they use the whole scene (handrails, the shape of a stairwell, where the floor
   goes), not only straight lines.
 - **What we keep**: the trained stairs head makes the decision in the live app. The detector stays as the
   lecture baseline and as the demo that shows, step by step, what classic image processing sees.
-- The test set of this run is the current one (data round 2). It still contains the 6 "down" photos the team
-  rejected on 2026-11-08 (N28 is one of the 15 down test photos) and changes with tomorrow's rebuild; running
-  `30_eval_stair_lines.py` again rewrites section 3 with the new models and split. This section 4 then needs a
-  new look.
+- The trained models of this run: see `results/accuracy.md` (QU photos + retrain, fine-tuned kept for stairs).
+  Running `30_eval_stair_lines.py` again rewrites section 3; this section 4 is written by hand.
 
 ## 5. Demo picture (`scripts/31_scratch_demo.py`)
 
-One "up" photo of the stairs **test** split: `data/processed/stairs/up/roboflow_katti__train__156_jpg_..._9e82e0.jpg`
-(Roboflow "Stairs"; "train" in the name is Roboflow's own folder, in our split it is a test photo). The detector
+One "up" photo: `data/processed/stairs/up/roboflow_katti__train__156_jpg_..._9e82e0.jpg` (Roboflow "Stairs"; a test
+photo in data round 2, a train photo since the QU retrain of 2026-11-11 changed the stairs split). The detector
 finds 10 evenly spaced stair lines -> STAIRS; light level "dim" (mean V 0.28). Red = all Hough lines, green =
 the stair lines.
 

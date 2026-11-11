@@ -1,0 +1,11 @@
+head,model,confidence,true,said,place,path
+stairs,fine-tuned,0.999,down,none,stairA,data/processed/stairs/down/qu__down__stairA_002_168d82.jpg
+stairs,fine-tuned,0.999,down,none,stairA,data/processed/stairs/down/qu__down__stairA_004_f47a2d.jpg
+stairs,fine-tuned,0.999,down,none,stairJ,data/processed/stairs/down/qu__down__stairJ_001_ceb3a0.jpg
+place,fine-tuned,0.999,bathroom,corridor,bathA,data/processed/place/bathroom/qu__bathroom__bathA_010_980be3.jpg
+place,fine-tuned,0.998,bathroom,corridor,bathA,data/processed/place/bathroom/qu__bathroom__bathA_006_a1254a.jpg
+place,fine-tuned,0.998,bathroom,corridor,bathA,data/processed/place/bathroom/qu__bathroom__bathA_007_1e9365.jpg
+place,fine-tuned,0.996,bathroom,corridor,bathA,data/processed/place/bathroom/qu__bathroom__bathA_009_133335.jpg
+place,fine-tuned,0.994,bathroom,elevator,bathA,data/processed/place/bathroom/qu__bathroom__bathA_002_e7cc0b.jpg
+place,fine-tuned,0.993,classroom,other,classB,data/processed/place/classroom/qu__classroom__classB_009_237aea.jpg
+place,fine-tuned,0.992,classroom,office,classB,data/processed/place/classroom/qu__classroom__classB_006_c55f06.jpg

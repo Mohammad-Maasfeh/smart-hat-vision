@@ -1,11 +1,46 @@
 # Which QU place goes to training and which to testing.
 # Rule: a place (one staircase, one room) is ENTIRELY train or ENTIRELY test.
-# Name places like <building>_<thing><letter>, e.g. bldgC07_stairA, bldgC07_corridor1.
-# About 1/3 of places -> train, 2/3 -> test. Places not listed here go to test.
-# Replace these examples with your real place names after taking the photos.
+# Photos taken 2026-11-04/05/11 with the hat webcam (Windows Camera app, 1920x1080, resized to 1280x720).
+# Full list of photos: data/qu_photos/qu_photos_map.csv. Places not listed go to test.
 stairs:
-  bldgC07_stairA: train
-  bldgC07_stairB: test
+  bathA: test   # one bathroom, empty
+  classA: train   # yellow chairs
+  classB: test
+  classC: test
+  classD: test
+  classE: train   # computer lab
+  classF: test
+  corrA: test
+  corrB: test   # hall + corridor next to elevA
+  corrC: test
+  corrD: test
+  corrE: train   # long walk across one floor
+  corrF: train
+  elevA: test   # elevator lobby (taken as corridor 5-6)
+  stairA: test   # wide grey steps with yellow seats, hall (Nov 4)
+  stairB: train   # escalator
+  stairC: test   # outdoor shallow granite steps
+  stairD: train   # wooden lit handrail
+  stairE: test   # glass panel stairs
+  stairF: train   # glass stairs next to a black pillar
+  stairG: test   # stairs with round wall signs
+  stairH: train   # outdoor main entrance stairs, slanted pillars
+  stairI: train   # narrow side stairs near stairH
+  stairJ: test   # curved glass staircase
+  stairK: train   # white stairwell, metal handrails
 place:
-  bldgC07_corridor1: train
-  bldgC07_corridor2: test
+  bathA: test   # one bathroom, empty
+  classA: train   # yellow chairs
+  classB: test
+  classC: test
+  classD: test
+  classE: train   # computer lab
+  classF: test
+  corrA: test
+  corrB: test   # hall + corridor next to elevA
+  corrC: test
+  corrD: test
+  corrE: train   # long walk across one floor
+  corrF: train
+  corrG: test
+  elevA: test   # elevator lobby (taken as corridor 5-6)

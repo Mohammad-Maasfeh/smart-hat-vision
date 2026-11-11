@@ -1,0 +1,372 @@
+original_file,team_folder,index_by_time,head,class,place,split,new_path,note
+WIN_20261104_15_41_36_Pro.jpg,down,0,stairs,down,stairA,test,data/qu_photos/stairs/down/stairA_001.jpg,
+WIN_20261104_15_42_08_Pro.jpg,down,1,stairs,down,stairA,test,data/qu_photos/stairs/down/stairA_002.jpg,
+WIN_20261104_15_42_18_Pro.jpg,down,2,stairs,down,stairA,test,data/qu_photos/stairs/down/stairA_003.jpg,
+WIN_20261104_15_42_28_Pro.jpg,down,3,stairs,down,stairA,test,data/qu_photos/stairs/down/stairA_004.jpg,
+WIN_20261104_15_43_03_Pro.jpg,up,0,stairs,up,stairA,test,data/qu_photos/stairs/up/stairA_001.jpg,
+WIN_20261104_15_43_11_Pro.jpg,up,1,stairs,up,stairA,test,data/qu_photos/stairs/up/stairA_002.jpg,
+WIN_20261104_15_43_27_Pro.jpg,up,2,stairs,up,stairA,test,data/qu_photos/stairs/up/stairA_003.jpg,
+WIN_20261104_15_43_38_Pro.jpg,up,3,stairs,up,stairA,test,data/qu_photos/stairs/up/stairA_004.jpg,
+WIN_20261105_09_56_17_Pro.jpg,down,4,stairs,down,stairB,train,data/qu_photos/stairs/down/stairB_001.jpg,
+WIN_20261105_09_56_23_Pro.jpg,down,5,stairs,down,stairB,train,data/qu_photos/stairs/down/stairB_002.jpg,
+WIN_20261105_09_56_28_Pro.jpg,down,6,stairs,down,stairB,train,data/qu_photos/stairs/down/stairB_003.jpg,
+WIN_20261105_09_56_43_Pro.jpg,down,7,stairs,down,stairB,train,data/qu_photos/stairs/down/stairB_004.jpg,
+WIN_20261105_09_57_07_Pro.jpg,down,8,stairs,down,stairB,train,data/qu_photos/stairs/down/stairB_005.jpg,
+WIN_20261105_09_55_05_Pro.jpg,up,4,stairs,up,stairB,train,data/qu_photos/stairs/up/stairB_001.jpg,
+WIN_20261105_09_55_15_Pro.jpg,up,5,stairs,up,stairB,train,data/qu_photos/stairs/up/stairB_002.jpg,
+WIN_20261105_09_55_27_Pro.jpg,up,6,stairs,up,stairB,train,data/qu_photos/stairs/up/stairB_003.jpg,
+WIN_20261105_09_57_35_Pro.jpg,down,9,stairs,down,stairC,test,data/qu_photos/stairs/down/stairC_001.jpg,
+WIN_20261105_09_57_45_Pro.jpg,down,10,stairs,down,stairC,test,data/qu_photos/stairs/down/stairC_002.jpg,
+WIN_20261105_09_57_53_Pro.jpg,down,11,stairs,down,stairC,test,data/qu_photos/stairs/down/stairC_003.jpg,
+WIN_20261105_09_58_01_Pro.jpg,down,12,stairs,down,stairC,test,data/qu_photos/stairs/down/stairC_004.jpg,
+WIN_20261105_09_58_10_Pro.jpg,up,7,stairs,up,stairC,test,data/qu_photos/stairs/up/stairC_001.jpg,
+WIN_20261105_09_58_15_Pro.jpg,up,8,stairs,up,stairC,test,data/qu_photos/stairs/up/stairC_002.jpg,
+WIN_20261105_09_58_28_Pro.jpg,up,9,stairs,up,stairC,test,data/qu_photos/stairs/up/stairC_003.jpg,
+WIN_20261105_09_58_33_Pro.jpg,up,10,stairs,up,stairC,test,data/qu_photos/stairs/up/stairC_004.jpg,
+WIN_20261105_10_03_27_Pro.jpg,down,13,stairs,down,stairD,train,data/qu_photos/stairs/down/stairD_001.jpg,
+WIN_20261105_10_03_34_Pro.jpg,down,14,stairs,down,stairD,train,data/qu_photos/stairs/down/stairD_002.jpg,
+WIN_20261105_10_03_39_Pro.jpg,down,15,stairs,down,stairD,train,data/qu_photos/stairs/down/stairD_003.jpg,
+WIN_20261105_10_03_45_Pro.jpg,down,16,stairs,down,stairD,train,data/qu_photos/stairs/down/stairD_004.jpg,
+WIN_20261105_10_01_51_Pro.jpg,up,11,stairs,up,stairD,train,data/qu_photos/stairs/up/stairD_001.jpg,
+WIN_20261105_10_01_56_Pro.jpg,up,12,stairs,up,stairD,train,data/qu_photos/stairs/up/stairD_002.jpg,
+WIN_20261105_10_02_04_Pro.jpg,up,13,stairs,up,stairD,train,data/qu_photos/stairs/up/stairD_003.jpg,
+WIN_20261105_10_02_05_Pro.jpg,up,14,stairs,up,stairD,train,data/qu_photos/stairs/up/stairD_004.jpg,
+WIN_20261105_10_02_13_Pro.jpg,up,15,stairs,up,stairD,train,data/qu_photos/stairs/up/stairD_005.jpg,
+WIN_20261105_10_04_20_Pro.jpg,down,17,stairs,down,stairE,test,data/qu_photos/stairs/down/stairE_001.jpg,
+WIN_20261105_10_04_23_Pro.jpg,down,18,stairs,down,stairE,test,data/qu_photos/stairs/down/stairE_002.jpg,
+WIN_20261105_10_04_28_Pro.jpg,down,19,stairs,down,stairE,test,data/qu_photos/stairs/down/stairE_003.jpg,
+WIN_20261105_10_04_33_Pro.jpg,down,20,stairs,down,stairE,test,data/qu_photos/stairs/down/stairE_004.jpg,
+WIN_20261105_10_05_39_Pro.jpg,up,16,stairs,up,stairE,test,data/qu_photos/stairs/up/stairE_001.jpg,
+WIN_20261105_10_05_45_Pro.jpg,up,17,stairs,up,stairE,test,data/qu_photos/stairs/up/stairE_002.jpg,
+WIN_20261105_10_05_49_Pro.jpg,up,18,stairs,up,stairE,test,data/qu_photos/stairs/up/stairE_003.jpg,
+WIN_20261105_10_05_57_Pro.jpg,up,19,stairs,up,stairE,test,data/qu_photos/stairs/up/stairE_004.jpg,
+WIN_20261105_10_07_30_Pro.jpg,down,21,stairs,down,stairF,train,data/qu_photos/stairs/down/stairF_001.jpg,
+WIN_20261105_10_07_36_Pro.jpg,down,22,stairs,down,stairF,train,data/qu_photos/stairs/down/stairF_002.jpg,
+WIN_20261105_10_07_39_Pro.jpg,down,23,stairs,down,stairF,train,data/qu_photos/stairs/down/stairF_003.jpg,
+WIN_20261105_10_07_44_Pro.jpg,down,24,stairs,down,stairF,train,data/qu_photos/stairs/down/stairF_004.jpg,
+WIN_20261105_10_08_10_Pro.jpg,up,20,stairs,up,stairF,train,data/qu_photos/stairs/up/stairF_001.jpg,
+WIN_20261105_10_08_42_Pro.jpg,up,21,stairs,up,stairF,train,data/qu_photos/stairs/up/stairF_002.jpg,
+WIN_20261105_10_08_46_Pro.jpg,up,22,stairs,up,stairF,train,data/qu_photos/stairs/up/stairF_003.jpg,
+WIN_20261105_10_08_51_Pro.jpg,up,23,stairs,up,stairF,train,data/qu_photos/stairs/up/stairF_004.jpg,
+WIN_20261105_10_16_45_Pro.jpg,down,25,stairs,down,stairG,test,data/qu_photos/stairs/down/stairG_001.jpg,
+WIN_20261105_10_16_50_Pro.jpg,down,26,stairs,down,stairG,test,data/qu_photos/stairs/down/stairG_002.jpg,
+WIN_20261105_10_17_01_Pro.jpg,down,27,stairs,down,stairG,test,data/qu_photos/stairs/down/stairG_003.jpg,
+WIN_20261105_10_17_05_Pro.jpg,down,28,stairs,down,stairG,test,data/qu_photos/stairs/down/stairG_004.jpg,
+WIN_20261105_10_14_36_Pro.jpg,up,24,stairs,up,stairG,test,data/qu_photos/stairs/up/stairG_001.jpg,
+WIN_20261105_10_14_41_Pro.jpg,up,25,,,stairG,,DROPPED,recognisable face
+WIN_20261105_10_14_43_Pro.jpg,up,26,stairs,up,stairG,test,data/qu_photos/stairs/up/stairG_002.jpg,
+WIN_20261105_10_14_45_Pro.jpg,up,27,stairs,up,stairG,test,data/qu_photos/stairs/up/stairG_003.jpg,
+WIN_20261105_10_14_51_Pro.jpg,up,28,stairs,up,stairG,test,data/qu_photos/stairs/up/stairG_004.jpg,
+WIN_20261105_10_14_59_Pro.jpg,up,29,stairs,up,stairG,test,data/qu_photos/stairs/up/stairG_005.jpg,
+WIN_20261111_07_34_00_Pro.jpg,down,33,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_001.jpg,
+WIN_20261111_07_34_06_Pro.jpg,down,34,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_002.jpg,
+WIN_20261111_07_34_11_Pro.jpg,down,35,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_003.jpg,
+WIN_20261111_07_34_16_Pro.jpg,down,36,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_004.jpg,
+WIN_20261111_07_34_20_Pro.jpg,down,37,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_005.jpg,
+WIN_20261111_07_34_26_Pro.jpg,down,38,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_006.jpg,
+WIN_20261111_07_34_34_Pro.jpg,down,39,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_007.jpg,
+WIN_20261111_07_34_39_Pro.jpg,down,40,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_008.jpg,
+WIN_20261111_07_34_43_Pro.jpg,down,41,stairs,down,stairH,train,data/qu_photos/stairs/down/stairH_009.jpg,
+WIN_20261111_07_31_09_Pro.jpg,up,30,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_001.jpg,
+WIN_20261111_07_31_14_Pro.jpg,up,31,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_002.jpg,
+WIN_20261111_07_31_19_Pro.jpg,up,32,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_003.jpg,
+WIN_20261111_07_31_25_Pro.jpg,up,33,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_004.jpg,
+WIN_20261111_07_31_29_Pro.jpg,up,34,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_005.jpg,
+WIN_20261111_07_31_33_Pro.jpg,up,35,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_006.jpg,
+WIN_20261111_07_31_39_Pro.jpg,up,36,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_007.jpg,
+WIN_20261111_07_31_44_Pro.jpg,up,37,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_008.jpg,
+WIN_20261111_07_31_50_Pro.jpg,up,38,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_009.jpg,
+WIN_20261111_07_31_55_Pro.jpg,up,39,stairs,up,stairH,train,data/qu_photos/stairs/up/stairH_010.jpg,
+WIN_20261111_07_32_17_Pro.jpg,down,29,stairs,down,stairI,train,data/qu_photos/stairs/down/stairI_001.jpg,
+WIN_20261111_07_32_20_Pro.jpg,down,30,stairs,down,stairI,train,data/qu_photos/stairs/down/stairI_002.jpg,
+WIN_20261111_07_32_24_Pro.jpg,down,31,stairs,down,stairI,train,data/qu_photos/stairs/down/stairI_003.jpg,
+WIN_20261111_07_32_27_Pro.jpg,down,32,stairs,down,stairI,train,data/qu_photos/stairs/down/stairI_004.jpg,
+WIN_20261111_07_33_00_Pro.jpg,up,40,stairs,up,stairI,train,data/qu_photos/stairs/up/stairI_001.jpg,
+WIN_20261111_07_33_03_Pro.jpg,up,41,stairs,up,stairI,train,data/qu_photos/stairs/up/stairI_002.jpg,
+WIN_20261111_07_33_06_Pro.jpg,up,42,stairs,up,stairI,train,data/qu_photos/stairs/up/stairI_003.jpg,
+WIN_20261111_07_36_00_Pro.jpg,down,42,stairs,down,stairJ,test,data/qu_photos/stairs/down/stairJ_001.jpg,
+WIN_20261111_07_36_08_Pro.jpg,down,43,stairs,down,stairJ,test,data/qu_photos/stairs/down/stairJ_002.jpg,
+WIN_20261111_07_36_10_Pro.jpg,down,44,stairs,down,stairJ,test,data/qu_photos/stairs/down/stairJ_003.jpg,
+WIN_20261111_07_36_14_Pro.jpg,down,45,stairs,down,stairJ,test,data/qu_photos/stairs/down/stairJ_004.jpg,
+WIN_20261111_07_36_17_Pro.jpg,down,46,stairs,down,stairJ,test,data/qu_photos/stairs/down/stairJ_005.jpg,
+WIN_20261111_07_36_23_Pro.jpg,down,47,stairs,down,stairJ,test,data/qu_photos/stairs/down/stairJ_006.jpg,
+WIN_20261111_07_36_33_Pro.jpg,down,48,stairs,down,stairJ,test,data/qu_photos/stairs/down/stairJ_007.jpg,
+WIN_20261111_07_35_08_Pro.jpg,up,43,stairs,up,stairJ,test,data/qu_photos/stairs/up/stairJ_001.jpg,
+WIN_20261111_07_35_14_Pro.jpg,up,44,stairs,up,stairJ,test,data/qu_photos/stairs/up/stairJ_002.jpg,
+WIN_20261111_07_35_20_Pro.jpg,up,45,stairs,up,stairJ,test,data/qu_photos/stairs/up/stairJ_003.jpg,
+WIN_20261111_07_35_26_Pro.jpg,up,46,stairs,up,stairJ,test,data/qu_photos/stairs/up/stairJ_004.jpg,
+WIN_20261111_07_35_32_Pro.jpg,up,47,stairs,up,stairJ,test,data/qu_photos/stairs/up/stairJ_005.jpg,
+WIN_20261111_07_35_35_Pro.jpg,up,48,stairs,up,stairJ,test,data/qu_photos/stairs/up/stairJ_006.jpg,
+WIN_20261111_13_14_47_Pro.jpg,down,49,stairs,down,stairK,train,data/qu_photos/stairs/down/stairK_001.jpg,
+WIN_20261111_13_14_51_Pro.jpg,down,50,stairs,down,stairK,train,data/qu_photos/stairs/down/stairK_002.jpg,
+WIN_20261111_13_14_58_Pro.jpg,down,51,stairs,down,stairK,train,data/qu_photos/stairs/down/stairK_003.jpg,
+WIN_20261111_13_16_11_Pro.jpg,down,52,stairs,down,stairK,train,data/qu_photos/stairs/down/stairK_004.jpg,
+WIN_20261111_13_16_13_Pro.jpg,down,53,stairs,down,stairK,train,data/qu_photos/stairs/down/stairK_005.jpg,
+WIN_20261111_13_16_21_Pro.jpg,down,54,stairs,down,stairK,train,data/qu_photos/stairs/down/stairK_006.jpg,
+WIN_20261111_13_15_00_Pro.jpg,up,49,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_001.jpg,
+WIN_20261111_13_15_06_Pro.jpg,up,50,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_002.jpg,
+WIN_20261111_13_15_09_Pro.jpg,up,51,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_003.jpg,
+WIN_20261111_13_15_20_Pro.jpg,up,52,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_004.jpg,
+WIN_20261111_13_15_26_Pro.jpg,up,53,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_005.jpg,
+WIN_20261111_13_15_30_Pro.jpg,up,54,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_006.jpg,
+WIN_20261111_13_15_35_Pro.jpg,up,55,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_007.jpg,
+WIN_20261111_13_15_44_Pro.jpg,up,56,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_008.jpg,
+WIN_20261111_13_15_47_Pro.jpg,up,57,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_009.jpg,
+WIN_20261111_13_15_51_Pro.jpg,up,58,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_010.jpg,
+WIN_20261111_13_15_56_Pro.jpg,up,59,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_011.jpg,
+WIN_20261111_13_16_01_Pro.jpg,up,60,stairs,up,stairK,train,data/qu_photos/stairs/up/stairK_012.jpg,
+WIN_20261111_07_37_08_Pro.jpg,corridor,0,place,corridor,corrA,test,data/qu_photos/place/corridor/corrA_001.jpg,
+WIN_20261111_07_37_08_Pro.jpg,corridor,0,stairs,none,corrA,test,data/qu_photos/stairs/none/corrA_001.jpg,from place/corridor
+WIN_20261111_07_37_14_Pro.jpg,corridor,1,place,corridor,corrA,test,data/qu_photos/place/corridor/corrA_002.jpg,
+WIN_20261111_07_37_14_Pro.jpg,corridor,1,stairs,none,corrA,test,data/qu_photos/stairs/none/corrA_002.jpg,from place/corridor
+WIN_20261111_07_37_18_Pro.jpg,corridor,2,place,corridor,corrA,test,data/qu_photos/place/corridor/corrA_003.jpg,
+WIN_20261111_07_37_18_Pro.jpg,corridor,2,stairs,none,corrA,test,data/qu_photos/stairs/none/corrA_003.jpg,from place/corridor
+WIN_20261111_07_37_23_Pro.jpg,corridor,3,place,corridor,corrA,test,data/qu_photos/place/corridor/corrA_004.jpg,
+WIN_20261111_07_37_23_Pro.jpg,corridor,3,stairs,none,corrA,test,data/qu_photos/stairs/none/corrA_004.jpg,from place/corridor
+WIN_20261111_07_44_02_Pro.jpg,corridor,4,place,corridor,corrB,test,data/qu_photos/place/corridor/corrB_001.jpg,
+WIN_20261111_07_44_02_Pro.jpg,corridor,4,stairs,none,corrB,test,data/qu_photos/stairs/none/corrB_001.jpg,from place/corridor
+WIN_20261111_07_44_26_Pro.jpg,corridor,7,place,corridor,corrB,test,data/qu_photos/place/corridor/corrB_002.jpg,
+WIN_20261111_07_44_26_Pro.jpg,corridor,7,stairs,none,corrB,test,data/qu_photos/stairs/none/corrB_002.jpg,from place/corridor
+WIN_20261111_07_44_29_Pro.jpg,corridor,8,place,corridor,corrB,test,data/qu_photos/place/corridor/corrB_003.jpg,
+WIN_20261111_07_44_29_Pro.jpg,corridor,8,stairs,none,corrB,test,data/qu_photos/stairs/none/corrB_003.jpg,from place/corridor
+WIN_20261111_07_44_35_Pro.jpg,corridor,9,place,corridor,corrB,test,data/qu_photos/place/corridor/corrB_004.jpg,
+WIN_20261111_07_44_35_Pro.jpg,corridor,9,stairs,none,corrB,test,data/qu_photos/stairs/none/corrB_004.jpg,from place/corridor
+WIN_20261111_07_44_50_Pro.jpg,corridor,10,place,corridor,corrB,test,data/qu_photos/place/corridor/corrB_005.jpg,
+WIN_20261111_07_44_50_Pro.jpg,corridor,10,stairs,none,corrB,test,data/qu_photos/stairs/none/corrB_005.jpg,from place/corridor
+WIN_20261111_07_45_37_Pro.jpg,corridor,11,place,corridor,corrB,test,data/qu_photos/place/corridor/corrB_006.jpg,
+WIN_20261111_07_45_37_Pro.jpg,corridor,11,stairs,none,corrB,test,data/qu_photos/stairs/none/corrB_006.jpg,from place/corridor
+WIN_20261111_07_45_42_Pro.jpg,corridor,12,place,corridor,corrB,test,data/qu_photos/place/corridor/corrB_007.jpg,
+WIN_20261111_07_45_42_Pro.jpg,corridor,12,stairs,none,corrB,test,data/qu_photos/stairs/none/corrB_007.jpg,from place/corridor
+WIN_20261111_09_44_39_Pro.jpg,corridor,13,place,corridor,corrC,test,data/qu_photos/place/corridor/corrC_001.jpg,
+WIN_20261111_09_44_39_Pro.jpg,corridor,13,stairs,none,corrC,test,data/qu_photos/stairs/none/corrC_001.jpg,from place/corridor
+WIN_20261111_09_44_43_Pro.jpg,corridor,14,place,corridor,corrC,test,data/qu_photos/place/corridor/corrC_002.jpg,
+WIN_20261111_09_44_43_Pro.jpg,corridor,14,stairs,none,corrC,test,data/qu_photos/stairs/none/corrC_002.jpg,from place/corridor
+WIN_20261111_09_44_54_Pro.jpg,corridor,15,place,corridor,corrC,test,data/qu_photos/place/corridor/corrC_003.jpg,
+WIN_20261111_09_44_54_Pro.jpg,corridor,15,stairs,none,corrC,test,data/qu_photos/stairs/none/corrC_003.jpg,from place/corridor
+WIN_20261111_09_51_17_Pro.jpg,corridor,16,place,corridor,corrD,test,data/qu_photos/place/corridor/corrD_001.jpg,
+WIN_20261111_09_51_17_Pro.jpg,corridor,16,stairs,none,corrD,test,data/qu_photos/stairs/none/corrD_001.jpg,from place/corridor
+WIN_20261111_09_51_22_Pro.jpg,corridor,17,place,corridor,corrD,test,data/qu_photos/place/corridor/corrD_002.jpg,
+WIN_20261111_09_51_22_Pro.jpg,corridor,17,stairs,none,corrD,test,data/qu_photos/stairs/none/corrD_002.jpg,from place/corridor
+WIN_20261111_09_51_29_Pro.jpg,corridor,18,place,corridor,corrD,test,data/qu_photos/place/corridor/corrD_003.jpg,
+WIN_20261111_09_51_29_Pro.jpg,corridor,18,stairs,none,corrD,test,data/qu_photos/stairs/none/corrD_003.jpg,from place/corridor
+WIN_20261111_09_51_36_Pro.jpg,corridor,19,place,corridor,corrD,test,data/qu_photos/place/corridor/corrD_004.jpg,
+WIN_20261111_09_51_36_Pro.jpg,corridor,19,stairs,none,corrD,test,data/qu_photos/stairs/none/corrD_004.jpg,from place/corridor
+WIN_20261111_09_55_49_Pro.jpg,corridor,20,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_001.jpg,
+WIN_20261111_09_55_49_Pro.jpg,corridor,20,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_001.jpg,from place/corridor
+WIN_20261111_09_55_51_Pro.jpg,corridor,21,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_002.jpg,
+WIN_20261111_09_55_51_Pro.jpg,corridor,21,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_002.jpg,from place/corridor
+WIN_20261111_09_55_57_Pro.jpg,corridor,22,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_003.jpg,
+WIN_20261111_09_55_57_Pro.jpg,corridor,22,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_003.jpg,from place/corridor
+WIN_20261111_09_56_05_Pro.jpg,corridor,23,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_004.jpg,
+WIN_20261111_09_56_05_Pro.jpg,corridor,23,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_004.jpg,from place/corridor
+WIN_20261111_09_56_30_Pro.jpg,corridor,24,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_005.jpg,
+WIN_20261111_09_56_30_Pro.jpg,corridor,24,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_005.jpg,from place/corridor
+WIN_20261111_09_56_34_Pro.jpg,corridor,25,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_006.jpg,
+WIN_20261111_09_56_34_Pro.jpg,corridor,25,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_006.jpg,from place/corridor
+WIN_20261111_09_56_42_Pro.jpg,corridor,26,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_007.jpg,
+WIN_20261111_09_56_42_Pro.jpg,corridor,26,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_007.jpg,from place/corridor
+WIN_20261111_09_56_46_Pro.jpg,corridor,27,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_008.jpg,
+WIN_20261111_09_56_46_Pro.jpg,corridor,27,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_008.jpg,from place/corridor
+WIN_20261111_09_56_51_Pro.jpg,corridor,28,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_009.jpg,
+WIN_20261111_09_56_51_Pro.jpg,corridor,28,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_009.jpg,from place/corridor
+WIN_20261111_09_56_56_Pro.jpg,corridor,29,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_010.jpg,
+WIN_20261111_09_56_56_Pro.jpg,corridor,29,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_010.jpg,from place/corridor
+WIN_20261111_09_57_04_Pro.jpg,corridor,30,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_011.jpg,
+WIN_20261111_09_57_04_Pro.jpg,corridor,30,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_011.jpg,from place/corridor
+WIN_20261111_09_57_14_Pro.jpg,corridor,31,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_012.jpg,
+WIN_20261111_09_57_14_Pro.jpg,corridor,31,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_012.jpg,from place/corridor
+WIN_20261111_09_57_19_Pro.jpg,corridor,32,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_013.jpg,
+WIN_20261111_09_57_19_Pro.jpg,corridor,32,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_013.jpg,from place/corridor
+WIN_20261111_09_57_32_Pro.jpg,corridor,33,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_014.jpg,
+WIN_20261111_09_57_32_Pro.jpg,corridor,33,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_014.jpg,from place/corridor
+WIN_20261111_09_58_14_Pro.jpg,corridor,34,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_015.jpg,
+WIN_20261111_09_58_14_Pro.jpg,corridor,34,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_015.jpg,from place/corridor
+WIN_20261111_09_58_55_Pro.jpg,corridor,35,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_016.jpg,
+WIN_20261111_09_58_55_Pro.jpg,corridor,35,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_016.jpg,from place/corridor
+WIN_20261111_09_59_01_Pro.jpg,corridor,36,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_017.jpg,
+WIN_20261111_09_59_01_Pro.jpg,corridor,36,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_017.jpg,from place/corridor
+WIN_20261111_09_59_07_Pro.jpg,corridor,37,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_018.jpg,
+WIN_20261111_09_59_07_Pro.jpg,corridor,37,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_018.jpg,from place/corridor
+WIN_20261111_09_59_10_Pro.jpg,corridor,38,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_019.jpg,
+WIN_20261111_09_59_10_Pro.jpg,corridor,38,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_019.jpg,from place/corridor
+WIN_20261111_09_59_13_Pro.jpg,corridor,39,place,corridor,corrE,train,data/qu_photos/place/corridor/corrE_020.jpg,
+WIN_20261111_09_59_13_Pro.jpg,corridor,39,stairs,none,corrE,train,data/qu_photos/stairs/none/corrE_020.jpg,from place/corridor
+WIN_20261111_13_00_17_Pro.jpg,corridor,40,place,corridor,corrF,train,data/qu_photos/place/corridor/corrF_001.jpg,
+WIN_20261111_13_00_22_Pro.jpg,corridor,41,place,corridor,corrF,train,data/qu_photos/place/corridor/corrF_002.jpg,
+WIN_20261111_13_00_30_Pro.jpg,corridor,42,place,corridor,corrF,train,data/qu_photos/place/corridor/corrF_003.jpg,
+WIN_20261111_13_01_02_Pro.jpg,corridor,43,place,corridor,corrF,train,data/qu_photos/place/corridor/corrF_004.jpg,
+WIN_20261111_13_01_02_Pro.jpg,corridor,43,stairs,none,corrF,train,data/qu_photos/stairs/none/corrF_001.jpg,from place/corridor
+WIN_20261111_13_01_06_Pro.jpg,corridor,44,place,corridor,corrF,train,data/qu_photos/place/corridor/corrF_005.jpg,
+WIN_20261111_13_01_06_Pro.jpg,corridor,44,stairs,none,corrF,train,data/qu_photos/stairs/none/corrF_002.jpg,from place/corridor
+WIN_20261111_13_01_10_Pro.jpg,corridor,45,place,corridor,corrF,train,data/qu_photos/place/corridor/corrF_006.jpg,
+WIN_20261111_13_01_10_Pro.jpg,corridor,45,stairs,none,corrF,train,data/qu_photos/stairs/none/corrF_003.jpg,from place/corridor
+WIN_20261111_13_03_38_Pro.jpg,corridor,46,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_001.jpg,
+WIN_20261111_13_03_45_Pro.jpg,corridor,47,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_002.jpg,
+WIN_20261111_13_03_52_Pro.jpg,corridor,48,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_003.jpg,
+WIN_20261111_13_03_59_Pro.jpg,corridor,49,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_004.jpg,
+WIN_20261111_13_04_14_Pro.jpg,corridor,50,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_005.jpg,
+WIN_20261111_13_04_34_Pro.jpg,corridor,51,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_006.jpg,
+WIN_20261111_13_04_47_Pro.jpg,corridor,52,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_007.jpg,
+WIN_20261111_13_04_50_Pro.jpg,corridor,53,place,corridor,corrG,test,data/qu_photos/place/corridor/corrG_008.jpg,
+WIN_20261111_07_44_18_Pro.jpg,corridor,5,place,elevator,elevA,test,data/qu_photos/place/elevator/elevA_001.jpg,team folder: corridor
+WIN_20261111_07_44_18_Pro.jpg,corridor,5,stairs,none,elevA,test,data/qu_photos/stairs/none/elevA_001.jpg,from place/elevator
+WIN_20261111_07_44_22_Pro.jpg,corridor,6,place,elevator,elevA,test,data/qu_photos/place/elevator/elevA_002.jpg,team folder: corridor
+WIN_20261111_07_44_22_Pro.jpg,corridor,6,stairs,none,elevA,test,data/qu_photos/stairs/none/elevA_002.jpg,from place/elevator
+WIN_20261111_09_51_58_Pro.jpg,classroom,0,place,classroom,classA,train,data/qu_photos/place/classroom/classA_001.jpg,
+WIN_20261111_09_51_58_Pro.jpg,classroom,0,stairs,none,classA,train,data/qu_photos/stairs/none/classA_001.jpg,from place/classroom
+WIN_20261111_09_51_59_Pro.jpg,classroom,1,place,classroom,classA,train,data/qu_photos/place/classroom/classA_002.jpg,
+WIN_20261111_09_51_59_Pro.jpg,classroom,1,stairs,none,classA,train,data/qu_photos/stairs/none/classA_002.jpg,from place/classroom
+WIN_20261111_09_52_01_Pro.jpg,classroom,2,place,classroom,classA,train,data/qu_photos/place/classroom/classA_003.jpg,
+WIN_20261111_09_52_01_Pro.jpg,classroom,2,stairs,none,classA,train,data/qu_photos/stairs/none/classA_003.jpg,from place/classroom
+WIN_20261111_09_52_04_Pro.jpg,classroom,3,place,classroom,classA,train,data/qu_photos/place/classroom/classA_004.jpg,
+WIN_20261111_09_52_04_Pro.jpg,classroom,3,stairs,none,classA,train,data/qu_photos/stairs/none/classA_004.jpg,from place/classroom
+WIN_20261111_09_52_08_Pro.jpg,classroom,4,place,classroom,classA,train,data/qu_photos/place/classroom/classA_005.jpg,
+WIN_20261111_09_52_08_Pro.jpg,classroom,4,stairs,none,classA,train,data/qu_photos/stairs/none/classA_005.jpg,from place/classroom
+WIN_20261111_09_52_10_Pro.jpg,classroom,5,place,classroom,classA,train,data/qu_photos/place/classroom/classA_006.jpg,
+WIN_20261111_09_52_10_Pro.jpg,classroom,5,stairs,none,classA,train,data/qu_photos/stairs/none/classA_006.jpg,from place/classroom
+WIN_20261111_09_52_11_Pro.jpg,classroom,6,place,classroom,classA,train,data/qu_photos/place/classroom/classA_007.jpg,
+WIN_20261111_09_52_11_Pro.jpg,classroom,6,stairs,none,classA,train,data/qu_photos/stairs/none/classA_007.jpg,from place/classroom
+WIN_20261111_09_52_23_Pro.jpg,classroom,7,place,classroom,classA,train,data/qu_photos/place/classroom/classA_008.jpg,
+WIN_20261111_09_52_23_Pro.jpg,classroom,7,stairs,none,classA,train,data/qu_photos/stairs/none/classA_008.jpg,from place/classroom
+WIN_20261111_09_52_24_Pro.jpg,classroom,8,place,classroom,classA,train,data/qu_photos/place/classroom/classA_009.jpg,
+WIN_20261111_09_52_24_Pro.jpg,classroom,8,stairs,none,classA,train,data/qu_photos/stairs/none/classA_009.jpg,from place/classroom
+WIN_20261111_09_52_25_Pro.jpg,classroom,9,place,classroom,classA,train,data/qu_photos/place/classroom/classA_010.jpg,
+WIN_20261111_09_52_25_Pro.jpg,classroom,9,stairs,none,classA,train,data/qu_photos/stairs/none/classA_010.jpg,from place/classroom
+WIN_20261111_09_52_28_Pro.jpg,classroom,10,place,classroom,classA,train,data/qu_photos/place/classroom/classA_011.jpg,
+WIN_20261111_09_52_28_Pro.jpg,classroom,10,stairs,none,classA,train,data/qu_photos/stairs/none/classA_011.jpg,from place/classroom
+WIN_20261111_09_52_37_Pro.jpg,classroom,11,place,classroom,classA,train,data/qu_photos/place/classroom/classA_012.jpg,
+WIN_20261111_09_52_37_Pro.jpg,classroom,11,stairs,none,classA,train,data/qu_photos/stairs/none/classA_012.jpg,from place/classroom
+WIN_20261111_09_52_38_Pro.jpg,classroom,12,place,classroom,classA,train,data/qu_photos/place/classroom/classA_013.jpg,
+WIN_20261111_09_52_38_Pro.jpg,classroom,12,stairs,none,classA,train,data/qu_photos/stairs/none/classA_013.jpg,from place/classroom
+WIN_20261111_09_52_41_Pro.jpg,classroom,13,place,classroom,classA,train,data/qu_photos/place/classroom/classA_014.jpg,
+WIN_20261111_09_52_41_Pro.jpg,classroom,13,stairs,none,classA,train,data/qu_photos/stairs/none/classA_014.jpg,from place/classroom
+WIN_20261111_13_01_32_Pro.jpg,classroom,14,place,classroom,classB,test,data/qu_photos/place/classroom/classB_001.jpg,
+WIN_20261111_13_01_32_Pro.jpg,classroom,14,stairs,none,classB,test,data/qu_photos/stairs/none/classB_001.jpg,from place/classroom
+WIN_20261111_13_01_34_Pro.jpg,classroom,15,place,classroom,classB,test,data/qu_photos/place/classroom/classB_002.jpg,
+WIN_20261111_13_01_34_Pro.jpg,classroom,15,stairs,none,classB,test,data/qu_photos/stairs/none/classB_002.jpg,from place/classroom
+WIN_20261111_13_01_36_Pro.jpg,classroom,16,place,classroom,classB,test,data/qu_photos/place/classroom/classB_003.jpg,
+WIN_20261111_13_01_36_Pro.jpg,classroom,16,stairs,none,classB,test,data/qu_photos/stairs/none/classB_003.jpg,from place/classroom
+WIN_20261111_13_01_38_Pro.jpg,classroom,17,place,classroom,classB,test,data/qu_photos/place/classroom/classB_004.jpg,
+WIN_20261111_13_01_38_Pro.jpg,classroom,17,stairs,none,classB,test,data/qu_photos/stairs/none/classB_004.jpg,from place/classroom
+WIN_20261111_13_01_40_Pro.jpg,classroom,18,place,classroom,classB,test,data/qu_photos/place/classroom/classB_005.jpg,
+WIN_20261111_13_01_40_Pro.jpg,classroom,18,stairs,none,classB,test,data/qu_photos/stairs/none/classB_005.jpg,from place/classroom
+WIN_20261111_13_01_52_Pro.jpg,classroom,19,place,classroom,classB,test,data/qu_photos/place/classroom/classB_006.jpg,
+WIN_20261111_13_01_52_Pro.jpg,classroom,19,stairs,none,classB,test,data/qu_photos/stairs/none/classB_006.jpg,from place/classroom
+WIN_20261111_13_01_55_Pro.jpg,classroom,20,place,classroom,classB,test,data/qu_photos/place/classroom/classB_007.jpg,
+WIN_20261111_13_01_55_Pro.jpg,classroom,20,stairs,none,classB,test,data/qu_photos/stairs/none/classB_007.jpg,from place/classroom
+WIN_20261111_13_01_57_Pro.jpg,classroom,21,place,classroom,classB,test,data/qu_photos/place/classroom/classB_008.jpg,
+WIN_20261111_13_01_57_Pro.jpg,classroom,21,stairs,none,classB,test,data/qu_photos/stairs/none/classB_008.jpg,from place/classroom
+WIN_20261111_13_01_59_Pro.jpg,classroom,22,place,classroom,classB,test,data/qu_photos/place/classroom/classB_009.jpg,
+WIN_20261111_13_01_59_Pro.jpg,classroom,22,stairs,none,classB,test,data/qu_photos/stairs/none/classB_009.jpg,from place/classroom
+WIN_20261111_13_02_03_Pro.jpg,classroom,23,place,classroom,classB,test,data/qu_photos/place/classroom/classB_010.jpg,
+WIN_20261111_13_02_03_Pro.jpg,classroom,23,stairs,none,classB,test,data/qu_photos/stairs/none/classB_010.jpg,from place/classroom
+WIN_20261111_13_05_08_Pro.jpg,classroom,24,place,classroom,classC,test,data/qu_photos/place/classroom/classC_001.jpg,
+WIN_20261111_13_05_08_Pro.jpg,classroom,24,stairs,none,classC,test,data/qu_photos/stairs/none/classC_001.jpg,from place/classroom
+WIN_20261111_13_05_11_Pro.jpg,classroom,25,place,classroom,classC,test,data/qu_photos/place/classroom/classC_002.jpg,
+WIN_20261111_13_05_11_Pro.jpg,classroom,25,stairs,none,classC,test,data/qu_photos/stairs/none/classC_002.jpg,from place/classroom
+WIN_20261111_13_05_13_Pro.jpg,classroom,26,place,classroom,classC,test,data/qu_photos/place/classroom/classC_003.jpg,
+WIN_20261111_13_05_13_Pro.jpg,classroom,26,stairs,none,classC,test,data/qu_photos/stairs/none/classC_003.jpg,from place/classroom
+WIN_20261111_13_05_15_Pro.jpg,classroom,27,place,classroom,classC,test,data/qu_photos/place/classroom/classC_004.jpg,
+WIN_20261111_13_05_15_Pro.jpg,classroom,27,stairs,none,classC,test,data/qu_photos/stairs/none/classC_004.jpg,from place/classroom
+WIN_20261111_13_05_30_Pro.jpg,classroom,28,place,classroom,classC,test,data/qu_photos/place/classroom/classC_005.jpg,
+WIN_20261111_13_05_30_Pro.jpg,classroom,28,stairs,none,classC,test,data/qu_photos/stairs/none/classC_005.jpg,from place/classroom
+WIN_20261111_13_05_32_Pro.jpg,classroom,29,place,classroom,classC,test,data/qu_photos/place/classroom/classC_006.jpg,
+WIN_20261111_13_05_32_Pro.jpg,classroom,29,stairs,none,classC,test,data/qu_photos/stairs/none/classC_006.jpg,from place/classroom
+WIN_20261111_13_05_34_Pro.jpg,classroom,30,place,classroom,classC,test,data/qu_photos/place/classroom/classC_007.jpg,
+WIN_20261111_13_05_34_Pro.jpg,classroom,30,stairs,none,classC,test,data/qu_photos/stairs/none/classC_007.jpg,from place/classroom
+WIN_20261111_13_05_37_Pro.jpg,classroom,31,place,classroom,classC,test,data/qu_photos/place/classroom/classC_008.jpg,
+WIN_20261111_13_05_37_Pro.jpg,classroom,31,stairs,none,classC,test,data/qu_photos/stairs/none/classC_008.jpg,from place/classroom
+WIN_20261111_13_09_09_Pro.jpg,classroom,32,place,classroom,classD,test,data/qu_photos/place/classroom/classD_001.jpg,
+WIN_20261111_13_09_09_Pro.jpg,classroom,32,stairs,none,classD,test,data/qu_photos/stairs/none/classD_001.jpg,from place/classroom
+WIN_20261111_13_09_13_Pro.jpg,classroom,33,place,classroom,classD,test,data/qu_photos/place/classroom/classD_002.jpg,
+WIN_20261111_13_09_13_Pro.jpg,classroom,33,stairs,none,classD,test,data/qu_photos/stairs/none/classD_002.jpg,from place/classroom
+WIN_20261111_13_09_16_Pro.jpg,classroom,34,place,classroom,classD,test,data/qu_photos/place/classroom/classD_003.jpg,
+WIN_20261111_13_09_16_Pro.jpg,classroom,34,stairs,none,classD,test,data/qu_photos/stairs/none/classD_003.jpg,from place/classroom
+WIN_20261111_13_09_28_Pro.jpg,classroom,35,place,classroom,classD,test,data/qu_photos/place/classroom/classD_004.jpg,
+WIN_20261111_13_09_28_Pro.jpg,classroom,35,stairs,none,classD,test,data/qu_photos/stairs/none/classD_004.jpg,from place/classroom
+WIN_20261111_13_09_31_Pro.jpg,classroom,36,place,classroom,classD,test,data/qu_photos/place/classroom/classD_005.jpg,
+WIN_20261111_13_09_31_Pro.jpg,classroom,36,stairs,none,classD,test,data/qu_photos/stairs/none/classD_005.jpg,from place/classroom
+WIN_20261111_13_09_36_Pro.jpg,classroom,37,place,classroom,classD,test,data/qu_photos/place/classroom/classD_006.jpg,
+WIN_20261111_13_09_36_Pro.jpg,classroom,37,stairs,none,classD,test,data/qu_photos/stairs/none/classD_006.jpg,from place/classroom
+WIN_20261111_13_09_39_Pro.jpg,classroom,38,place,classroom,classD,test,data/qu_photos/place/classroom/classD_007.jpg,
+WIN_20261111_13_09_39_Pro.jpg,classroom,38,stairs,none,classD,test,data/qu_photos/stairs/none/classD_007.jpg,from place/classroom
+WIN_20261111_13_09_41_Pro.jpg,classroom,39,place,classroom,classD,test,data/qu_photos/place/classroom/classD_008.jpg,
+WIN_20261111_13_09_41_Pro.jpg,classroom,39,stairs,none,classD,test,data/qu_photos/stairs/none/classD_008.jpg,from place/classroom
+WIN_20261111_13_09_55_Pro.jpg,classroom,40,place,classroom,classD,test,data/qu_photos/place/classroom/classD_009.jpg,
+WIN_20261111_13_09_55_Pro.jpg,classroom,40,stairs,none,classD,test,data/qu_photos/stairs/none/classD_009.jpg,from place/classroom
+WIN_20261111_13_09_57_Pro.jpg,classroom,41,place,classroom,classD,test,data/qu_photos/place/classroom/classD_010.jpg,
+WIN_20261111_13_09_57_Pro.jpg,classroom,41,stairs,none,classD,test,data/qu_photos/stairs/none/classD_010.jpg,from place/classroom
+WIN_20261111_13_09_59_Pro.jpg,classroom,42,place,classroom,classD,test,data/qu_photos/place/classroom/classD_011.jpg,
+WIN_20261111_13_09_59_Pro.jpg,classroom,42,stairs,none,classD,test,data/qu_photos/stairs/none/classD_011.jpg,from place/classroom
+WIN_20261111_13_10_51_Pro.jpg,classroom,43,place,classroom,classE,train,data/qu_photos/place/classroom/classE_001.jpg,
+WIN_20261111_13_10_51_Pro.jpg,classroom,43,stairs,none,classE,train,data/qu_photos/stairs/none/classE_001.jpg,from place/classroom
+WIN_20261111_13_10_53_Pro.jpg,classroom,44,place,classroom,classE,train,data/qu_photos/place/classroom/classE_002.jpg,
+WIN_20261111_13_10_53_Pro.jpg,classroom,44,stairs,none,classE,train,data/qu_photos/stairs/none/classE_002.jpg,from place/classroom
+WIN_20261111_13_10_56_Pro.jpg,classroom,45,place,classroom,classE,train,data/qu_photos/place/classroom/classE_003.jpg,
+WIN_20261111_13_10_56_Pro.jpg,classroom,45,stairs,none,classE,train,data/qu_photos/stairs/none/classE_003.jpg,from place/classroom
+WIN_20261111_13_10_59_Pro.jpg,classroom,46,place,classroom,classE,train,data/qu_photos/place/classroom/classE_004.jpg,
+WIN_20261111_13_10_59_Pro.jpg,classroom,46,stairs,none,classE,train,data/qu_photos/stairs/none/classE_004.jpg,from place/classroom
+WIN_20261111_13_11_10_Pro.jpg,classroom,47,place,classroom,classE,train,data/qu_photos/place/classroom/classE_005.jpg,
+WIN_20261111_13_11_10_Pro.jpg,classroom,47,stairs,none,classE,train,data/qu_photos/stairs/none/classE_005.jpg,from place/classroom
+WIN_20261111_13_11_12_Pro.jpg,classroom,48,place,classroom,classE,train,data/qu_photos/place/classroom/classE_006.jpg,
+WIN_20261111_13_11_12_Pro.jpg,classroom,48,stairs,none,classE,train,data/qu_photos/stairs/none/classE_006.jpg,from place/classroom
+WIN_20261111_13_11_15_Pro.jpg,classroom,49,place,classroom,classE,train,data/qu_photos/place/classroom/classE_007.jpg,
+WIN_20261111_13_11_15_Pro.jpg,classroom,49,stairs,none,classE,train,data/qu_photos/stairs/none/classE_007.jpg,from place/classroom
+WIN_20261111_13_11_17_Pro.jpg,classroom,50,place,classroom,classE,train,data/qu_photos/place/classroom/classE_008.jpg,
+WIN_20261111_13_11_17_Pro.jpg,classroom,50,stairs,none,classE,train,data/qu_photos/stairs/none/classE_008.jpg,from place/classroom
+WIN_20261111_13_11_35_Pro.jpg,classroom,51,place,classroom,classE,train,data/qu_photos/place/classroom/classE_009.jpg,
+WIN_20261111_13_11_35_Pro.jpg,classroom,51,stairs,none,classE,train,data/qu_photos/stairs/none/classE_009.jpg,from place/classroom
+WIN_20261111_13_11_37_Pro.jpg,classroom,52,place,classroom,classE,train,data/qu_photos/place/classroom/classE_010.jpg,
+WIN_20261111_13_11_37_Pro.jpg,classroom,52,stairs,none,classE,train,data/qu_photos/stairs/none/classE_010.jpg,from place/classroom
+WIN_20261111_13_11_39_Pro.jpg,classroom,53,place,classroom,classE,train,data/qu_photos/place/classroom/classE_011.jpg,
+WIN_20261111_13_11_39_Pro.jpg,classroom,53,stairs,none,classE,train,data/qu_photos/stairs/none/classE_011.jpg,from place/classroom
+WIN_20261111_13_12_23_Pro.jpg,classroom,54,place,classroom,classF,test,data/qu_photos/place/classroom/classF_001.jpg,
+WIN_20261111_13_12_23_Pro.jpg,classroom,54,stairs,none,classF,test,data/qu_photos/stairs/none/classF_001.jpg,from place/classroom
+WIN_20261111_13_12_26_Pro.jpg,classroom,55,place,classroom,classF,test,data/qu_photos/place/classroom/classF_002.jpg,
+WIN_20261111_13_12_26_Pro.jpg,classroom,55,stairs,none,classF,test,data/qu_photos/stairs/none/classF_002.jpg,from place/classroom
+WIN_20261111_13_12_29_Pro.jpg,classroom,56,place,classroom,classF,test,data/qu_photos/place/classroom/classF_003.jpg,
+WIN_20261111_13_12_29_Pro.jpg,classroom,56,stairs,none,classF,test,data/qu_photos/stairs/none/classF_003.jpg,from place/classroom
+WIN_20261111_13_12_40_Pro.jpg,classroom,57,place,classroom,classF,test,data/qu_photos/place/classroom/classF_004.jpg,
+WIN_20261111_13_12_40_Pro.jpg,classroom,57,stairs,none,classF,test,data/qu_photos/stairs/none/classF_004.jpg,from place/classroom
+WIN_20261111_13_12_41_Pro.jpg,classroom,58,place,classroom,classF,test,data/qu_photos/place/classroom/classF_005.jpg,
+WIN_20261111_13_12_41_Pro.jpg,classroom,58,stairs,none,classF,test,data/qu_photos/stairs/none/classF_005.jpg,from place/classroom
+WIN_20261111_13_12_46_Pro.jpg,classroom,59,place,classroom,classF,test,data/qu_photos/place/classroom/classF_006.jpg,
+WIN_20261111_13_12_46_Pro.jpg,classroom,59,stairs,none,classF,test,data/qu_photos/stairs/none/classF_006.jpg,from place/classroom
+WIN_20261111_13_13_03_Pro.jpg,classroom,60,place,classroom,classF,test,data/qu_photos/place/classroom/classF_007.jpg,
+WIN_20261111_13_13_03_Pro.jpg,classroom,60,stairs,none,classF,test,data/qu_photos/stairs/none/classF_007.jpg,from place/classroom
+WIN_20261111_13_13_05_Pro.jpg,classroom,61,place,classroom,classF,test,data/qu_photos/place/classroom/classF_008.jpg,
+WIN_20261111_13_13_05_Pro.jpg,classroom,61,stairs,none,classF,test,data/qu_photos/stairs/none/classF_008.jpg,from place/classroom
+WIN_20261111_13_13_07_Pro.jpg,classroom,62,place,classroom,classF,test,data/qu_photos/place/classroom/classF_009.jpg,
+WIN_20261111_13_13_07_Pro.jpg,classroom,62,stairs,none,classF,test,data/qu_photos/stairs/none/classF_009.jpg,from place/classroom
+WIN_20261111_09_53_46_Pro.jpg,bathroom,0,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_001.jpg,
+WIN_20261111_09_53_46_Pro.jpg,bathroom,0,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_001.jpg,from place/bathroom
+WIN_20261111_09_53_52_Pro.jpg,bathroom,1,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_002.jpg,
+WIN_20261111_09_53_52_Pro.jpg,bathroom,1,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_002.jpg,from place/bathroom
+WIN_20261111_09_53_56_Pro.jpg,bathroom,2,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_003.jpg,
+WIN_20261111_09_53_56_Pro.jpg,bathroom,2,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_003.jpg,from place/bathroom
+WIN_20261111_09_54_01_Pro.jpg,bathroom,3,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_004.jpg,
+WIN_20261111_09_54_01_Pro.jpg,bathroom,3,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_004.jpg,from place/bathroom
+WIN_20261111_09_54_04_Pro.jpg,bathroom,4,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_005.jpg,
+WIN_20261111_09_54_04_Pro.jpg,bathroom,4,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_005.jpg,from place/bathroom
+WIN_20261111_09_54_06_Pro.jpg,bathroom,5,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_006.jpg,
+WIN_20261111_09_54_06_Pro.jpg,bathroom,5,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_006.jpg,from place/bathroom
+WIN_20261111_09_54_08_Pro.jpg,bathroom,6,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_007.jpg,
+WIN_20261111_09_54_08_Pro.jpg,bathroom,6,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_007.jpg,from place/bathroom
+WIN_20261111_09_54_20_Pro.jpg,bathroom,7,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_008.jpg,
+WIN_20261111_09_54_20_Pro.jpg,bathroom,7,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_008.jpg,from place/bathroom
+WIN_20261111_09_54_21_Pro.jpg,bathroom,8,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_009.jpg,
+WIN_20261111_09_54_21_Pro.jpg,bathroom,8,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_009.jpg,from place/bathroom
+WIN_20261111_09_54_29_Pro.jpg,bathroom,9,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_010.jpg,
+WIN_20261111_09_54_29_Pro.jpg,bathroom,9,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_010.jpg,from place/bathroom
+WIN_20261111_09_54_36_Pro.jpg,bathroom,10,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_011.jpg,
+WIN_20261111_09_54_36_Pro.jpg,bathroom,10,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_011.jpg,from place/bathroom
+WIN_20261111_09_54_42_Pro.jpg,bathroom,11,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_012.jpg,
+WIN_20261111_09_54_42_Pro.jpg,bathroom,11,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_012.jpg,from place/bathroom
+WIN_20261111_09_54_55_Pro.jpg,bathroom,12,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_013.jpg,
+WIN_20261111_09_54_55_Pro.jpg,bathroom,12,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_013.jpg,from place/bathroom
+WIN_20261111_09_55_10_Pro.jpg,bathroom,13,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_014.jpg,
+WIN_20261111_09_55_10_Pro.jpg,bathroom,13,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_014.jpg,from place/bathroom
+WIN_20261111_09_55_14_Pro.jpg,bathroom,14,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_015.jpg,
+WIN_20261111_09_55_14_Pro.jpg,bathroom,14,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_015.jpg,from place/bathroom
+WIN_20261111_09_55_17_Pro.jpg,bathroom,15,place,bathroom,bathA,test,data/qu_photos/place/bathroom/bathA_016.jpg,
+WIN_20261111_09_55_17_Pro.jpg,bathroom,15,stairs,none,bathA,test,data/qu_photos/stairs/none/bathA_016.jpg,from place/bathroom

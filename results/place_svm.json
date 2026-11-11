@@ -13,32 +13,32 @@
     {
       "kernel": "linear",
       "C": 0.1,
-      "val_accuracy": 0.8421
+      "val_accuracy": 0.8496
     },
     {
       "kernel": "linear",
       "C": 1,
-      "val_accuracy": 0.8421
+      "val_accuracy": 0.8496
     },
     {
       "kernel": "linear",
       "C": 10,
-      "val_accuracy": 0.8421
+      "val_accuracy": 0.8496
     },
     {
       "kernel": "linear",
       "C": 100,
-      "val_accuracy": 0.8421
+      "val_accuracy": 0.8496
     },
     {
       "kernel": "rbf",
       "C": 0.01,
-      "val_accuracy": 0.1805
+      "val_accuracy": 0.0677
     },
     {
       "kernel": "rbf",
       "C": 0.1,
-      "val_accuracy": 0.812
+      "val_accuracy": 0.8195
     },
     {
       "kernel": "rbf",
@@ -48,12 +48,12 @@
     {
       "kernel": "rbf",
       "C": 10,
-      "val_accuracy": 0.8947
+      "val_accuracy": 0.9098
     },
     {
       "kernel": "rbf",
       "C": 100,
-      "val_accuracy": 0.8947
+      "val_accuracy": 0.9098
     }
   ]
 }

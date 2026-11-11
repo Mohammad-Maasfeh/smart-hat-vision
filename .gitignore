@@ -15,5 +15,7 @@ data/processed/*
 review/
 # privacy rule: our QU photos stay on the team's laptops, never on GitHub (folders stay, photos not)
 data/qu_photos/**/*.jpg
+# photo packages (e.g. qu_photos_ready.zip): photos, not for git
+*.zip
 __pycache__/
 *.pyc

@@ -1,6 +1,6 @@
 # Dataset report
 
-Date: 2026-11-08. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
+Date: 2026-11-11. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
 
 Rules: every photo EXIF-rotated, made 3-channel RGB, shrunk to a long side of 640 px (never enlarged), saved as JPEG quality 95; photos with a short side under 200 px dropped. Caps: stairs 450 per class ("none" = size of the larger of up/down), place 350 per class. Public split 90 / 10 train/test (stratified, seed 42, grouped by dup_group), then 10 % of train -> val. QU photos split by place.
 
@@ -11,24 +11,24 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 - stairs pool labels (`data/raw/stairs_manual_labels.csv`), label and who decided: {'down claude_suggested': 8, 'down human_confirmed': 10, 'down human_rejected': 10, 'not_usable claude_suggested': 217, 'up claude_suggested': 186, 'up human_confirmed': 146}
 - suspects (`data/processed/suspect_review.csv`), Claude's verdict and who decided: {'bad photo claude_suggested': 3, 'face claude_suggested': 7, 'right claude_suggested': 4, 'right human_confirmed': 100, 'right human_rejected': 13, 'wrong label claude_suggested': 8}
 
-## Stairs head (1027 photos)
+## Stairs head (1254 photos)
 
 ### Photos per class and split
 
 | class | train | val | test | public total | QU train | QU test |
 |---|---|---|---|---|---|---|
-| up | 353 | 40 | 44 | 437 | 0 | 0 |
-| down | 126 | 14 | 15 | 155 | 0 | 0 |
-| none | 352 | 39 | 44 | 435 | 0 | 0 |
-| **total** | 831 | 93 | 103 | 1027 | 0 | 0 |
+| up | 354 | 40 | 43 | 437 | 37 | 22 |
+| down | 121 | 13 | 15 | 149 | 32 | 23 |
+| none | 352 | 39 | 44 | 435 | 45 | 74 |
+| **total** | 827 | 92 | 102 | 1021 | 114 | 119 |
 
 ### Photos per class and source
 
-| class | mendeley | mit | mit_manual | places365_manual | roboflow_katti | roboflow_manual | total |
-|---|---|---|---|---|---|---|---|
-| up | 238 | 0 | 63 | 19 | 53 | 64 | 437 |
-| down | 137 | 0 | 10 | 6 | 2 | 0 | 155 |
-| none | 0 | 435 | 0 | 0 | 0 | 0 | 435 |
+| class | mendeley | mit | mit_manual | places365_manual | qu | roboflow_katti | roboflow_manual | total |
+|---|---|---|---|---|---|---|---|---|
+| up | 238 | 0 | 63 | 19 | 59 | 53 | 64 | 496 |
+| down | 137 | 0 | 5 | 5 | 55 | 2 | 0 | 204 |
+| none | 0 | 435 | 0 | 0 | 119 | 0 | 0 | 554 |
 
 ### Dropped, and why
 
@@ -39,23 +39,23 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 | both up and down boxes | 0 | 0 | 0 | 4 | 4 |
 | duplicate | 829 | 767 | 4 | 0 | 1600 |
 | label conflict | 4 | 1 | 0 | 0 | 5 |
-| near-copy | 24 | 32 | 12 | 0 | 68 |
-| no direction | 0 | 0 | 0 | 415 | 415 |
+| near-copy | 25 | 32 | 15 | 0 | 72 |
+| no direction | 0 | 0 | 0 | 421 | 421 |
 | not checked by a human | 24 | 3 | 399 | 0 | 426 |
 | rejected in review | 51 | 50 | 15 | 0 | 116 |
 | too small | 0 | 0 | 1 | 0 | 1 |
 
 ### Duplicates and near-copies
 
-- 413 groups with 2 or more copies; 1668 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
-- matched by file-name stem ("<stem>_output"): 1329; by picture only (phash distance <= 4, also mirrored copies): 271; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 68.
+- 416 groups with 2 or more copies; 1672 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
+- matched by file-name stem ("<stem>_output"): 1329; by picture only (phash distance <= 4, also mirrored copies): 271; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 72.
 - every dup_group is in ONE split only: PASS.
-- most similar pair of photos in two different splits: cosine 0.935 (PASS, must be under 0.95).
-- check below the rule: 4 train / val photos have a test photo with cosine over 0.9 (4 pairs, 4 test photos, 4 pairs with the same label). List: `near_pairs.csv`; the 20 closest pairs of both heads: `near_pairs.jpg`.
+- most similar pair of photos in two different splits: cosine 0.929 (PASS, must be under 0.95).
+- check below the rule: 4 train / val photos have a test photo with cosine over 0.9 (4 pairs, 3 test photos, 4 pairs with the same label). List: `near_pairs.csv`; the 20 closest pairs of both heads: `near_pairs.jpg`.
 
 ### Label conflicts (all copies dropped)
 
-- stairs_01004: `data/raw/stairs_mendeley/Staircase Dataset/2452326566_output.jpg` = up; `data/raw/stairs_roboflow/katti/test/2452326566_output_jpg.rf.d629f1891be09905b1b144cd04d235ea.jpg` = down; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.8d02ac1245deb7f8d81cc13d4a08bdbe.jpg` = up; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.ae61ae0259844728566c70f2d4ea41d7.jpg` = up; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.f867fbeac3bdd919bba749a9f9126a62.jpg` = up
+- stairs_01231: `data/raw/stairs_mendeley/Staircase Dataset/2452326566_output.jpg` = up; `data/raw/stairs_roboflow/katti/test/2452326566_output_jpg.rf.d629f1891be09905b1b144cd04d235ea.jpg` = down; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.8d02ac1245deb7f8d81cc13d4a08bdbe.jpg` = up; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.ae61ae0259844728566c70f2d4ea41d7.jpg` = up; `data/raw/stairs_roboflow/staircaseclassify/train/upstair/2452326566_output_jpg.rf.f867fbeac3bdd919bba749a9f9126a62.jpg` = up
 
 ### Rejected in the review (116)
 
@@ -184,38 +184,38 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 
 | class | train photos | weight |
 |---|---|---|
-| up | 353 | 0.78 |
-| down | 126 | 2.20 |
-| none | 352 | 0.79 |
+| up | 391 | 0.80 |
+| down | 153 | 2.05 |
+| none | 397 | 0.79 |
 
 ### Sample grid (8 random photos per class)
 
 ![stairs samples](samples_stairs.jpg)
 
-## Place head (1475 photos)
+## Place head (1605 photos)
 
 ### Photos per class and split
 
 | class | train | val | test | public total | QU train | QU test |
 |---|---|---|---|---|---|---|
-| corridor | 251 | 28 | 31 | 310 | 0 | 0 |
-| elevator | 74 | 9 | 9 | 92 | 0 | 0 |
-| classroom | 204 | 23 | 26 | 253 | 0 | 0 |
+| corridor | 251 | 28 | 31 | 310 | 24 | 26 |
+| elevator | 74 | 9 | 9 | 92 | 0 | 2 |
+| classroom | 204 | 23 | 26 | 253 | 24 | 38 |
 | office | 195 | 22 | 24 | 241 | 0 | 0 |
-| bathroom | 223 | 24 | 28 | 275 | 0 | 0 |
+| bathroom | 223 | 24 | 28 | 275 | 0 | 16 |
 | other | 247 | 27 | 30 | 304 | 0 | 0 |
-| **total** | 1194 | 133 | 148 | 1475 | 0 | 0 |
+| **total** | 1194 | 133 | 148 | 1475 | 48 | 82 |
 
 ### Photos per class and source
 
-| class | mit | places365 | total |
-|---|---|---|---|
-| corridor | 232 | 78 | 310 |
-| elevator | 70 | 22 | 92 |
-| classroom | 112 | 141 | 253 |
-| office | 103 | 138 | 241 |
-| bathroom | 190 | 85 | 275 |
-| other | 304 | 0 | 304 |
+| class | mit | places365 | qu | total |
+|---|---|---|---|---|
+| corridor | 232 | 78 | 50 | 360 |
+| elevator | 70 | 22 | 2 | 94 |
+| classroom | 112 | 141 | 62 | 315 |
+| office | 103 | 138 | 0 | 241 |
+| bathroom | 190 | 85 | 16 | 291 |
+| other | 304 | 0 | 0 | 304 |
 
 ### Dropped, and why
 
@@ -224,15 +224,15 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 | reason | corridor | elevator | classroom | office | bathroom | other | total |
 |---|---|---|---|---|---|---|---|
 | duplicate | 2 | 1 | 0 | 1 | 0 | 10 | 14 |
-| near-copy | 11 | 0 | 0 | 0 | 1 | 3 | 15 |
+| near-copy | 13 | 0 | 1 | 0 | 1 | 3 | 18 |
 | not checked by a human | 82 | 1 | 0 | 2 | 2 | 788 | 875 |
 | rejected in review | 40 | 207 | 60 | 65 | 19 | 47 | 438 |
 | too small | 1 | 0 | 0 | 0 | 0 | 8 | 9 |
 
 ### Duplicates and near-copies
 
-- 27 groups with 2 or more copies; 29 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
-- matched by file-name stem ("<stem>_output"): 0; by picture only (phash distance <= 4, also mirrored copies): 14; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 15.
+- 29 groups with 2 or more copies; 32 extra copies dropped, one copy per group kept (Mendeley / MIT original first).
+- matched by file-name stem ("<stem>_output"): 0; by picture only (phash distance <= 4, also mirrored copies): 14; near-copies (crops, burst photos: ResNet-18 cosine >= 0.95): 18.
 - every dup_group is in ONE split only: PASS.
 - most similar pair of photos in two different splits: cosine 0.923 (PASS, must be under 0.95).
 - check below the rule: 7 train / val photos have a test photo with cosine over 0.9 (7 pairs, 4 test photos, 6 pairs with the same label). List: `near_pairs.csv`; the 20 closest pairs of both heads: `near_pairs.jpg`.
@@ -698,12 +698,12 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 
 | class | train photos | weight |
 |---|---|---|
-| corridor | 251 | 0.79 |
-| elevator | 74 | 2.69 |
-| classroom | 204 | 0.98 |
-| office | 195 | 1.02 |
-| bathroom | 223 | 0.89 |
-| other | 247 | 0.81 |
+| corridor | 275 | 0.75 |
+| elevator | 74 | 2.80 |
+| classroom | 228 | 0.91 |
+| office | 195 | 1.06 |
+| bathroom | 223 | 0.93 |
+| other | 247 | 0.84 |
 
 ### Sample grid (8 random photos per class)
 

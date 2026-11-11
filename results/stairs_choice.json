@@ -1,0 +1,130 @@
+{
+  "kept": "fine-tuned",
+  "choose_by": [
+    "recall_down",
+    "accuracy"
+  ],
+  "folds": 5,
+  "photos": 1033,
+  "train_val_id": "8baf27ab2776",
+  "minutes": 13.5,
+  "scores": {
+    "SVM": {
+      "accuracy": 0.88,
+      "macro_f1": 0.8374,
+      "recall": {
+        "up": 0.9002,
+        "down": 0.6265,
+        "none": 0.9564
+      },
+      "rank": [
+        0.6265,
+        0.88
+      ],
+      "confusion": [
+        [
+          388,
+          29,
+          14
+        ],
+        [
+          54,
+          104,
+          8
+        ],
+        [
+          14,
+          5,
+          417
+        ]
+      ]
+    },
+    "fine-tuned": {
+      "accuracy": 0.9109,
+      "macro_f1": 0.8788,
+      "recall": {
+        "up": 0.942,
+        "down": 0.6928,
+        "none": 0.9633
+      },
+      "rank": [
+        0.6928,
+        0.9109
+      ],
+      "confusion": [
+        [
+          406,
+          16,
+          9
+        ],
+        [
+          40,
+          115,
+          11
+        ],
+        [
+          12,
+          4,
+          420
+        ]
+      ]
+    }
+  },
+  "per_fold": [
+    {
+      "fold": 1,
+      "held_out": 208,
+      "svm_kernel": "linear",
+      "svm_C": 0.1,
+      "best_epoch": 6,
+      "epochs_run": 10,
+      "minutes": 3.3,
+      "SVM accuracy": 0.8798,
+      "fine-tuned accuracy": 0.9279
+    },
+    {
+      "fold": 2,
+      "held_out": 207,
+      "svm_kernel": "rbf",
+      "svm_C": 10,
+      "best_epoch": 4,
+      "epochs_run": 8,
+      "minutes": 2.6,
+      "SVM accuracy": 0.8841,
+      "fine-tuned accuracy": 0.9034
+    },
+    {
+      "fold": 3,
+      "held_out": 206,
+      "svm_kernel": "linear",
+      "svm_C": 0.1,
+      "best_epoch": 8,
+      "epochs_run": 12,
+      "minutes": 4.1,
+      "SVM accuracy": 0.8786,
+      "fine-tuned accuracy": 0.9417
+    },
+    {
+      "fold": 4,
+      "held_out": 206,
+      "svm_kernel": "rbf",
+      "svm_C": 1,
+      "best_epoch": 1,
+      "epochs_run": 5,
+      "minutes": 1.8,
+      "SVM accuracy": 0.8786,
+      "fine-tuned accuracy": 0.9126
+    },
+    {
+      "fold": 5,
+      "held_out": 206,
+      "svm_kernel": "rbf",
+      "svm_C": 10,
+      "best_epoch": 1,
+      "epochs_run": 5,
+      "minutes": 1.7,
+      "SVM accuracy": 0.8786,
+      "fine-tuned accuracy": 0.8689
+    }
+  ]
+}

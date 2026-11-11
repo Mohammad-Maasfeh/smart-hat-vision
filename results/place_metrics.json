@@ -1,12 +1,45 @@
 {
   "val_accuracy": {
     "SVM": 0.9173,
-    "fine-tuned": 0.9023
+    "fine-tuned": 0.9098
   },
-  "kept": "SVM",
+  "kept": "fine-tuned",
+  "kept_by": "5-fold cross-validation on train + val, ['macro_f1']",
+  "cross_validation": {
+    "SVM": {
+      "accuracy": 0.8378,
+      "macro_f1": 0.8324,
+      "recall": {
+        "corridor": 0.9175,
+        "elevator": 0.7349,
+        "classroom": 0.8287,
+        "office": 0.7834,
+        "bathroom": 0.9109,
+        "other": 0.7664
+      },
+      "rank": [
+        0.8324
+      ]
+    },
+    "fine-tuned": {
+      "accuracy": 0.8596,
+      "macro_f1": 0.8563,
+      "recall": {
+        "corridor": 0.9208,
+        "elevator": 0.8313,
+        "classroom": 0.8247,
+        "office": 0.7926,
+        "bathroom": 0.919,
+        "other": 0.8321
+      },
+      "rank": [
+        0.8563
+      ]
+    }
+  },
   "cpu_ms_per_photo": {
-    "SVM": 75.8,
-    "fine-tuned": 31.0
+    "SVM": 22.8,
+    "fine-tuned": 25.2
   },
   "gpu_ms_per_photo": null,
   "test": {
@@ -102,82 +135,174 @@
             23
           ]
         ]
-      }
-    },
-    "fine-tuned": {
-      "public test": {
-        "photos": 148,
-        "accuracy": 0.8378,
+      },
+      "QU test": {
+        "photos": 82,
+        "accuracy": 0.7073,
         "per_class": {
           "corridor": {
-            "precision": 0.935,
-            "recall": 0.935,
-            "f1": 0.935,
-            "support": 31
-          },
-          "elevator": {
-            "precision": 0.8,
-            "recall": 0.889,
-            "f1": 0.842,
-            "support": 9
-          },
-          "classroom": {
-            "precision": 0.833,
-            "recall": 0.769,
-            "f1": 0.8,
+            "precision": 0.767,
+            "recall": 0.885,
+            "f1": 0.821,
             "support": 26
           },
+          "elevator": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 2
+          },
+          "classroom": {
+            "precision": 1.0,
+            "recall": 0.737,
+            "f1": 0.848,
+            "support": 38
+          },
           "office": {
-            "precision": 0.947,
-            "recall": 0.75,
-            "f1": 0.837,
-            "support": 24
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
           },
           "bathroom": {
-            "precision": 0.889,
-            "recall": 0.857,
-            "f1": 0.873,
-            "support": 28
+            "precision": 1.0,
+            "recall": 0.438,
+            "f1": 0.609,
+            "support": 16
           },
           "other": {
-            "precision": 0.676,
-            "recall": 0.833,
-            "f1": 0.746,
-            "support": 30
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
           }
         },
         "confusion": [
           [
-            29,
+            23,
+            3,
             0,
             0,
             0,
-            0,
-            2
+            0
           ],
           [
+            2,
             0,
-            8,
             0,
             0,
-            1,
+            0,
             0
           ],
           [
             0,
             0,
-            20,
-            1,
+            28,
+            5,
             0,
             5
           ],
           [
             0,
             0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            3,
+            0,
+            0,
+            7,
+            1
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    "fine-tuned": {
+      "public test": {
+        "photos": 148,
+        "accuracy": 0.8649,
+        "per_class": {
+          "corridor": {
+            "precision": 0.882,
+            "recall": 0.968,
+            "f1": 0.923,
+            "support": 31
+          },
+          "elevator": {
+            "precision": 0.818,
+            "recall": 1.0,
+            "f1": 0.9,
+            "support": 9
+          },
+          "classroom": {
+            "precision": 0.846,
+            "recall": 0.846,
+            "f1": 0.846,
+            "support": 26
+          },
+          "office": {
+            "precision": 0.846,
+            "recall": 0.917,
+            "f1": 0.88,
+            "support": 24
+          },
+          "bathroom": {
+            "precision": 0.96,
+            "recall": 0.857,
+            "f1": 0.906,
+            "support": 28
+          },
+          "other": {
+            "precision": 0.808,
+            "recall": 0.7,
+            "f1": 0.75,
+            "support": 30
+          }
+        },
+        "confusion": [
+          [
+            30,
+            0,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            0,
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            22,
             2,
-            18,
+            0,
+            2
+          ],
+          [
             1,
-            3
+            0,
+            1,
+            22,
+            0,
+            0
           ],
           [
             0,
@@ -188,12 +313,104 @@
             2
           ],
           [
-            2,
+            3,
             0,
+            3,
             2,
-            0,
             1,
-            25
+            21
+          ]
+        ]
+      },
+      "QU test": {
+        "photos": 82,
+        "accuracy": 0.6951,
+        "per_class": {
+          "corridor": {
+            "precision": 0.735,
+            "recall": 0.962,
+            "f1": 0.833,
+            "support": 26
+          },
+          "elevator": {
+            "precision": 0.25,
+            "recall": 0.5,
+            "f1": 0.333,
+            "support": 2
+          },
+          "classroom": {
+            "precision": 1.0,
+            "recall": 0.658,
+            "f1": 0.794,
+            "support": 38
+          },
+          "office": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          },
+          "bathroom": {
+            "precision": 1.0,
+            "recall": 0.375,
+            "f1": 0.545,
+            "support": 16
+          },
+          "other": {
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "support": 0
+          }
+        },
+        "confusion": [
+          [
+            25,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            1,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            25,
+            8,
+            0,
+            5
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            8,
+            2,
+            0,
+            0,
+            6,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
           ]
         ]
       }
