@@ -79,10 +79,11 @@ def build_app(args, cfg):
     else:
         kind, value = "camera", cfg["camera_index"]
     print("loaded:\n  " + "\n  ".join(loaded) + f"\nsource: {kind} {value}")
-    ui = {"cfg": cfg, "models": models, "source": frames(kind, value, cfg), "state": new_state(cfg),
+    ui = {"cfg": cfg, "models": models, "source": frames(kind, value, cfg), "state": new_state(),
           "say": start_speaker(), "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
           "latest": {"stairs": None, "place": None}, "writer": None, "image": None, "log": [], "ended": False,
-          "log_file": open(args.log, "w", encoding="utf-8") if args.log else None, "t_status": 0.0}
+          "log_file": open(args.log, "w", encoding="utf-8") if args.log else None, "t_status": 0.0,
+          "place_interval": cfg["place_max_interval_s"], "t_place": 0.0, "lost_said": False}
     write_log(ui, f"source: {kind} {value}")
     for line in loaded:
         write_log(ui, line)
@@ -167,33 +168,60 @@ def record(ui):
         print(f"saved {ui['record_path'].relative_to(ROOT).as_posix()}\n" + PRIVACY.format("this video"))
 
 
+def say_and_log(ui, message, name):
+    """A message: into the list on screen, the voice (if on) and the --log file."""
+    stamp = f"{datetime.datetime.now():%H:%M:%S}"
+    ui["log"].append((stamp, message, name, time.time()))
+    ui["log_box"].insert(0, f"{stamp}  {message}")
+    ui["log_box"].delete(200, "end")                 # keep the newest 200 lines
+    if ui["switch"]["voice"].get():
+        ui["say"](message)
+    write_log(ui, f"{stamp}  SAID  {message}")
+
+
+def show(ui, image):
+    """Put a picture in the window (and in the recording, if one is running)."""
+    ui["image"] = image
+    if ui["writer"] is not None:
+        ui["writer"].write(image)
+    ui["photo"] = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(image, cv2.COLOR_BGR2RGB)))
+    ui["video"].configure(image=ui["photo"])
+
+
+def camera_problem(ui, status):
+    """No frame from the camera: show the status on the screen; say "camera lost" once per loss."""
+    cfg = ui["cfg"]
+    image = np.zeros((cfg["display_height"], cfg["display_width"], 3), np.uint8)
+    text(image, status, 20, cfg["display_height"] // 2, 1.0)
+    show(ui, image)
+    if status == "camera lost" and not ui["lost_said"]:
+        ui["lost_said"] = True
+        say_and_log(ui, "camera lost", status)
+
+
 def step(ui):
     """Process ONE frame: pipeline, decision, voice, screen. Returns False when the source has run out."""
     item = next(ui["source"], None)
     if item is None:
         return False
     frame, name = item
+    if frame is None:                                # the camera is not giving frames right now
+        camera_problem(ui, name)
+        return True
+    ui["lost_said"] = False
     cfg = ui["cfg"]
     switches = {k: v.get() for k, v in ui["switch"].items()}
 
-    result = process(frame, ui["n"], ui["models"], cfg, switches)
+    # the place head runs when its interval has passed (the interval adapts to the speed, see below)
+    now = time.time()
+    result = process(frame, ui["models"], cfg, switches, now - ui["t_place"] >= ui["place_interval"])
+    if result["place"]:
+        ui["t_place"] = now
     ui["n"] += 1
-    message, now_stable = decide(ui["state"], result, time.time(), cfg)
+    message, now_stable = decide(ui["state"], result, now, cfg)
     if message:
-        stamp = f"{datetime.datetime.now():%H:%M:%S}"
-        ui["log"].append((stamp, message, name, time.time()))
-        ui["log_box"].insert(0, f"{stamp}  {message}")
-        ui["log_box"].delete(200, "end")             # keep the newest 200 lines
-        if switches["voice"]:
-            ui["say"](message)
-        write_log(ui, f"{stamp}  SAID  {message}")
-
-    # the picture (and the recording)
-    ui["image"] = draw(frame, result, now_stable, message, cfg)
-    if ui["writer"] is not None:
-        ui["writer"].write(ui["image"])
-    ui["photo"] = ImageTk.PhotoImage(Image.fromarray(cv2.cvtColor(ui["image"], cv2.COLOR_BGR2RGB)))
-    ui["video"].configure(image=ui["photo"])
+        say_and_log(ui, message, name)
+    show(ui, draw(frame, result, now_stable, message, cfg))
 
     # the side panel: latest result of each head, and what is stable
     for head in ("stairs", "place"):
@@ -209,12 +237,18 @@ def step(ui):
     t = time.time()
     ui["fps"] = 0.9 * ui["fps"] + 0.1 / max(t - ui["t_prev"], 1e-6)   # smoothed, so the number is readable
     ui["t_prev"] = t
-    ui["info"]["FPS"].configure(text=f"{ui['fps']:.1f}")
+    # the place head: more often while the app is faster than min_fps, less often when slower,
+    # but at least once per place_max_interval_s (a faster computer runs it more often by itself)
+    if ui["fps"] > cfg["min_fps"] * 1.1:
+        ui["place_interval"] = max(0.0, ui["place_interval"] - 0.02)
+    elif ui["fps"] < cfg["min_fps"]:
+        ui["place_interval"] = min(cfg["place_max_interval_s"], ui["place_interval"] + 0.1)
+    ui["info"]["FPS"].configure(text=f"{ui['fps']:.1f}  (place head every {ui['place_interval']:.2f} s)")
     if t - ui["t_status"] >= 2:                      # status line in the log every 2 s: what is stable now
         ui["t_status"] = t
         write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  status  stairs {now_stable['stairs'] or '-'}, "
                       f"place {now_stable['place'] or '-'}, obstacle {now_stable['obstacle'] or '-'}, "
-                      f"light {result['light'][0]}, FPS {ui['fps']:.1f}")
+                      f"light {result['light'][0]}, FPS {ui['fps']:.1f}, place every {ui['place_interval']:.2f} s")
     return True
 
 
@@ -223,7 +257,7 @@ def loop(ui):
     if step(ui):
         ui["root"].after(1, loop, ui)
     else:
-        ui["ended"] = True
+        ui["ended"] = time.time()                    # when the source ran out (for the FPS in the log)
         ui["info"]["FPS"].configure(text=ui["info"]["FPS"].cget("text") + " (end of source)")
         print(f"end of source: {ui['n']} frames, {ui['n'] / (time.time() - ui['t_start']):.1f} FPS on average")
 
@@ -232,7 +266,7 @@ def close(ui):
     """Stop a running recording, finish the log and close the window."""
     if ui["writer"] is not None:
         record(ui)
-    seconds = time.time() - ui["t_start"]
+    seconds = (ui["ended"] or time.time()) - ui["t_start"]
     write_log(ui, f"end: {ui['n']} frames in {seconds:.0f} s = {ui['n'] / seconds:.1f} FPS on average")
     if ui["log_file"]:
         ui["log_file"].close()

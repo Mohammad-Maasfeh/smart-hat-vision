@@ -124,7 +124,9 @@ def check_configs():
     cfg["data"] = load_config("data")
     cfg["train"] = load_config("train")
     need = {"app": ["camera_index", "width", "height", "yolo_model", "yolo_conf", "keep_classes",
-                    "stairs_every_n_frames", "place_every_n_frames", "stable_k", "stable_n", "repeat_block_s",
+                    "min_fps", "place_max_interval_s", "stairs_window_s", "place_window_s", "obstacle_window_s",
+                    "light_window_s", "min_checks", "repeat_block_s", "obstacle_repeat_s", "side_min_height",
+                    "stairs_flip_hold_s", "stairs_flip_gap_s", "too_dark_repeat_s", "camera_retry_s",
                     "qu_save_every_s", "camera_hfov_deg", "ahead_half_angle_deg", "light_dark_below",
                     "light_dim_below", "stair_lines", "display_width", "display_height", "record_fps",
                     "image_hold_frames"],

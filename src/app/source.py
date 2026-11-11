@@ -1,5 +1,6 @@
 """Where the live app's frames come from: the hat webcam (the real use), a video file, or a folder of photos
 (for testing without a camera). Every source gives BGR frames like cv2.VideoCapture."""
+import time
 from pathlib import Path
 import cv2
 
@@ -9,20 +10,34 @@ from src.dataset import IMAGE_EXT
 
 def frames(kind, value, cfg):
     """Generator of (frame, name) pairs; it simply ends when the video or the photos run out.
-    kind "camera": value = camera index (config/app.yaml camera_index by default), live frames
+    kind "camera": value = camera index (config/app.yaml camera_index by default), live frames. A failed read
+                   does not end the app: it is tried again (the camera is reopened after 0.5 s); meanwhile
+                   (None, "camera: trying again") is given, after camera_retry_s (None, "camera lost"),
+                   and it keeps trying until the camera is back
     kind "video":  value = a video file, every frame once
     kind "images": value = a folder; every photo (sorted by name) is given image_hold_frames times in a row,
-                   like a camera that looks at it for a while, so the "3 of the last 5 checks" rule can work"""
+                   like a camera that looks at it for a while, so the time windows of the decision can work"""
     if kind == "camera":
         cap = open_camera(value, cfg["width"], cfg["height"])
         if not cap.isOpened():
             raise SystemExit(f"camera {value} does not open: change camera_index in config/app.yaml")
+        lost_since = None                            # time of the first failed read, None = camera fine
         try:
             while True:
                 ok, frame = cap.read()
-                if not ok:
-                    raise SystemExit("the camera stopped giving frames")
-                yield frame, f"camera {value}"
+                if ok:
+                    lost_since = None
+                    yield frame, f"camera {value}"
+                    continue
+                # failed read (cable moved, camera unplugged): try again, reopen it, never give up
+                now = time.time()
+                lost_since = lost_since or now
+                if now - lost_since > 0.5:
+                    cap.release()
+                    cap = open_camera(value, cfg["width"], cfg["height"])
+                lost = now - lost_since >= cfg["camera_retry_s"]
+                yield None, "camera lost" if lost else "camera: trying again"
+                time.sleep(0.1)
         finally:
             cap.release()
 

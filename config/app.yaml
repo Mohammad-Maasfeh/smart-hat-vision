@@ -27,14 +27,26 @@ keep_classes:
   - stop sign
   - fire hydrant
 
-# schedule: YOLO runs every frame, the two heads less often
-stairs_every_n_frames: 3
-place_every_n_frames: 10
+# schedule (no fixed frame intervals): YOLO and the stairs head on EVERY frame; the place head as often as the
+# CPU allows: more often while the app is faster than min_fps, less often when slower, but at least once per
+# place_max_interval_s. On a faster computer it simply runs more often.
+min_fps: 8
+place_max_interval_s: 1.0
 
-# decision: a label must win stable_k of the last stable_n checks before it is spoken
-stable_k: 3
-stable_n: 5
-repeat_block_s: 3         # never speak the same message again within this many seconds
+# decision: an answer counts when it holds the MAJORITY (more than half) of the checks in its time window
+stairs_window_s: 0.6
+place_window_s: 2.0
+obstacle_window_s: 0.6    # YOLO runs on every frame, like the stairs head
+light_window_s: 1.0
+min_checks: 2             # a window needs at least this many checks (right after start, or after a pause)
+repeat_block_s: 3         # stairs / place: never the same message again within this many seconds
+obstacle_repeat_s: 5      # one obstacle class at most once per 5 s, whatever its side ("person ahead" = "person on the left")
+side_min_height: 0.5      # left / right obstacles are spoken only when close: box at least half the frame height
+                          # (a standing person about 3.5 m away or nearer; ahead is always spoken)
+stairs_flip_hold_s: 1.5   # after "stairs going up/down", the opposite direction must hold this long ...
+stairs_flip_gap_s: 4      # ... and come at least this long after the last stairs message
+too_dark_repeat_s: 30     # "too dark" at most once per 30 s; in the dark only the place head is skipped
+camera_retry_s: 3         # a lost camera: try again (and reopen it) for this long, then show / say "camera lost"
 
 # live app (app.py): screen, recording, and the --images test source
 display_width: 960        # the video in the window (and in recordings / saved frames), black bars if needed

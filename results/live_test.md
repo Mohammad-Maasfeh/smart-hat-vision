@@ -165,6 +165,50 @@ so the matching below is from the order of the route and the status lines):
 "stairs going up" while walking up and "stairs going down" while walking down; obstacles (persons, couch,
 plants, chair) with the right side; voice and the log ran the whole time.
 
+### App fixes after walk 1 (2026-11-11, no retraining)
+
+All settings in `config/app.yaml`.
+
+| problem in walk 1 | fix |
+|---|---|
+| one failed camera read ended the app | a failed read is tried again (camera reopened after 0.5 s); after `camera_retry_s` (3 s) the screen shows "camera lost" and it is said once; it keeps trying and continues by itself when frames come back |
+| too many "person ..." messages | one obstacle class at most once per `obstacle_repeat_s` (5 s), whatever its side; ahead always spoken; left / right only when close: box at least `side_min_height` (0.5) of the frame height, about a standing person 3.5 m away (the camera sees about 52 degrees vertically); low things to the side (chairs) then only when very near, which the distance sensors cover anyway |
+| stairs direction flipping | after "stairs going up/down", the other direction only when it has held `stairs_flip_hold_s` (1.5 s) and comes `stairs_flip_gap_s` (4 s) after the last stairs message |
+| "too dark" skipped the stairs head | the stairs head always runs; in the dark only the place head is skipped; "too dark" at most once per `too_dark_repeat_s` (30 s) |
+| fixed frame intervals, "3 of the last 5" | stairs head on every frame; place head as often as the speed allows (more often above `min_fps` 8, less often below, at least once per second); an answer counts when it holds the majority of the checks in its time window (stairs 0.6 s, place 2 s, obstacles 0.6 s, light 1 s; at least 2 checks) |
+
+Order of messages: stairs > obstacle ahead > close obstacle on the side > "too dark" > new place ("too dark" after
+the obstacles: a person ahead in the dark matters more; before the place, which is not guessed in the dark).
+For the doctor: `docs/what_the_hat_detects.md`.
+
+**Tests** (the rules on simulated results; the camera loss with a fake camera; the whole app on the test video
+and on 30 test photos):
+
+- a far person walking left -> ahead -> right: only "person ahead", once; a close one: "person on the left",
+  "person ahead" 5 s later, "person on the right" 5 s later;
+- 5 s "up" then "down": "stairs going down" at 7.2 s (hold 1.5 s and 4 s after the last "up"); a 0.5 s "up"
+  blip inside a "down" staircase: ignored;
+- 70 s in the dark with stairs from 20 s: "stairs going down" still said, "too dark" at 0, 30 and 60 s;
+- camera gone for 6 s: "camera: trying again" on screen, "camera lost" said once after 3 s, video back by
+  itself;
+- 30 test photos (`--images`): 44 messages, none for things on the side.
+
+**Speed and reaction on the test video** (72 s, 1280x720, 24 photos; old and new app run one after the other,
+both **on battery with other programs open**, so slower than plugged in):
+
+| | before (every 3rd / 10th frame, 3 of 5) | after (every frame, time windows) |
+|---|---|---|
+| FPS | 9.9 | 6.8 |
+| stairs head runs / place head runs (720 frames) | 240 / 72 | 720 / 108 |
+| "stairs going down", first down staircase found (no "up" before) | 6 frames, about 0.6 s | 3 frames, about 0.4 s |
+| "stairs going down", 24 s after an "up" message | 6 frames, about 0.6 s | 13 frames, about 1.9 s (flip rule: 1.5 s hold) |
+
+The stairs head on every frame costs about 3 FPS on battery; the place head already runs only once per second,
+so 8 FPS is not reached on battery (times per frame: YOLO 124 ms, stairs head 18 ms, place head 27 ms, picture
+preparation 11 ms). Measured again plugged in after the retrain (below). Note: the flip rule also delays a
+"down" warning at the NEXT staircase if the last stairs message was "up" (here 24 s earlier): it could be
+limited to a few seconds after the last stairs message.
+
 ### Walk 2: QU, on the hat
 
 <!-- after the fixes: python app.py --camera --log results/walk_test_2_log.txt; FPS, what worked, failure cases

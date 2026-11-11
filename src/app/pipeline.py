@@ -22,14 +22,17 @@ def load_models(cfg):
     return models, [yolo_text, stairs_text, place_text]
 
 
-def process(frame, n, models, cfg, switches):
-    """Everything we find in frame number n (a BGR image). switches = which parts are on (GUI toggles).
+def process(frame, models, cfg, switches, run_place):
+    """Everything we find in one frame (a BGR image). switches = which parts are on (GUI toggles);
+    run_place = whether the place head runs on this frame (app.py decides, from the measured speed).
     Returns a dict:
-      light:   (level, mean V) from our from-scratch light_level, on every 4th pixel (fast)
-      objects: [{name, conf, box (x1, y1, x2, y2), angle, zone}], the biggest box (= nearest) first
+      light:   (level, mean V) from our from-scratch light_level, on every 8th pixel (fast)
+      objects: [{name, conf, box (x1, y1, x2, y2), height, angle, zone}], the biggest box (= nearest) first;
+               height = box height / frame height (tall box = close)
       stairs, place: (label, confidence), or None when that head did not run on this frame
-    The heads run every stairs_every_n_frames / place_every_n_frames frames, and not when it is dark."""
-    out = {"light": light_level(frame[::4, ::4, ::-1], cfg["light_dark_below"], cfg["light_dim_below"]),
+    The stairs head runs on every frame, also in the dark (stairwells are often dim); in the dark only the
+    place head is skipped."""
+    out = {"light": light_level(frame[::8, ::8, ::-1], cfg["light_dark_below"], cfg["light_dim_below"]),
            "objects": [], "stairs": None, "place": None}
 
     # obstacles: YOLO on every frame; left / ahead / right from the box centre (our pinhole camera model)
@@ -38,15 +41,13 @@ def process(frame, n, models, cfg, switches):
         for (x1, y1, x2, y2), conf, k in zip(r.boxes.xyxy.numpy(), r.boxes.conf.numpy(), r.boxes.cls.numpy()):
             angle = float(pixel_to_angle((x1 + x2) / 2, frame.shape[1], cfg["camera_hfov_deg"]))
             out["objects"].append({"name": r.names[int(k)], "conf": float(conf),
-                                   "box": (int(x1), int(y1), int(x2), int(y2)), "angle": angle,
-                                   "zone": angle_to_zone(angle, cfg["ahead_half_angle_deg"])})
+                                   "box": (int(x1), int(y1), int(x2), int(y2)), "height": (y2 - y1) / frame.shape[0],
+                                   "angle": angle, "zone": angle_to_zone(angle, cfg["ahead_half_angle_deg"])})
         out["objects"].sort(key=lambda o: -(o["box"][2] - o["box"][0]) * (o["box"][3] - o["box"][1]))
 
-    # the two heads, on their schedule; in the dark they would only guess, so they are skipped
-    if out["light"][0] == "dark":
-        return out
-    run_stairs = switches["stairs"] and n % cfg["stairs_every_n_frames"] == 0
-    run_place = switches["place"] and n % cfg["place_every_n_frames"] == 0
+    # the heads: stairs on every frame, place only when asked and not in the dark (it would only guess)
+    run_stairs = switches["stairs"]
+    run_place = run_place and switches["place"] and out["light"][0] != "dark"
     if run_stairs or run_place:
         image = to_input(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))
         if run_stairs:

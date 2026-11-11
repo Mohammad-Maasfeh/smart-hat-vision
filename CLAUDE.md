@@ -26,10 +26,10 @@ webcam frame (1280x720)
   -> our pre-processing (from-scratch lecture functions, NumPy)
   -> YOLO11n (ready, COCO, filtered)                 every frame      -> obstacles + left/ahead/right
   -> ResNet-18 (ImageNet) -> 512 features
-        -> stairs head (up / down / none)             every 3rd frame
-        -> place head  (corridor / ... / other)       about once per second
-  -> decision: stable in 3 of last 5 checks, priority stairs > obstacles > place,
-     never repeat the same message within 3 s
+        -> stairs head (up / down / none)             every frame
+        -> place head  (corridor / ... / other)       as often as the CPU allows (>= 8 FPS), at least 1x per s
+  -> decision: majority over a time window (stairs 0.6 s, place 2 s), priority stairs > obstacles > place,
+     same message not within 3 s (5 s per obstacle class), no quick up/down flips (config/app.yaml)
   -> voice (non-blocking) + text overlay in the GUI
 ```
 Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.
