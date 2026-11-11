@@ -1,7 +1,7 @@
 {
   "best_epoch": 10,
   "val_accuracy": 0.9098,
-  "minutes": 7.5,
+  "minutes": 9.3,
   "class_weights": {
     "corridor": 0.753,
     "elevator": 2.797,
@@ -19,7 +19,7 @@
       "train_acc": 0.69,
       "val_loss": 0.4139,
       "val_acc": 0.8421,
-      "seconds": 33.9
+      "seconds": 84.5
     },
     {
       "epoch": 2,
@@ -27,7 +27,7 @@
       "train_acc": 0.868,
       "val_loss": 0.4258,
       "val_acc": 0.8571,
-      "seconds": 31.8
+      "seconds": 47.9
     },
     {
       "epoch": 3,
@@ -35,7 +35,7 @@
       "train_acc": 0.9316,
       "val_loss": 0.3929,
       "val_acc": 0.8872,
-      "seconds": 31.8
+      "seconds": 35.8
     },
     {
       "epoch": 4,
@@ -43,7 +43,7 @@
       "train_acc": 0.9364,
       "val_loss": 0.3887,
       "val_acc": 0.8647,
-      "seconds": 31.6
+      "seconds": 33.9
     },
     {
       "epoch": 5,
@@ -51,7 +51,7 @@
       "train_acc": 0.9469,
       "val_loss": 0.2987,
       "val_acc": 0.8872,
-      "seconds": 32.5
+      "seconds": 32.3
     },
     {
       "epoch": 6,
@@ -59,7 +59,7 @@
       "train_acc": 0.9589,
       "val_loss": 0.3275,
       "val_acc": 0.8947,
-      "seconds": 31.7
+      "seconds": 32.1
     },
     {
       "epoch": 7,
@@ -67,7 +67,7 @@
       "train_acc": 0.963,
       "val_loss": 0.4195,
       "val_acc": 0.8722,
-      "seconds": 31.7
+      "seconds": 32.4
     },
     {
       "epoch": 8,
@@ -75,7 +75,7 @@
       "train_acc": 0.9678,
       "val_loss": 0.4104,
       "val_acc": 0.8722,
-      "seconds": 31.6
+      "seconds": 32.5
     },
     {
       "epoch": 9,
@@ -83,7 +83,7 @@
       "train_acc": 0.9734,
       "val_loss": 0.3595,
       "val_acc": 0.8947,
-      "seconds": 31.5
+      "seconds": 36.6
     },
     {
       "epoch": 10,
@@ -91,7 +91,7 @@
       "train_acc": 0.9815,
       "val_loss": 0.2742,
       "val_acc": 0.9098,
-      "seconds": 31.2
+      "seconds": 44.6
     },
     {
       "epoch": 11,
@@ -99,7 +99,7 @@
       "train_acc": 0.9831,
       "val_loss": 0.487,
       "val_acc": 0.8571,
-      "seconds": 32.6
+      "seconds": 35.9
     },
     {
       "epoch": 12,
@@ -107,7 +107,7 @@
       "train_acc": 0.9895,
       "val_loss": 0.3445,
       "val_acc": 0.8872,
-      "seconds": 31.8
+      "seconds": 33.6
     },
     {
       "epoch": 13,
@@ -115,7 +115,7 @@
       "train_acc": 0.9855,
       "val_loss": 0.4679,
       "val_acc": 0.8797,
-      "seconds": 31.9
+      "seconds": 39.0
     },
     {
       "epoch": 14,
@@ -123,7 +123,7 @@
       "train_acc": 0.967,
       "val_loss": 0.5795,
       "val_acc": 0.8571,
-      "seconds": 31.8
+      "seconds": 35.2
     }
   ]
 }

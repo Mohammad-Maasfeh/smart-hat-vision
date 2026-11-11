@@ -42,6 +42,12 @@ def train_svm(X_train, y_train, X_val, y_val, cfg, log=say):
     return model, kernel, C, val_acc, results
 
 
+def oversample_qu(rows, weight):
+    """The rows with every QU photo (our hat-camera photos) repeated `weight` times in total: weight 3 = the
+    QU photos count 3 times in training (oversampling). Weight 1 = unchanged."""
+    return rows + [r for r in rows if r["source"] == "qu"] * (weight - 1)
+
+
 def load_photos(rows):
     """All photos of a split in memory, shrunk to 320 px (augmenting small photos is fast)."""
     photos = []
@@ -90,7 +96,8 @@ def run_epoch(model, photos, labels, train, optimizer, loss_fn, rng, cfg):
 
 def finetune(train_photos, train_labels, val_photos, val_labels, n_classes, cfg, seed, max_minutes=None, log=say):
     """Fine-tune ResNet-18 (ImageNet): new last layer, only cfg["train_layers"] learn, class weights in the
-    loss, AdamW, early stopping on val accuracy. Epoch 1 is timed: with max_minutes, a run that would take
+    loss, AdamW, early stopping on val accuracy (a tie in val accuracy: the lower val loss wins, so a later,
+    better-trained epoch is kept instead of the first one). Epoch 1 is timed: with max_minutes, a run that would take
     longer stops (SystemExit, nothing saved).
     Returns (model with the weights of the best epoch, best epoch, best val accuracy, history, class weights)."""
     torch.manual_seed(seed)                          # same start every time
@@ -107,7 +114,7 @@ def finetune(train_photos, train_labels, val_photos, val_labels, n_classes, cfg,
     optimizer = torch.optim.AdamW(learn, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     loss_fn = torch.nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32))
 
-    history, best_acc, best_state, best_epoch, waited = [], -1.0, None, 0, 0
+    history, best_acc, best_loss, best_state, best_epoch, waited = [], -1.0, 1e9, None, 0, 0
     for epoch in range(1, cfg["epochs"] + 1):
         t0 = time.time()
         train_loss, train_acc = run_epoch(model, train_photos, train_labels, True, optimizer, loss_fn, rng, cfg)
@@ -125,9 +132,9 @@ def finetune(train_photos, train_labels, val_photos, val_labels, n_classes, cfg,
             if max_minutes is not None and estimate > max_minutes:
                 raise SystemExit(f"STOP: more than {max_minutes} min. Nothing saved.")
 
-        # early stopping on val accuracy; keep the weights of the best epoch
-        if val_acc > best_acc:
-            best_acc, best_epoch, waited = val_acc, epoch, 0
+        # early stopping on val accuracy (tie: lower val loss); keep the weights of the best epoch
+        if val_acc > best_acc or (val_acc == best_acc and val_loss < best_loss):
+            best_acc, best_loss, best_epoch, waited = val_acc, val_loss, epoch, 0
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
         else:
             waited += 1
@@ -137,3 +144,33 @@ def finetune(train_photos, train_labels, val_photos, val_labels, n_classes, cfg,
 
     model.load_state_dict(best_state)
     return model, best_epoch, best_acc, history, weights
+
+
+def svm_probs(svm, X, classes):
+    """SVM "probabilities": softmax of its decision scores (a relative score, not calibrated), one column per
+    class in the order of `classes` (the SVM itself keeps its classes in alphabetical order)."""
+    scores = svm.decision_function(X)
+    e = np.exp(scores - scores.max(axis=1, keepdims=True))
+    probs = e / e.sum(axis=1, keepdims=True)
+    return probs[:, [list(svm.classes_).index(c) for c in classes]]
+
+
+def with_down_rule(probs, classes, t):
+    """The predicted classes, safety-first: "down" whenever P(down) >= t, even when another class is higher.
+    t = None (or a head without "down"): the plain top class."""
+    pred = np.array(classes)[probs.argmax(1)]
+    if t is not None and "down" in classes:
+        pred[probs[:, classes.index("down")] >= t] = "down"
+    return pred
+
+
+def stairs_answer(probs, classes, t, share):
+    """What the hat says about stairs, per photo: "up", "down", "none" or "unsure" ("stairs ahead, careful").
+    Stairs or not, and which direction: the down rule (the top class, but "down" when P(down) >= t). The
+    direction is said only when it has at least `share` of P(up) + P(down); otherwise "unsure". So a photo the
+    down rule calls "down" is never said "up". share = None: the direction is always said."""
+    ruled = with_down_rule(probs, classes, t)
+    p_up, p_down = probs[:, classes.index("up")], probs[:, classes.index("down")]
+    p_dir = np.where(ruled == "up", p_up, p_down)
+    sure = p_dir / np.maximum(p_up + p_down, 1e-12) >= (share or 0)
+    return np.where(ruled == "none", "none", np.where(sure, ruled, "unsure"))

@@ -1,6 +1,8 @@
 """
 Step 3, QU photos: the worst mistakes of the kept models on the QU test photos (our own hat-camera photos).
 "Worst" = the kept model (22_choose_model.py) was wrong AND most sure of its wrong answer. Both heads together.
+Stairs: as the live app says it (down rule + direction share); "stairs ahead, careful" counts as right for
+up / down photos (the wearer is warned) and as wrong for photos without stairs.
   -> results/qu_mistakes.jpg (grid) and results/qu_mistakes.csv (the same photos with the numbers)
 Confidence: fine-tuned = softmax probability; SVM = softmax of its decision scores (a relative score, not a
 calibrated probability), as in the live app. Predictions are made the same way as in 23_evaluate.py.
@@ -19,7 +21,9 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv  # noqa: E402
 from src.models.features import EVAL_TRANSFORM, cached_features, load_finetuned, open_photo  # noqa: E402
-from src.models.heads import read_choice, softmax   # noqa: E402
+from src.models.heads import down_threshold, read_choice  # noqa: E402
+from src.app.config import load_config              # noqa: E402
+from src.models.train import stairs_answer, svm_probs  # noqa: E402
 
 RESULTS = ROOT / "results"
 CELL_W, CELL_H, TEXT_H, COLS = 320, 180, 36, 5
@@ -35,20 +39,24 @@ def qu_test_mistakes(head):
     idx = [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] == "qu"]
     if kept == "SVM":
         svm = joblib.load(ROOT / "models" / f"{head}_svm.joblib")["model"]
-        scores = svm.decision_function(cached_features(head, [r["path"] for r in manifest])[idx])
-        probs = np.array([softmax(s) for s in scores])
-        names = list(svm.classes_)
+        probs = svm_probs(svm, cached_features(head, [r["path"] for r in manifest])[idx], classes)
     else:
         net = load_finetuned(head, len(classes))
         with torch.no_grad():
-            probs = torch.softmax(net(torch.stack([EVAL_TRANSFORM(open_photo(manifest[i]["path"])) for i in idx])), 1).numpy()
-        names = classes
+            x = torch.stack([EVAL_TRANSFORM(open_photo(manifest[i]["path"])) for i in idx])
+            probs = torch.softmax(net(x), 1).numpy()
+    if head == "stairs":
+        preds = stairs_answer(probs, classes, down_threshold(head), load_config("app")["stairs_direction_min_share"])
+    else:
+        preds = np.array(classes)[probs.argmax(1)]
     out = []
-    for i, p in zip(idx, probs):
-        said = names[int(p.argmax())]
-        if said != manifest[i]["label"]:
+    for i, p, said in zip(idx, probs, preds):
+        true = manifest[i]["label"]
+        if said != true and not (said == "unsure" and true != "none"):
             out.append({"head": head, "model": kept, "path": manifest[i]["path"], "place": manifest[i]["place"],
-                        "true": manifest[i]["label"], "said": said, "confidence": round(float(p.max()), 3)})
+                        "true": true, "said": "stairs ahead, careful" if said == "unsure" else said,
+                        "confidence": round(float(p[classes.index("up")] + p[classes.index("down")] if said == "unsure"
+                                                  else p[classes.index(said)]), 3)})
     return out
 
 

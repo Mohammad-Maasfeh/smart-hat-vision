@@ -30,6 +30,8 @@ sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, train_val_id  # noqa: E402
 from src.models.features import EVAL_TRANSFORM, cached_features, load_finetuned, open_photo  # noqa: E402
+from src.models.heads import chosen_model, down_threshold  # noqa: E402
+from src.models.train import svm_probs, with_down_rule  # noqa: E402
 from src.scratch.stair_lines import detect_stairs  # noqa: E402
 
 RESULTS = ROOT / "results"
@@ -70,10 +72,12 @@ def table(results, set_name):
 
 
 def confusion_figure(all_results):
-    """One 2 x 2 confusion matrix per model and photo set, numbers in the cells."""
+    """One 2 x 2 confusion matrix per photo set (rows) and model (columns), numbers in the cells."""
     panels = [(s, m, r) for s, res in all_results.items() for m, r in res.items()]
-    fig, axes = plt.subplots(1, len(panels), figsize=(3.8 * len(panels), 3.4), squeeze=False)
-    for ax, (set_name, model_name, r) in zip(axes[0], panels):
+    n_models = len(next(iter(all_results.values())))
+    fig, axes = plt.subplots(len(all_results), n_models, figsize=(3.8 * n_models, 3.4 * len(all_results)),
+                             squeeze=False)
+    for ax, (set_name, model_name, r) in zip(axes.ravel(), panels):
         cm = np.array(r["confusion"])
         ax.imshow(cm, cmap="Blues")
         middle = (cm.max() + cm.min()) / 2            # colours go from the smallest to the largest cell
@@ -131,17 +135,22 @@ if __name__ == "__main__":
     # 2. the two trained models, merged to stairs / none
     svm_file, net_file = ROOT / "models" / "stairs_svm.joblib", ROOT / "models" / "stairs_resnet18.pt"
     feats = cached_features("stairs", [r["path"] for r in manifest])
-    svm = joblib.load(svm_file)["model"].predict(feats[every])
-    svm = dict(zip(every, svm))
+    svm_p = svm_probs(joblib.load(svm_file)["model"], feats[every], classes)
     net = load_finetuned("stairs", len(classes))
     with torch.no_grad():
-        out = [net(torch.stack([EVAL_TRANSFORM(open_photo(manifest[i]["path"])) for i in every[k:k + 32]]))
-               for k in range(0, len(every), 32)]
-    net = dict(zip(every, np.array(classes)[torch.cat(out).argmax(1).numpy()]))
+        out = [torch.softmax(net(torch.stack([EVAL_TRANSFORM(open_photo(manifest[i]["path"]))
+                                              for i in every[k:k + 32]])), 1) for k in range(0, len(every), 32)]
+    net_p = torch.cat(out).numpy()
+    svm = dict(zip(every, np.array(classes)[svm_p.argmax(1)]))
+    net = dict(zip(every, np.array(classes)[net_p.argmax(1)]))
 
-    # 3. scores per photo set (the same photos for all three)
+    # 3. scores per photo set (the same photos for all); also the kept model with the down rule (= the app)
     names = {"stair-line detector (from scratch)": detector, "SVM, up + down merged": svm,
              "fine-tuned ResNet-18, up + down merged": net}
+    kept, t = chosen_model("stairs")[0], down_threshold("stairs")
+    if t is not None:
+        ruled = with_down_rule(svm_p if kept == "SVM" else net_p, classes, t)
+        names[f"{kept} + down rule (as in the app), up + down merged"] = dict(zip(every, ruled))
     results = {s: {name: scores([manifest[i] for i in idx], [merge(p[i]) for i in idx]) for name, p in names.items()}
                for s, idx in sets.items()}
     for s in results:

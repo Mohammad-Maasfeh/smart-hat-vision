@@ -47,6 +47,9 @@ stairs_flip_hold_s: 1.5   # after "stairs going up/down", the opposite direction
 stairs_flip_gap_s: 4      # ... and come at least this long after the last stairs message
 too_dark_repeat_s: 30     # "too dark" at most once per 30 s; in the dark only the place head is skipped
 camera_retry_s: 3         # a lost camera: try again (and reopen it) for this long, then show / say "camera lost"
+stairs_direction_min_share: 0.9325  # say "stairs going up/down" only when that direction has at least this share of
+                          # P(up) + P(down), else "stairs ahead, careful". Chosen by 22_choose_model.py on the held-out
+                          # folds (a spoken direction right on >= 95 % of them), never on the test set (2026-11-12)
 
 # live app (app.py): screen, recording, and the --images test source
 display_width: 960        # the video in the window (and in recordings / saved frames), black bars if needed

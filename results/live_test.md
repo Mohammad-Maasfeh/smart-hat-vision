@@ -205,7 +205,14 @@ both **on battery with other programs open**, so slower than plugged in):
 
 The stairs head on every frame costs about 3 FPS on battery; the place head already runs only once per second,
 so 8 FPS is not reached on battery (times per frame: YOLO 124 ms, stairs head 18 ms, place head 27 ms, picture
-preparation 11 ms). Measured again plugged in after the retrain (below). Note: the flip rule also delays a
+preparation 11 ms).
+
+**Plugged in, after the v2 retrain** (2026-11-12, the same video, final app): **8.3 FPS**, the place head on 431
+of the 720 frames (the speed rule lets it run about every 0.2 s instead of once per second). The new stairs model
+(QU weight 3, down rule, direction share) says "stairs going up" for the two down photos at frames 151 to 210
+(the old model said "down" for the second one); the second down staircase gets "stairs going down" after 16
+frames (1.9 s, the flip rule after the earlier "up" messages). New message: "stairs ahead, careful" when the stairs
+head sees stairs but is not sure of the direction (see `results/accuracy.md`). Note: the flip rule also delays a
 "down" warning at the NEXT staircase if the last stairs message was "up" (here 24 s earlier): it could be
 limited to a few seconds after the last stairs message.
 

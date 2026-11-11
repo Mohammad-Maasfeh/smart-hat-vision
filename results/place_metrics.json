@@ -4,24 +4,153 @@
     "fine-tuned": 0.9098
   },
   "kept": "fine-tuned",
+  "used_by_the_app": "fine-tuned",
+  "down_threshold": null,
+  "qu_weight": {
+    "SVM": 1,
+    "fine-tuned": 1
+  },
   "kept_by": "5-fold cross-validation on train + val, ['macro_f1']",
   "cross_validation": {
-    "SVM": {
-      "accuracy": 0.8378,
-      "macro_f1": 0.8324,
+    "SVM, QU weight 1": {
+      "accuracy": 0.8385,
+      "macro_f1": 0.8336,
       "recall": {
-        "corridor": 0.9175,
+        "corridor": 0.9142,
         "elevator": 0.7349,
-        "classroom": 0.8287,
-        "office": 0.7834,
+        "classroom": 0.8167,
+        "office": 0.788,
         "bathroom": 0.9109,
-        "other": 0.7664
+        "other": 0.781
       },
       "rank": [
-        0.8324
+        0.8336
+      ],
+      "rank_on_qu": [
+        0.7283
+      ],
+      "accuracy_on_qu": 0.625,
+      "confusion_on_qu": [
+        [
+          22,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          12,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
       ]
     },
-    "fine-tuned": {
+    "SVM, QU weight 3": {
+      "accuracy": 0.8429,
+      "macro_f1": 0.8395,
+      "recall": {
+        "corridor": 0.9109,
+        "elevator": 0.759,
+        "classroom": 0.8127,
+        "office": 0.7926,
+        "bathroom": 0.915,
+        "other": 0.7956
+      },
+      "rank": [
+        0.8395
+      ],
+      "rank_on_qu": [
+        0.7283
+      ],
+      "accuracy_on_qu": 0.625,
+      "confusion_on_qu": [
+        [
+          22,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          12,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "fine-tuned, QU weight 1": {
       "accuracy": 0.8596,
       "macro_f1": 0.8563,
       "recall": {
@@ -34,12 +163,135 @@
       },
       "rank": [
         0.8563
+      ],
+      "rank_on_qu": [
+        0.8351
+      ],
+      "accuracy_on_qu": 0.7292,
+      "confusion_on_qu": [
+        [
+          21,
+          2,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          14,
+          10,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "fine-tuned, QU weight 3": {
+      "accuracy": 0.856,
+      "macro_f1": 0.8494,
+      "recall": {
+        "corridor": 0.9406,
+        "elevator": 0.8434,
+        "classroom": 0.8008,
+        "office": 0.8203,
+        "bathroom": 0.9433,
+        "other": 0.7664
+      },
+      "rank": [
+        0.8494
+      ],
+      "rank_on_qu": [
+        0.8194
+      ],
+      "accuracy_on_qu": 0.7292,
+      "confusion_on_qu": [
+        [
+          22,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          13,
+          9,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
       ]
     }
   },
   "cpu_ms_per_photo": {
-    "SVM": 22.8,
-    "fine-tuned": 25.2
+    "SVM": 22.4,
+    "fine-tuned": 21.9
   },
   "gpu_ms_per_photo": null,
   "test": {
@@ -227,6 +479,98 @@
             0
           ]
         ]
+      },
+      "combined test": {
+        "photos": 230,
+        "accuracy": 0.8043,
+        "per_class": {
+          "corridor": {
+            "precision": 0.833,
+            "recall": 0.877,
+            "f1": 0.855,
+            "support": 57
+          },
+          "elevator": {
+            "precision": 0.529,
+            "recall": 0.818,
+            "f1": 0.643,
+            "support": 11
+          },
+          "classroom": {
+            "precision": 0.942,
+            "recall": 0.766,
+            "f1": 0.845,
+            "support": 64
+          },
+          "office": {
+            "precision": 0.688,
+            "recall": 0.917,
+            "f1": 0.786,
+            "support": 24
+          },
+          "bathroom": {
+            "precision": 1.0,
+            "recall": 0.727,
+            "f1": 0.842,
+            "support": 44
+          },
+          "other": {
+            "precision": 0.622,
+            "recall": 0.767,
+            "f1": 0.687,
+            "support": 30
+          }
+        },
+        "confusion": [
+          [
+            50,
+            3,
+            0,
+            0,
+            0,
+            4
+          ],
+          [
+            2,
+            9,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            49,
+            7,
+            0,
+            8
+          ],
+          [
+            0,
+            0,
+            2,
+            22,
+            0,
+            0
+          ],
+          [
+            5,
+            5,
+            0,
+            0,
+            32,
+            2
+          ],
+          [
+            3,
+            0,
+            1,
+            3,
+            0,
+            23
+          ]
+        ]
       }
     },
     "fine-tuned": {
@@ -411,6 +755,98 @@
             0,
             0,
             0
+          ]
+        ]
+      },
+      "combined test": {
+        "photos": 230,
+        "accuracy": 0.8043,
+        "per_class": {
+          "corridor": {
+            "precision": 0.809,
+            "recall": 0.965,
+            "f1": 0.88,
+            "support": 57
+          },
+          "elevator": {
+            "precision": 0.667,
+            "recall": 0.909,
+            "f1": 0.769,
+            "support": 11
+          },
+          "classroom": {
+            "precision": 0.922,
+            "recall": 0.734,
+            "f1": 0.817,
+            "support": 64
+          },
+          "office": {
+            "precision": 0.647,
+            "recall": 0.917,
+            "f1": 0.759,
+            "support": 24
+          },
+          "bathroom": {
+            "precision": 0.968,
+            "recall": 0.682,
+            "f1": 0.8,
+            "support": 44
+          },
+          "other": {
+            "precision": 0.677,
+            "recall": 0.7,
+            "f1": 0.689,
+            "support": 30
+          }
+        },
+        "confusion": [
+          [
+            55,
+            1,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            1,
+            10,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            47,
+            10,
+            0,
+            7
+          ],
+          [
+            1,
+            0,
+            1,
+            22,
+            0,
+            0
+          ],
+          [
+            8,
+            4,
+            0,
+            0,
+            30,
+            2
+          ],
+          [
+            3,
+            0,
+            3,
+            2,
+            1,
+            21
           ]
         ]
       }

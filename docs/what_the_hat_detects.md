@@ -45,9 +45,14 @@ Qatar University. It looks at every camera picture and answers one of three thin
 |---|---|
 | up: stairs going up in front | "stairs going up" |
 | down: stairs going down in front | "stairs going down" |
+| stairs, but the direction is not clear | "stairs ahead, careful" |
 | none: no stairs in front | (nothing) |
 
 - Stairs have the highest priority: they are said before any obstacle or room.
+- **Safety first for stairs going down** (no warning at the top of a staircase is the most dangerous mistake):
+  the hat treats a picture as stairs even when "down" is only somewhat likely, not only when it is the most
+  likely answer. It says the direction only when it is sure of it; otherwise "stairs ahead, careful". Both
+  limits were chosen on training photos only, never on the test photos.
 - An answer must hold for a short moment (more than half of the pictures in the last 0.6 s) before it is said,
   so one wrong picture does not trigger a message.
 - At the top or bottom of a staircase the direction can seem to change; the hat only switches from "up" to

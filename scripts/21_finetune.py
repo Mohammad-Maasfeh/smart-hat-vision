@@ -6,6 +6,7 @@ Step 3: fine-tune ResNet-18 (ImageNet) for one head, on the CPU.
   - class weights in the loss (classes are unbalanced), AdamW, early stopping on val accuracy
   - epoch 1 is timed first: if all epochs would take longer than max_minutes_per_head, it stops
   The training loop itself is in src/models/train.py (22_choose_model.py uses the same one).
+  - the QU train photos count as many times as 22_choose_model.py chose for the fine-tuned model (run 22 first)
 Saves models/<head>_resnet18.pt (state_dict of the best epoch), models/<head>_resnet18.onnx (checked
 against PyTorch on 10 photos), results/<head>_curves.png and results/<head>_finetune.json.
 
@@ -28,7 +29,8 @@ sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv  # noqa: E402
 from src.models.features import EVAL_TRANSFORM      # noqa: E402
-from src.models.train import finetune, load_photos  # noqa: E402
+from src.models.heads import qu_weight             # noqa: E402
+from src.models.train import finetune, load_photos, oversample_qu  # noqa: E402
 
 
 def export_onnx(model, val_photos):
@@ -74,11 +76,12 @@ if __name__ == "__main__":
 
     # data: train split (public + QU train) and val split, kept in memory
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
-    train_rows = [r for r in manifest if r["split"] == "train"]
+    w = qu_weight(head, "fine-tuned")                # QU train photos counted w times (oversampling)
+    train_rows = oversample_qu([r for r in manifest if r["split"] == "train"], w)
     val_rows = [r for r in manifest if r["split"] == "val"]
     train_labels = [classes.index(r["label"]) for r in train_rows]
     val_labels = [classes.index(r["label"]) for r in val_rows]
-    print(f"{head}: loading {len(train_rows)} train and {len(val_rows)} val photos ...")
+    print(f"{head}: loading {len(train_rows)} train (QU photos counted {w} times) and {len(val_rows)} val photos ...")
     train_photos, val_photos = load_photos(train_rows), load_photos(val_rows)
 
     # fine-tune (src/models/train.py): early stopping on val, the best epoch's weights come back

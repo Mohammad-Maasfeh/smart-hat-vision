@@ -1,9 +1,12 @@
 """
 Step 3: evaluate BOTH models of one head (SVM baseline and fine-tuned ResNet-18), SEPARATELY on the
-public test set and on the QU test set (the QU one only when there are QU photos):
+public test set, on the QU test set (only when there are QU photos) and on both together ("combined test").
+Stairs: also the kept model with the down safety rule ("down" when P(down) >= t, t from 22_choose_model.py),
+and what the live app says per photo (also with the direction share of config/app.yaml: "stairs going down",
+"stairs ahead, careful", "stairs going up" or nothing), per test set and true class:
   - accuracy, per-class precision / recall / F1, confusion matrix -> results/<head>_metrics.json,
                                                                      results/<head>_confusion.png
-  - 12 example mistakes of the kept model on the public test set  -> results/<head>_mistakes.jpg
+  - 12 example mistakes of the model the app uses, on the public test set -> results/<head>_mistakes.jpg
   - CPU time per photo, one photo at a time like the live app (GPU: blocked, see docs/gpu_options.md)
   - suspects: per class the 15 photos (all splits) where the fine-tuned model most disagrees with the
     label (lowest probability for the labelled class), to find wrong labels -> results/<head>_suspects.jpg
@@ -33,7 +36,8 @@ from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, random_key  # noqa: E402
 from src.models.features import (EVAL_TRANSFORM, cached_features, feature_extractor,  # noqa: E402
                                  load_finetuned, open_photo)
-from src.models.heads import read_choice            # noqa: E402  (the live app reads the same choice)
+from src.models.heads import down_threshold, read_choice  # noqa: E402  (the live app reads the same choice)
+from src.models.train import stairs_answer, svm_probs, with_down_rule  # noqa: E402
 
 RESULTS = ROOT / "results"
 
@@ -71,15 +75,17 @@ def ms_per_photo(predict_one, paths):
 
 
 def confusion_figure(results):
-    """One confusion matrix per model x test set, numbers in the cells."""
+    """One confusion matrix per model (rows) and test set (columns), numbers in the cells."""
     panels = [(m, s, r) for m, sets in results.items() for s, r in sets.items()]
-    fig, axes = plt.subplots(1, len(panels), figsize=(4.6 * len(panels), 4.2), squeeze=False)
-    for ax, (model_name, set_name, r) in zip(axes[0], panels):
+    n_sets = len(next(iter(results.values())))
+    fig, axes = plt.subplots(len(results), n_sets, figsize=(4.6 * n_sets, 4.2 * len(results)), squeeze=False)
+    for ax, (model_name, set_name, r) in zip(axes.ravel(), panels):
         cm = np.array(r["confusion"])
         ax.imshow(cm, cmap="Blues")
+        middle = (cm.max() + cm.min()) / 2            # colours go from the smallest to the largest cell
         for i in range(len(classes)):
             for j in range(len(classes)):
-                ax.text(j, i, cm[i, j], ha="center", va="center", color="white" if cm[i, j] > cm.max() / 2 else "black")
+                ax.text(j, i, cm[i, j], ha="center", va="center", color="white" if cm[i, j] > middle else "black")
         ax.set_xticks(range(len(classes)), classes, rotation=45, ha="right")
         ax.set_yticks(range(len(classes)), classes)
         ax.set(xlabel="predicted", ylabel="true", title=f"{model_name}, {set_name}\naccuracy {r['accuracy']:.3f}")
@@ -123,12 +129,18 @@ if __name__ == "__main__":
 
     # predictions of both models for EVERY photo (the suspects need all splits)
     svm = joblib.load(ROOT / "models" / f"{head}_svm.joblib")["model"]
-    svm_pred = svm.predict(cached_features(head, paths))
+    svm_p = svm_probs(svm, cached_features(head, paths), classes)
     net = load_finetuned(head, len(classes))
     print(f"fine-tuned model on all {len(paths)} photos ...")
     probs = net_probabilities(net, paths)
     net_pred = np.array(classes)[probs.argmax(1)]
-    preds = {"SVM": svm_pred, "fine-tuned": net_pred}
+    preds = {"SVM": np.array(classes)[svm_p.argmax(1)], "fine-tuned": net_pred}
+    # stairs: the kept model with the down safety rule, the same t as the live app (= what the app says)
+    t = down_threshold(head)
+    used = kept
+    if t is not None:
+        used = f"{kept} + down rule"
+        preds[used] = with_down_rule(svm_p if kept == "SVM" else probs, classes, t)
 
     # val accuracy of the final training runs (for the report; the choice was made above)
     val_acc = {"SVM": json.loads((RESULTS / f"{head}_svm.json").read_text())["best"]["val_accuracy"],
@@ -138,13 +150,25 @@ if __name__ == "__main__":
     test_sets = {"public test": [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] != "qu"],
                  "QU test": [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] == "qu"]}
     test_sets = {name: idx for name, idx in test_sets.items() if idx}   # no QU photos yet -> skipped
+    if len(test_sets) == 2:
+        test_sets["combined test"] = test_sets["public test"] + test_sets["QU test"]
+
+    # stairs: what the app says for every test photo (down rule + direction share)
+    app_answers = {}
+    if head == "stairs":
+        share = load_config("app")["stairs_direction_min_share"]
+        said = stairs_answer(svm_p if kept == "SVM" else probs, classes, t, share)
+        words = {"down": "stairs going down", "unsure": "stairs ahead, careful", "up": "stairs going up",
+                 "none": "nothing"}
+        app_answers = {s: {c: {w: int(((labels[idx] == c) & (said[idx] == a)).sum()) for a, w in words.items()}
+                           for c in classes} for s, idx in test_sets.items()}
     results = {m: {s: scores(labels[idx], preds[m][idx]) for s, idx in test_sets.items()} for m in preds}
     confusion_figure(results)
 
     # 12 example mistakes of the kept model on the public test set (fixed random choice)
     public = test_sets["public test"]
-    wrong = sorted((i for i in public if preds[kept][i] != labels[i]), key=lambda i: random_key(seed, paths[i]))
-    photo_grid([(paths[i], [f"true {labels[i]}", f"{kept}: {preds[kept][i]}"]) for i in wrong[:12]],
+    wrong = sorted((i for i in public if preds[used][i] != labels[i]), key=lambda i: random_key(seed, paths[i]))
+    photo_grid([(paths[i], [f"true {labels[i]}", f"{kept}: {preds[used][i]}"]) for i in wrong[:12]],
                6, RESULTS / f"{head}_mistakes.jpg")
 
     # suspects: per class, the 15 photos with the lowest fine-tuned probability for their own label
@@ -164,7 +188,9 @@ if __name__ == "__main__":
               "fine-tuned": ms_per_photo(lambda im: net(EVAL_TRANSFORM(im)[None]), paths)}
 
     (RESULTS / f"{head}_metrics.json").write_text(json.dumps(
-        {"val_accuracy": val_acc, "kept": kept,
+        {"val_accuracy": val_acc, "kept": kept, "used_by_the_app": used, "down_threshold": t,
+         "app_answers": app_answers,
+         "qu_weight": choice["qu_weight"],
          "kept_by": f"{choice['folds']}-fold cross-validation on train + val, {choice['choose_by']}",
          "cross_validation": {m: {k: v for k, v in sc.items() if k != "confusion"}
                               for m, sc in choice["scores"].items()},
@@ -172,6 +198,8 @@ if __name__ == "__main__":
          "test": results}, indent=2))
     for m in results:
         line = ", ".join(f"{s} {r['accuracy']:.3f} ({r['photos']} photos)" for s, r in results[m].items())
-        print(f"{m:10s} val {val_acc[m]:.3f} | {line} | CPU {timing[m]} ms/photo")
+        print(f"{m:22s} val {val_acc.get(m, val_acc[kept]):.3f} | {line} | CPU {timing.get(m, timing[kept])} ms/photo")
     print(f"kept ({choice['folds']}-fold cross-validation on train + val, {choice['choose_by']}): {kept}")
+    for s, per_class in app_answers.items():
+        print(f"app answers, {s}: " + "; ".join(f"{c} photos {per_class[c]}" for c in classes))
     print(f"wrote results/{head}_metrics.json, _confusion.png, _mistakes.jpg, _suspects.jpg")

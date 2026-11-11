@@ -5,7 +5,9 @@
   - obstacles: ahead is always spoken; left / right only when close (box at least side_min_height of the
     frame height); one class at most once per obstacle_repeat_s, whatever its side
   - stairs: the same direction at most once per repeat_block_s; the OTHER direction (up after down) only when
-    it has held for stairs_flip_hold_s and comes stairs_flip_gap_s after the last stairs message
+    it has held for stairs_flip_hold_s and comes stairs_flip_gap_s after the last stairs message;
+    "stairs ahead, careful" when the stairs head is not sure of the direction ("unsure"), or when stairs
+    answers together hold the majority but no single one does
   - "too dark" at most once per too_dark_repeat_s
   - the place is spoken only when it changes; "other" is never spoken (it only resets the place)"""
 import collections
@@ -55,6 +57,10 @@ def decide(state, result, now, cfg):
     windows = {"light": cfg["light_window_s"], "obstacle": cfg["obstacle_window_s"],
                "stairs": cfg["stairs_window_s"], "place": cfg["place_window_s"]}
     now_stable = {name: stable(state[name], now, w, cfg["min_checks"]) for name, w in windows.items()}
+    stairs_checks = [v for _, v in state["stairs"]]  # (already only the last stairs_window_s)
+    found = sum(v != "none" for v in stairs_checks)  # checks that saw stairs (up, down or unsure)
+    if now_stable["stairs"] is None and len(stairs_checks) >= cfg["min_checks"] and 2 * found > len(stairs_checks):
+        now_stable["stairs"] = "unsure"              # stairs for sure, but up / down / unsure mixed
     light, obstacle, stairs, place = (now_stable[name] for name in ("light", "obstacle", "stairs", "place"))
     if stairs != state["stairs_now"]:                # since when the stable stairs answer is what it is
         state["stairs_now"], state["stairs_since"] = stairs, now
@@ -66,6 +72,8 @@ def decide(state, result, now, cfg):
         if not opposite or (now - state["stairs_since"] >= cfg["stairs_flip_hold_s"]
                             and now - state["stairs_said_t"] >= cfg["stairs_flip_gap_s"]):
             candidates.append((f"stairs going {stairs}", f"stairs going {stairs}", cfg["repeat_block_s"]))
+    if stairs == "unsure" and now - state["stairs_said_t"] >= cfg["repeat_block_s"]:   # not right after "going ..."
+        candidates.append(("stairs ahead, careful", "stairs ahead, careful", cfg["repeat_block_s"]))
     if obstacle and obstacle[1] == "ahead":
         candidates.append((f"{obstacle[0]} ahead", obstacle[0], cfg["obstacle_repeat_s"]))
     if obstacle and obstacle[1] != "ahead":
@@ -84,6 +92,8 @@ def decide(state, result, now, cfg):
             state["last_said"][key] = now
             if message.startswith("stairs going"):
                 state["stairs_said"], state["stairs_said_t"] = stairs, now
+            if message == "stairs ahead, careful":
+                state["stairs_said_t"] = now           # a stairs message too (for the 4 s gap), no direction
             if message == place:
                 state["place_said"] = place
             return message, now_stable

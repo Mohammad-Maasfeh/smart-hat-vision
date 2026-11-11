@@ -4,70 +4,260 @@
     "fine-tuned": 0.9891
   },
   "kept": "fine-tuned",
-  "kept_by": "5-fold cross-validation on train + val, ['recall_down', 'accuracy']",
+  "used_by_the_app": "fine-tuned + down rule",
+  "down_threshold": 0.14054568111896515,
+  "app_answers": {
+    "public test": {
+      "up": {
+        "stairs going down": 0,
+        "stairs ahead, careful": 4,
+        "stairs going up": 38,
+        "nothing": 1
+      },
+      "down": {
+        "stairs going down": 14,
+        "stairs ahead, careful": 1,
+        "stairs going up": 0,
+        "nothing": 0
+      },
+      "none": {
+        "stairs going down": 0,
+        "stairs ahead, careful": 1,
+        "stairs going up": 0,
+        "nothing": 43
+      }
+    },
+    "QU test": {
+      "up": {
+        "stairs going down": 0,
+        "stairs ahead, careful": 1,
+        "stairs going up": 21,
+        "nothing": 0
+      },
+      "down": {
+        "stairs going down": 1,
+        "stairs ahead, careful": 10,
+        "stairs going up": 9,
+        "nothing": 3
+      },
+      "none": {
+        "stairs going down": 0,
+        "stairs ahead, careful": 0,
+        "stairs going up": 0,
+        "nothing": 74
+      }
+    },
+    "combined test": {
+      "up": {
+        "stairs going down": 0,
+        "stairs ahead, careful": 5,
+        "stairs going up": 59,
+        "nothing": 1
+      },
+      "down": {
+        "stairs going down": 15,
+        "stairs ahead, careful": 11,
+        "stairs going up": 9,
+        "nothing": 3
+      },
+      "none": {
+        "stairs going down": 0,
+        "stairs ahead, careful": 1,
+        "stairs going up": 0,
+        "nothing": 117
+      }
+    }
+  },
+  "qu_weight": {
+    "SVM": 1,
+    "fine-tuned": 3
+  },
+  "kept_by": "5-fold cross-validation on train + val, ['fewer_down_as_none', 'recall_down', 'accuracy']",
   "cross_validation": {
-    "SVM": {
+    "SVM, QU weight 1": {
       "accuracy": 0.88,
-      "macro_f1": 0.8374,
+      "macro_f1": 0.8367,
       "recall": {
         "up": 0.9002,
-        "down": 0.6265,
+        "down": 0.6205,
+        "none": 0.9587
+      },
+      "rank": [
+        -9.0,
+        0.6205,
+        0.88
+      ],
+      "rank_on_qu": [
+        -3.0,
+        0.5,
+        0.7281
+      ],
+      "accuracy_on_qu": 0.7281,
+      "confusion_on_qu": [
+        [
+          26,
+          10,
+          1
+        ],
+        [
+          13,
+          16,
+          3
+        ],
+        [
+          4,
+          0,
+          41
+        ]
+      ]
+    },
+    "SVM, QU weight 3": {
+      "accuracy": 0.8751,
+      "macro_f1": 0.8301,
+      "recall": {
+        "up": 0.8956,
+        "down": 0.6084,
         "none": 0.9564
       },
       "rank": [
-        0.6265,
-        0.88
+        -9.0,
+        0.6084,
+        0.8751
+      ],
+      "rank_on_qu": [
+        -3.0,
+        0.4375,
+        0.7018
+      ],
+      "accuracy_on_qu": 0.7018,
+      "confusion_on_qu": [
+        [
+          26,
+          10,
+          1
+        ],
+        [
+          15,
+          14,
+          3
+        ],
+        [
+          5,
+          0,
+          40
+        ]
       ]
     },
-    "fine-tuned": {
-      "accuracy": 0.9109,
-      "macro_f1": 0.8788,
+    "fine-tuned, QU weight 1": {
+      "accuracy": 0.8974,
+      "macro_f1": 0.8642,
       "recall": {
-        "up": 0.942,
+        "up": 0.9095,
         "down": 0.6928,
         "none": 0.9633
       },
       "rank": [
+        -15.0,
         0.6928,
-        0.9109
+        0.8974
+      ],
+      "rank_on_qu": [
+        -7.0,
+        0.4062,
+        0.7193
+      ],
+      "accuracy_on_qu": 0.7193,
+      "confusion_on_qu": [
+        [
+          30,
+          3,
+          4
+        ],
+        [
+          12,
+          13,
+          7
+        ],
+        [
+          6,
+          0,
+          39
+        ]
+      ]
+    },
+    "fine-tuned, QU weight 3": {
+      "accuracy": 0.9129,
+      "macro_f1": 0.8883,
+      "recall": {
+        "up": 0.8794,
+        "down": 0.8193,
+        "none": 0.9817
+      },
+      "rank": [
+        -8.0,
+        0.8193,
+        0.9129
+      ],
+      "rank_on_qu": [
+        -5.0,
+        0.7812,
+        0.8158
+      ],
+      "accuracy_on_qu": 0.8158,
+      "confusion_on_qu": [
+        [
+          24,
+          13,
+          0
+        ],
+        [
+          2,
+          25,
+          5
+        ],
+        [
+          0,
+          1,
+          44
+        ]
       ]
     }
   },
   "cpu_ms_per_photo": {
-    "SVM": 18.3,
-    "fine-tuned": 21.2
+    "SVM": 32.6,
+    "fine-tuned": 28.0
   },
   "gpu_ms_per_photo": null,
   "test": {
     "SVM": {
       "public test": {
         "photos": 102,
-        "accuracy": 0.9412,
+        "accuracy": 0.951,
         "per_class": {
           "up": {
-            "precision": 0.974,
-            "recall": 0.884,
-            "f1": 0.927,
+            "precision": 0.975,
+            "recall": 0.907,
+            "f1": 0.94,
             "support": 43
           },
           "down": {
-            "precision": 0.778,
+            "precision": 0.875,
             "recall": 0.933,
-            "f1": 0.848,
+            "f1": 0.903,
             "support": 15
           },
           "none": {
-            "precision": 0.978,
+            "precision": 0.957,
             "recall": 1.0,
-            "f1": 0.989,
+            "f1": 0.978,
             "support": 44
           }
         },
         "confusion": [
           [
-            38,
-            4,
-            1
+            39,
+            2,
+            2
           ],
           [
             1,
@@ -121,42 +311,83 @@
             74
           ]
         ]
+      },
+      "combined test": {
+        "photos": 221,
+        "accuracy": 0.914,
+        "per_class": {
+          "up": {
+            "precision": 0.845,
+            "recall": 0.923,
+            "f1": 0.882,
+            "support": 65
+          },
+          "down": {
+            "precision": 0.889,
+            "recall": 0.632,
+            "f1": 0.738,
+            "support": 38
+          },
+          "none": {
+            "precision": 0.959,
+            "recall": 1.0,
+            "f1": 0.979,
+            "support": 118
+          }
+        },
+        "confusion": [
+          [
+            60,
+            3,
+            2
+          ],
+          [
+            11,
+            24,
+            3
+          ],
+          [
+            0,
+            0,
+            118
+          ]
+        ]
       }
     },
     "fine-tuned": {
       "public test": {
         "photos": 102,
-        "accuracy": 0.9118,
+        "accuracy": 0.9804,
         "per_class": {
           "up": {
-            "precision": 0.949,
-            "recall": 0.86,
-            "f1": 0.902,
+            "precision": 0.977,
+            "recall": 0.977,
+            "f1": 0.977,
             "support": 43
           },
           "down": {
-            "precision": 0.867,
-            "recall": 0.867,
-            "f1": 0.867,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
             "support": 15
           },
           "none": {
-            "precision": 0.896,
+            "precision": 0.977,
             "recall": 0.977,
-            "f1": 0.935,
+            "f1": 0.977,
             "support": 44
           }
         },
         "confusion": [
           [
-            37,
-            2,
-            4
+            42,
+            0,
+            1
           ],
           [
-            1,
-            13,
-            1
+            0,
+            15,
+            0
           ],
           [
             1,
@@ -167,42 +398,208 @@
       },
       "QU test": {
         "photos": 119,
-        "accuracy": 0.8739,
+        "accuracy": 0.8571,
         "per_class": {
           "up": {
-            "precision": 0.778,
-            "recall": 0.955,
-            "f1": 0.857,
+            "precision": 0.611,
+            "recall": 1.0,
+            "f1": 0.759,
             "support": 22
           },
           "down": {
             "precision": 1.0,
-            "recall": 0.391,
-            "f1": 0.562,
+            "recall": 0.261,
+            "f1": 0.414,
             "support": 23
           },
           "none": {
-            "precision": 0.892,
+            "precision": 0.961,
             "recall": 1.0,
-            "f1": 0.943,
+            "f1": 0.98,
+            "support": 74
+          }
+        },
+        "confusion": [
+          [
+            22,
+            0,
+            0
+          ],
+          [
+            14,
+            6,
+            3
+          ],
+          [
+            0,
+            0,
+            74
+          ]
+        ]
+      },
+      "combined test": {
+        "photos": 221,
+        "accuracy": 0.914,
+        "per_class": {
+          "up": {
+            "precision": 0.81,
+            "recall": 0.985,
+            "f1": 0.889,
+            "support": 65
+          },
+          "down": {
+            "precision": 1.0,
+            "recall": 0.553,
+            "f1": 0.712,
+            "support": 38
+          },
+          "none": {
+            "precision": 0.967,
+            "recall": 0.992,
+            "f1": 0.979,
+            "support": 118
+          }
+        },
+        "confusion": [
+          [
+            64,
+            0,
+            1
+          ],
+          [
+            14,
+            21,
+            3
+          ],
+          [
+            1,
+            0,
+            117
+          ]
+        ]
+      }
+    },
+    "fine-tuned + down rule": {
+      "public test": {
+        "photos": 102,
+        "accuracy": 0.9608,
+        "per_class": {
+          "up": {
+            "precision": 1.0,
+            "recall": 0.93,
+            "f1": 0.964,
+            "support": 43
+          },
+          "down": {
+            "precision": 0.833,
+            "recall": 1.0,
+            "f1": 0.909,
+            "support": 15
+          },
+          "none": {
+            "precision": 0.977,
+            "recall": 0.977,
+            "f1": 0.977,
+            "support": 44
+          }
+        },
+        "confusion": [
+          [
+            40,
+            2,
+            1
+          ],
+          [
+            0,
+            15,
+            0
+          ],
+          [
+            0,
+            1,
+            43
+          ]
+        ]
+      },
+      "QU test": {
+        "photos": 119,
+        "accuracy": 0.8655,
+        "per_class": {
+          "up": {
+            "precision": 0.636,
+            "recall": 0.955,
+            "f1": 0.764,
+            "support": 22
+          },
+          "down": {
+            "precision": 0.889,
+            "recall": 0.348,
+            "f1": 0.5,
+            "support": 23
+          },
+          "none": {
+            "precision": 0.961,
+            "recall": 1.0,
+            "f1": 0.98,
             "support": 74
           }
         },
         "confusion": [
           [
             21,
-            0,
-            1
+            1,
+            0
           ],
           [
-            6,
-            9,
-            8
+            12,
+            8,
+            3
           ],
           [
             0,
             0,
             74
+          ]
+        ]
+      },
+      "combined test": {
+        "photos": 221,
+        "accuracy": 0.9095,
+        "per_class": {
+          "up": {
+            "precision": 0.836,
+            "recall": 0.938,
+            "f1": 0.884,
+            "support": 65
+          },
+          "down": {
+            "precision": 0.852,
+            "recall": 0.605,
+            "f1": 0.708,
+            "support": 38
+          },
+          "none": {
+            "precision": 0.967,
+            "recall": 0.992,
+            "f1": 0.979,
+            "support": 118
+          }
+        },
+        "confusion": [
+          [
+            61,
+            3,
+            1
+          ],
+          [
+            12,
+            23,
+            3
+          ],
+          [
+            0,
+            1,
+            117
           ]
         ]
       }

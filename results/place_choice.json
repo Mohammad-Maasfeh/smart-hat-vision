@@ -1,59 +1,68 @@
 {
   "kept": "fine-tuned",
+  "qu_weight": {
+    "SVM": 1,
+    "fine-tuned": 1
+  },
   "choose_by": [
     "macro_f1"
   ],
   "folds": 5,
   "photos": 1375,
+  "qu_photos": 48,
   "train_val_id": "0f8fed38c981",
-  "minutes": 18.1,
+  "minutes": 62.6,
   "scores": {
-    "SVM": {
-      "accuracy": 0.8378,
-      "macro_f1": 0.8324,
+    "SVM, QU weight 1": {
+      "accuracy": 0.8385,
+      "macro_f1": 0.8336,
       "recall": {
-        "corridor": 0.9175,
+        "corridor": 0.9142,
         "elevator": 0.7349,
-        "classroom": 0.8287,
-        "office": 0.7834,
+        "classroom": 0.8167,
+        "office": 0.788,
         "bathroom": 0.9109,
-        "other": 0.7664
+        "other": 0.781
       },
       "rank": [
-        0.8324
+        0.8336
       ],
+      "rank_on_qu": [
+        0.7283
+      ],
+      "accuracy_on_qu": 0.625,
       "confusion": [
         [
-          278,
+          277,
           4,
           0,
           2,
           3,
-          16
+          17
         ],
         [
-          10,
+          9,
           61,
           0,
           0,
-          4,
-          8
+          3,
+          10
         ],
         [
           1,
           0,
-          208,
+          205,
           21,
           0,
-          21
+          24
         ],
         [
           0,
           1,
-          21,
-          170,
+          18,
+          171,
           4,
-          21
+          23
         ],
         [
           5,
@@ -64,16 +73,185 @@
           8
         ],
         [
-          19,
-          0,
-          16,
           18,
-          11,
-          210
+          0,
+          14,
+          19,
+          9,
+          214
+        ]
+      ],
+      "confusion_on_qu": [
+        [
+          22,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          12,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
         ]
       ]
     },
-    "fine-tuned": {
+    "SVM, QU weight 3": {
+      "accuracy": 0.8429,
+      "macro_f1": 0.8395,
+      "recall": {
+        "corridor": 0.9109,
+        "elevator": 0.759,
+        "classroom": 0.8127,
+        "office": 0.7926,
+        "bathroom": 0.915,
+        "other": 0.7956
+      },
+      "rank": [
+        0.8395
+      ],
+      "rank_on_qu": [
+        0.7283
+      ],
+      "accuracy_on_qu": 0.625,
+      "confusion": [
+        [
+          276,
+          4,
+          0,
+          2,
+          3,
+          18
+        ],
+        [
+          8,
+          63,
+          0,
+          0,
+          3,
+          9
+        ],
+        [
+          1,
+          0,
+          204,
+          21,
+          0,
+          25
+        ],
+        [
+          0,
+          1,
+          17,
+          172,
+          4,
+          23
+        ],
+        [
+          4,
+          2,
+          0,
+          7,
+          226,
+          8
+        ],
+        [
+          17,
+          0,
+          12,
+          18,
+          9,
+          218
+        ]
+      ],
+      "confusion_on_qu": [
+        [
+          22,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          12,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "fine-tuned, QU weight 1": {
       "accuracy": 0.8596,
       "macro_f1": 0.8563,
       "recall": {
@@ -87,6 +265,10 @@
       "rank": [
         0.8563
       ],
+      "rank_on_qu": [
+        0.8351
+      ],
+      "accuracy_on_qu": 0.7292,
       "confusion": [
         [
           279,
@@ -136,6 +318,175 @@
           0,
           228
         ]
+      ],
+      "confusion_on_qu": [
+        [
+          21,
+          2,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          14,
+          10,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "fine-tuned, QU weight 3": {
+      "accuracy": 0.856,
+      "macro_f1": 0.8494,
+      "recall": {
+        "corridor": 0.9406,
+        "elevator": 0.8434,
+        "classroom": 0.8008,
+        "office": 0.8203,
+        "bathroom": 0.9433,
+        "other": 0.7664
+      },
+      "rank": [
+        0.8494
+      ],
+      "rank_on_qu": [
+        0.8194
+      ],
+      "accuracy_on_qu": 0.7292,
+      "confusion": [
+        [
+          285,
+          5,
+          0,
+          1,
+          4,
+          8
+        ],
+        [
+          7,
+          70,
+          0,
+          0,
+          3,
+          3
+        ],
+        [
+          1,
+          2,
+          201,
+          25,
+          1,
+          21
+        ],
+        [
+          3,
+          3,
+          11,
+          178,
+          7,
+          15
+        ],
+        [
+          3,
+          6,
+          0,
+          3,
+          233,
+          2
+        ],
+        [
+          17,
+          1,
+          14,
+          27,
+          5,
+          210
+        ]
+      ],
+      "confusion_on_qu": [
+        [
+          22,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          13,
+          9,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
       ]
     }
   },
@@ -143,57 +494,102 @@
     {
       "fold": 1,
       "held_out": 275,
-      "svm_kernel": "linear",
-      "svm_C": 0.01,
-      "best_epoch": 8,
-      "epochs_run": 12,
-      "minutes": 5.2,
-      "SVM accuracy": 0.8109,
-      "fine-tuned accuracy": 0.8473
+      "held_out_qu": 18,
+      "weight 1": {
+        "svm": "linear, C=0.01",
+        "best_epoch": 8,
+        "epochs_run": 12,
+        "SVM accuracy": 0.8145,
+        "fine-tuned accuracy": 0.8473
+      },
+      "weight 3": {
+        "svm": "linear, C=0.01",
+        "best_epoch": 5,
+        "epochs_run": 9,
+        "SVM accuracy": 0.8182,
+        "fine-tuned accuracy": 0.8582
+      },
+      "minutes": 14.4
     },
     {
       "fold": 2,
       "held_out": 275,
-      "svm_kernel": "linear",
-      "svm_C": 0.01,
-      "best_epoch": 4,
-      "epochs_run": 8,
-      "minutes": 3.5,
-      "SVM accuracy": 0.8145,
-      "fine-tuned accuracy": 0.9018
+      "held_out_qu": 14,
+      "weight 1": {
+        "svm": "linear, C=0.01",
+        "best_epoch": 4,
+        "epochs_run": 8,
+        "SVM accuracy": 0.8182,
+        "fine-tuned accuracy": 0.9018
+      },
+      "weight 3": {
+        "svm": "linear, C=0.01",
+        "best_epoch": 7,
+        "epochs_run": 11,
+        "SVM accuracy": 0.8218,
+        "fine-tuned accuracy": 0.8764
+      },
+      "minutes": 10.9
     },
     {
       "fold": 3,
       "held_out": 275,
-      "svm_kernel": "rbf",
-      "svm_C": 10,
-      "best_epoch": 2,
-      "epochs_run": 6,
-      "minutes": 2.7,
-      "SVM accuracy": 0.8436,
-      "fine-tuned accuracy": 0.8145
+      "held_out_qu": 10,
+      "weight 1": {
+        "svm": "rbf, C=10",
+        "best_epoch": 2,
+        "epochs_run": 6,
+        "SVM accuracy": 0.8436,
+        "fine-tuned accuracy": 0.8145
+      },
+      "weight 3": {
+        "svm": "rbf, C=10",
+        "best_epoch": 13,
+        "epochs_run": 15,
+        "SVM accuracy": 0.8436,
+        "fine-tuned accuracy": 0.8109
+      },
+      "minutes": 11.9
     },
     {
       "fold": 4,
       "held_out": 275,
-      "svm_kernel": "rbf",
-      "svm_C": 1,
-      "best_epoch": 3,
-      "epochs_run": 7,
-      "minutes": 3.1,
-      "SVM accuracy": 0.8545,
-      "fine-tuned accuracy": 0.88
+      "held_out_qu": 6,
+      "weight 1": {
+        "svm": "rbf, C=1",
+        "best_epoch": 3,
+        "epochs_run": 7,
+        "SVM accuracy": 0.8545,
+        "fine-tuned accuracy": 0.88
+      },
+      "weight 3": {
+        "svm": "rbf, C=1",
+        "best_epoch": 4,
+        "epochs_run": 8,
+        "SVM accuracy": 0.8582,
+        "fine-tuned accuracy": 0.8691
+      },
+      "minutes": 8.4
     },
     {
       "fold": 5,
       "held_out": 275,
-      "svm_kernel": "rbf",
-      "svm_C": 10,
-      "best_epoch": 4,
-      "epochs_run": 8,
-      "minutes": 3.6,
-      "SVM accuracy": 0.8655,
-      "fine-tuned accuracy": 0.8545
+      "held_out_qu": 0,
+      "weight 1": {
+        "svm": "rbf, C=10",
+        "best_epoch": 4,
+        "epochs_run": 8,
+        "SVM accuracy": 0.8618,
+        "fine-tuned accuracy": 0.8545
+      },
+      "weight 3": {
+        "svm": "rbf, C=1",
+        "best_epoch": 8,
+        "epochs_run": 12,
+        "SVM accuracy": 0.8727,
+        "fine-tuned accuracy": 0.8655
+      },
+      "minutes": 17.0
     }
   ]
 }

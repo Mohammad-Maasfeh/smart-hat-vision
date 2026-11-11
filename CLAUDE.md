@@ -34,7 +34,10 @@ webcam frame (1280x720)
 ```
 Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.
 Report both and keep the better one, chosen by 5-fold cross-validation on train + val (22_choose_model.py:
-stairs by down recall, then accuracy; place by macro F1), never by the test set.
+stairs by fewest "down" called "none", then down recall, then accuracy; place by macro F1; QU photos counted 1 or
+3 times, whichever is better on the held-out QU photos), never by the test set. Stairs safety first: "down" when
+P(down) >= t, and the direction only when sure, else "stairs ahead, careful" (t and the share from the same
+cross-validation; results/stairs_choice.json, config/app.yaml).
 
 ## Course requirements (still apply with Python)
 - At least one **from-scratch algorithm**, and use of the **lecture topics** (table below).
@@ -102,8 +105,11 @@ results/             benchmark, dataset report, accuracy, confusion matrices, sa
 - Public datasets: listed in docs/datasets.md with URL, licence and date downloaded. Keep it updated.
 - Public split: **90 % train / 10 % test**, stratified, seed 42. Inside train, **10 % becomes
   validation** for choosing settings. Never tune on the test set.
-- QU photos: a small part goes to training, most to the QU test set. **Split BY PLACE, never by
-  photo**: a staircase or room is entirely train or entirely test (config/qu_split.yaml).
+- QU photos: **Split BY PLACE, never by photo**: a staircase or room is entirely train or entirely test
+  (config/qu_split.yaml). Rooms: a small part goes to training, most to the QU test set. Staircases: about
+  half are in train ON PURPOSE (decided 2026-11-11): "down" is the weak class and the model must learn the
+  hat's view of stairs. The QU test set has been looked at (v1 before the fixes, v2 after); new staircases
+  will come later as a final test that nobody looks at before the end.
 - Always report two numbers separately: public test and QU test, each with a confusion matrix.
 - Remove corrupt files and near-duplicates (perceptual hash); no near-duplicate pair across train/test.
   Duplicate groups (`dup_group`), across all sources of a head: same Mendeley/Roboflow stem before
