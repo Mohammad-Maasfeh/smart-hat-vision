@@ -1,7 +1,7 @@
 # Live app settings (camera, detector, schedule). Change here, not in the code.
 
 # camera: opened by index (0 = first camera). 1280x720 for training photos AND the live app.
-camera_index: 0
+camera_index: 1             # Thronmax Stream Go X1 Pro (0 = the laptop's own camera)
 width: 1280
 height: 720
 
@@ -46,7 +46,7 @@ image_hold_frames: 40     # --images: every photo is given this many frames in a
 qu_save_every_s: 0.5
 
 # from-scratch lecture functions (src/scratch/)
-camera_hfov_deg: 65       # horizontal field of view of the webcam: pixel x -> angle (measure it for the real camera)
+camera_hfov_deg: 82       # Thronmax: 90 degrees diagonal (spec) = about 82 horizontal at 16:9
 ahead_half_angle_deg: 10  # -10 .. +10 degrees = "ahead", outside = "left" / "right"
 light_dark_below: 0.20    # mean V (0-1) under this = "dark"
 light_dim_below: 0.40     # under this = "dim", else "bright"

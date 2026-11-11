@@ -9,6 +9,9 @@ for voice, obstacles, stairs and place; the log of spoken messages; "Save frame"
 Run: python app.py                     the hat webcam (camera_index in config/app.yaml); same as --camera
      python app.py --video walk.mp4    a video file, every frame once
      python app.py --images <folder>   photos, each one held image_hold_frames frames
+     --log results/walk.txt            also write the spoken messages (with time), a status line every 2 s
+                                       and the FPS to a text file (text only, no pictures)
+     --seconds 120                     close by itself after 120 s (walking tests)
      q or closing the window quits
 """
 import sys
@@ -78,7 +81,11 @@ def build_app(args, cfg):
     print("loaded:\n  " + "\n  ".join(loaded) + f"\nsource: {kind} {value}")
     ui = {"cfg": cfg, "models": models, "source": frames(kind, value, cfg), "state": new_state(cfg),
           "say": start_speaker(), "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
-          "latest": {"stairs": None, "place": None}, "writer": None, "image": None, "log": [], "ended": False}
+          "latest": {"stairs": None, "place": None}, "writer": None, "image": None, "log": [], "ended": False,
+          "log_file": open(args.log, "w", encoding="utf-8") if args.log else None, "t_status": 0.0}
+    write_log(ui, f"source: {kind} {value}")
+    for line in loaded:
+        write_log(ui, line)
 
     root = tk.Tk()
     root.title("Smart Hat - live")
@@ -119,6 +126,12 @@ def build_app(args, cfg):
     root.protocol("WM_DELETE_WINDOW", lambda: close(ui))
     root.bind("q", lambda event: close(ui))
     return ui
+
+
+def write_log(ui, line):
+    """One line in the --log file (if there is one), written at once."""
+    if ui["log_file"]:
+        print(line, file=ui["log_file"], flush=True)
 
 
 def switched(ui, name):
@@ -173,6 +186,7 @@ def step(ui):
         ui["log_box"].delete(200, "end")             # keep the newest 200 lines
         if switches["voice"]:
             ui["say"](message)
+        write_log(ui, f"{stamp}  SAID  {message}")
 
     # the picture (and the recording)
     ui["image"] = draw(frame, result, now_stable, message, cfg)
@@ -196,6 +210,11 @@ def step(ui):
     ui["fps"] = 0.9 * ui["fps"] + 0.1 / max(t - ui["t_prev"], 1e-6)   # smoothed, so the number is readable
     ui["t_prev"] = t
     ui["info"]["FPS"].configure(text=f"{ui['fps']:.1f}")
+    if t - ui["t_status"] >= 2:                      # status line in the log every 2 s: what is stable now
+        ui["t_status"] = t
+        write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  status  stairs {now_stable['stairs'] or '-'}, "
+                      f"place {now_stable['place'] or '-'}, obstacle {now_stable['obstacle'] or '-'}, "
+                      f"light {result['light'][0]}, FPS {ui['fps']:.1f}")
     return True
 
 
@@ -210,9 +229,13 @@ def loop(ui):
 
 
 def close(ui):
-    """Stop a running recording and close the window."""
+    """Stop a running recording, finish the log and close the window."""
     if ui["writer"] is not None:
         record(ui)
+    seconds = time.time() - ui["t_start"]
+    write_log(ui, f"end: {ui['n']} frames in {seconds:.0f} s = {ui['n'] / seconds:.1f} FPS on average")
+    if ui["log_file"]:
+        ui["log_file"].close()
     ui["root"].destroy()
 
 
@@ -223,6 +246,11 @@ if __name__ == "__main__":
                         help="the hat webcam, camera_index in config/app.yaml (the default)")
     source.add_argument("--video", help="a video file")
     source.add_argument("--images", help="a folder of photos")
-    app = build_app(parser.parse_args(), load_config("app"))
+    parser.add_argument("--log", help="text file for the spoken messages, status lines and FPS")
+    parser.add_argument("--seconds", type=float, help="close by itself after this many seconds")
+    args = parser.parse_args()
+    app = build_app(args, load_config("app"))
     app["root"].after(1, loop, app)
+    if args.seconds:
+        app["root"].after(int(args.seconds * 1000), lambda: close(app))
     app["root"].mainloop()

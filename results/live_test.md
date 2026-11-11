@@ -109,5 +109,63 @@ came: the newest replaces the old unspoken one), "test three" spoken (1.6 s, so 
 
 ## Walking test (hat camera)
 
-<!-- tomorrow: python app.py with the hat camera; FPS, what worked, failure cases with saved frames
-     (results/snapshots/, check for faces before committing) -->
+### Walk 1: home, before fixes (2026-11-11)
+
+Camera: **Thronmax Stream Go X1 Pro**, held in the hand at head height, tilted a little down (not yet on the
+hat). Route: hallway, a room, the bathroom, up the stairs, down the stairs (about 2 minutes). Models: fine-tuned
+stairs and place heads (chosen by 5-fold cross-validation, trained 2026-11-11). Command:
+`python app.py --camera --log results/walk_test_1_log.txt --seconds 130`, voice on. Only text was saved (family
+in view): no frames, no video.
+
+**Camera check (before the walk)**
+
+| | |
+|---|---|
+| camera index | **1** (0 = the laptop's own camera); set in config/app.yaml |
+| asked / real size | 1280x720 / 1280x720, MJPG |
+| capture speed alone | 15.2 FPS over 20 s (8.9 FPS in a darker spot): the camera lowers its frame rate in dim light (auto exposure), asking for 30 FPS does not change it |
+| 720p or 1080p | 720p shows the **full view** (scaled down), not a crop: the same objects fill the same part of the width at 1280x720 and 1920x1080, feature matching gives a scale of 1.49 (1.5 = same view). So the QU photos (1920x1080, resized to 1280x720) and the live 1280x720 frames see the same field of view |
+| camera_hfov_deg | **82** (spec: 90 degrees diagonal; 16:9 -> about 82 horizontal), also right at 720p |
+
+**Speed during the walk**: 7.6 to 13.0 FPS (median 11.3, from the status line every 2 s), the lowest (about 8)
+on the dim stairs, where the camera itself slows down.
+
+**What it said** (40 messages in 106 s, full log in `walk_test_1_log.txt`; the times of the route are not known,
+so the matching below is from the order of the route and the status lines):
+
+| time | it said / showed | where (most likely) | right? |
+|---|---|---|---|
+| 07:16 to 07:37 | "office", "person on the right / ahead / left" (8 times), "couch on the right" | start: living room with family | place wrong (a living room is not in our classes, closest is "other"); persons and couch right, but too often |
+| 07:32, 07:39 | "stairs going down", then "stairs going up" | living room / hallway (the stairs are visible from the living room) | probably stairs in view at a distance, direction flips |
+| 07:42 to 07:51 | "corridor", "potted plant on the right / ahead / left" | hallway | right |
+| 07:52 to 07:57 | "bathroom", then "corridor" | bathroom | **right** (said within about 1 s of entering) |
+| 08:03 to 08:21 | "stairs going down", then "stairs going up" (4 times), "too dark" | up the stairs (dim stairwell) | mostly right; one wrong "down" at the bottom; "too dark" once in the darkest part (heads skipped there) |
+| 08:21 to 08:38 | "person ahead / left / right" (8 times), "stairs going down" (3 times) | top of the stairs, then down the stairs, a family member in view | stairs down right; persons right |
+| 08:45 to 08:52 | "chair ahead", "office", "stairs going down", "corridor" | back downstairs | "office" and "stairs going down" probably wrong |
+| 09:03 | (app stopped) | | camera read failed, see below |
+
+**What went wrong or was missed**
+
+1. **The app stopped after 106 s**: one failed camera read ("the camera stopped giving frames", probably the USB
+   cable moving while walking) ends the app. It should try again for a moment and only then give up.
+2. **It talks too much**: 40 messages in under 2 minutes (about 23 per minute). The worst part is a moving
+   person: "person on the left", "person ahead", "person on the right" are different messages, so the 3-second
+   rule does not stop them (16 person messages). Stable stairs are repeated every 3 s while in view (6 times
+   "stairs going down").
+3. **Place "office" for the living room** (2 times): a home living room is not one of our classes; "other" would
+   be the honest answer. Not a problem at QU, but it shows the place head guesses confidently outside its classes.
+4. **Stairs direction flips** at the bottom and top of the stairs ("down" then "up" within 4 to 7 s), and
+   "stairs going down" twice where there were probably no stairs in front.
+5. **"too dark" once** on the dim stairwell: the light limit (mean V 0.20) was reached for a moment; the heads
+   were skipped there, which could hide stairs in a dark stairwell.
+6. Start-up: once (before the walk) the app failed to start with a torchvision import error ("operator
+   torchvision::nms does not exist"); the next three starts were fine.
+
+**What worked**: the camera at index 1 with 1280x720 MJPG; corridor and bathroom said at the right moments;
+"stairs going up" while walking up and "stairs going down" while walking down; obstacles (persons, couch,
+plants, chair) with the right side; voice and the log ran the whole time.
+
+### Walk 2: QU, on the hat
+
+<!-- after the fixes: python app.py --camera --log results/walk_test_2_log.txt; FPS, what worked, failure cases
+     with saved frames (results/snapshots/, check for faces before committing) -->

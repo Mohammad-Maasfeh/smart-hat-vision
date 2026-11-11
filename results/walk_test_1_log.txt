@@ -1,0 +1,96 @@
+source: camera 1
+obstacles: YOLO11n models/yolo11n.pt (COCO, 15 classes kept)
+stairs head: fine-tuned, models/stairs_resnet18.onnx (trained 2026-11-11 15:33); chosen by results/stairs_choice.json (5-fold cross-validation)
+place head: fine-tuned, models/place_resnet18.onnx (trained 2026-11-11 15:55); chosen by results/place_choice.json (5-fold cross-validation)
+18:07:16  status  stairs -, place -, obstacle -, light dim, FPS 0.0
+18:07:17  SAID  person on the right
+18:07:18  status  stairs none, place -, obstacle ('person', 'right'), light dim, FPS 9.6
+18:07:19  SAID  office
+18:07:20  SAID  person on the right
+18:07:21  status  stairs none, place office, obstacle ('person', 'right'), light dim, FPS 11.6
+18:07:23  status  stairs none, place office, obstacle ('person', 'right'), light dim, FPS 13.0
+18:07:23  SAID  person ahead
+18:07:25  status  stairs none, place office, obstacle ('person', 'ahead'), light dim, FPS 12.4
+18:07:25  SAID  person on the left
+18:07:27  status  stairs none, place office, obstacle ('person', 'left'), light dim, FPS 11.8
+18:07:28  SAID  person on the left
+18:07:29  status  stairs none, place office, obstacle -, light bright, FPS 12.4
+18:07:29  SAID  couch on the right
+18:07:31  status  stairs none, place office, obstacle -, light bright, FPS 11.9
+18:07:31  SAID  person on the right
+18:07:32  SAID  stairs going down
+18:07:33  status  stairs none, place office, obstacle ('person', 'right'), light bright, FPS 12.3
+18:07:34  SAID  person on the left
+18:07:35  status  stairs none, place office, obstacle ('person', 'left'), light bright, FPS 12.8
+18:07:37  status  stairs none, place office, obstacle -, light bright, FPS 12.9
+18:07:39  SAID  stairs going up
+18:07:39  status  stairs up, place -, obstacle -, light bright, FPS 12.4
+18:07:41  status  stairs up, place -, obstacle -, light dim, FPS 10.9
+18:07:42  SAID  corridor
+18:07:43  status  stairs none, place corridor, obstacle -, light dim, FPS 10.0
+18:07:45  status  stairs none, place corridor, obstacle -, light bright, FPS 11.6
+18:07:47  status  stairs none, place corridor, obstacle -, light bright, FPS 9.3
+18:07:49  status  stairs none, place corridor, obstacle -, light bright, FPS 12.7
+18:07:50  SAID  potted plant on the right
+18:07:51  status  stairs none, place corridor, obstacle -, light bright, FPS 10.9
+18:07:51  SAID  potted plant ahead
+18:07:52  SAID  potted plant on the left
+18:07:52  SAID  bathroom
+18:07:53  status  stairs none, place bathroom, obstacle -, light bright, FPS 12.3
+18:07:55  status  stairs none, place bathroom, obstacle -, light dim, FPS 12.5
+18:07:57  SAID  corridor
+18:07:57  status  stairs none, place corridor, obstacle -, light bright, FPS 10.5
+18:08:00  status  stairs none, place corridor, obstacle -, light dim, FPS 8.0
+18:08:02  status  stairs none, place corridor, obstacle -, light dim, FPS 8.1
+18:08:03  SAID  stairs going down
+18:08:04  status  stairs down, place corridor, obstacle -, light dim, FPS 7.9
+18:08:06  status  stairs -, place corridor, obstacle -, light dim, FPS 7.9
+18:08:07  SAID  stairs going up
+18:08:08  status  stairs up, place corridor, obstacle -, light dim, FPS 7.6
+18:08:10  status  stairs none, place corridor, obstacle -, light dim, FPS 8.4
+18:08:12  status  stairs none, place corridor, obstacle -, light dim, FPS 8.0
+18:08:14  SAID  stairs going up
+18:08:14  status  stairs up, place corridor, obstacle -, light dim, FPS 8.0
+18:08:16  status  stairs up, place corridor, obstacle -, light dim, FPS 8.1
+18:08:17  SAID  stairs going up
+18:08:18  SAID  too dark
+18:08:18  status  stairs up, place corridor, obstacle -, light dark, FPS 7.8
+18:08:21  status  stairs up, place corridor, obstacle -, light dim, FPS 7.8
+18:08:21  SAID  stairs going up
+18:08:21  SAID  person ahead
+18:08:23  status  stairs none, place corridor, obstacle ('person', 'ahead'), light dim, FPS 7.8
+18:08:24  SAID  person ahead
+18:08:25  status  stairs none, place corridor, obstacle ('person', 'ahead'), light bright, FPS 10.4
+18:08:26  SAID  person on the left
+18:08:27  status  stairs none, place corridor, obstacle ('person', 'left'), light bright, FPS 11.4
+18:08:27  SAID  stairs going down
+18:08:27  SAID  person ahead
+18:08:29  status  stairs down, place corridor, obstacle ('person', 'ahead'), light bright, FPS 11.4
+18:08:30  SAID  stairs going down
+18:08:30  SAID  person ahead
+18:08:31  status  stairs down, place corridor, obstacle ('person', 'ahead'), light bright, FPS 12.0
+18:08:33  status  stairs down, place corridor, obstacle ('person', 'ahead'), light bright, FPS 11.0
+18:08:33  SAID  stairs going down
+18:08:33  SAID  person ahead
+18:08:35  SAID  person on the right
+18:08:35  status  stairs none, place corridor, obstacle ('person', 'right'), light bright, FPS 10.6
+18:08:37  status  stairs none, place -, obstacle ('person', 'right'), light bright, FPS 11.4
+18:08:38  SAID  person on the right
+18:08:39  status  stairs none, place -, obstacle -, light bright, FPS 11.5
+18:08:41  status  stairs none, place -, obstacle -, light bright, FPS 11.9
+18:08:43  status  stairs none, place corridor, obstacle -, light bright, FPS 11.5
+18:08:45  status  stairs none, place corridor, obstacle -, light dim, FPS 12.0
+18:08:45  SAID  chair ahead
+18:08:47  status  stairs none, place -, obstacle -, light bright, FPS 11.6
+18:08:47  SAID  office
+18:08:49  SAID  stairs going down
+18:08:49  status  stairs down, place office, obstacle -, light bright, FPS 11.3
+18:08:49  SAID  chair on the left
+18:08:51  status  stairs down, place -, obstacle -, light bright, FPS 11.0
+18:08:52  SAID  corridor
+18:08:53  status  stairs none, place -, obstacle -, light dim, FPS 11.3
+18:08:55  status  stairs none, place corridor, obstacle -, light bright, FPS 12.4
+18:08:57  status  stairs none, place corridor, obstacle -, light bright, FPS 10.5
+18:08:58  SAID  person on the left
+18:09:00  status  stairs none, place -, obstacle -, light bright, FPS 11.3
+18:09:02  status  stairs none, place -, obstacle -, light dim, FPS 12.0
