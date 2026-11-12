@@ -216,7 +216,131 @@ head sees stairs but is not sure of the direction (see `results/accuracy.md`). N
 "down" warning at the NEXT staircase if the last stairs message was "up" (here 24 s earlier): it could be
 limited to a few seconds after the last stairs message.
 
-### Walk 2: QU, on the hat
+### Walk 2: QU, free walk (no planned route) (2026-11-12)
 
-<!-- after the fixes: python app.py --camera --log results/walk_test_2_log.txt; FPS, what worked, failure cases
-     with saved frames (results/snapshots/, check for faces before committing) -->
+**What this test was**: three runs at QU in which the wearer walked around freely to try the hat as a whole,
+**not** aimed at stairs. The log files were named for a stairs test that was planned first; they are kept as
+they are:
+
+| run | log file | time | length |
+|---|---|---|---|
+| free_walk_1 | `uni_walk_stairs_down_1.txt` | 14:17:41 | 60 s |
+| free_walk_2 | `uni_walk_stairs_down_1b.txt` | 14:19:14 | 120 s |
+| free_walk_3 | `uni_walk_stairs_down_1c.txt` | 14:22:25 | 120 s |
+
+**We cannot mark each message right or wrong**: the route was not planned and nobody noted what was in front of
+the camera when, so there is no ground truth per message (and no "steps before the stairs edge"). What the logs
+DO show is speed, how much the hat talks, how steady its answers are, and two rule problems that are wrong
+whatever was in front of the camera (marked **rule problem** below).
+
+Setup: app after the walk 1 fixes and the v2 retrain (stairs: fine-tuned, down rule P(down) >= 0.141, direction
+only with >= 0.93 share; place: fine-tuned), `python app.py --camera --seconds 60/120 --log ...`, voice on.
+Camera: Thronmax on index 1, on the hat or held at head height (not noted which). Camera check before the runs:
+1280x720 MJPG, **30.0 FPS** capture over 10 s, no failed reads. Laptop **on battery** (97 %). Only text was
+saved (people around): no frames, no video.
+
+**Numbers from the logs** (the status line every 2 s shows the stable answer at that moment)
+
+| | free_walk_1 | free_walk_2 | free_walk_3 | walk 1 (home, before fixes) |
+|---|---|---|---|---|
+| FPS on average (on battery) | 7.9 | 8.2 | 8.1 | 11.3 median (old app: heads not on every frame) |
+| messages | 25 in 60 s | 29 in 120 s | 48 in 120 s | 40 in 106 s |
+| **messages per minute** | **25** | **14.5** | **24** | 23 |
+| stairs messages | 13 (3 down, 8 up, 2 careful) | 13 (1 down, 12 careful) | 33 (21 up, 12 careful, **0 down**) | 11 |
+| place messages | 11 | 9 | 13 | 6 |
+| obstacle messages | 1 | 7 | 2 | 22 |
+| stable stairs answer changed (between 2-s status lines) | 10 of 27 | 10 of 57 | 30 of 57 | |
+| "camera lost" / "too dark" | 0 / 0 | 0 / 0 | 0 / 0 | app stopped / 1 |
+
+**What worked**
+
+- The camera ran the whole 5 minutes with no lost frames; the app closed by itself at the end of each run.
+- Speed: about **8 FPS on battery** with every head on every frame (the `min_fps` 8 target is just reached;
+  5.0 to 10.1 FPS in the status lines, the lowest in the first seconds).
+- Obstacles: the fix from walk 1 works: 10 obstacle messages in 5 minutes (walk 1: 22 in under 2 minutes), the
+  same person class not repeated within 5 s.
+- Nothing was said in the dark and no "too dark" (QU corridors are bright).
+
+**Clear problems in the logs**
+
+1. **"going down" blocked by the flip rule (rule problem, safety).** In free_walk_3 the stable stairs answer was
+   "down" 6 times (status lines at 50, 66, 87, 95, 101, 103 s), but "stairs going down" was **never** said:
+   after a "going up", the flip rule needs 4 s since the last stairs message, and "going up" or "careful" was
+   said about every 3 s, so the 4 s never came. Whether there really was a down staircase is not known, but if
+   there had been, the hat could not have warned. This is the risk noted after the v2 retrain above, now seen
+   live.
+2. **The same stairs message every 3 s.** As long as stairs stay in view, "stairs going up" is repeated every
+   3 s (free_walk_1: 8 times, free_walk_3: 21 times) and "stairs ahead, careful" too (free_walk_2: 11 times
+   from 1 to 36 s, nearly all 3 s apart). Stairs are 59 of the 102 messages.
+3. **Two stairs messages back to back (rule problem).** "stairs ahead, careful" and then "stairs going up" in
+   the same second (free_walk_3, 84 s and 105 s; also 1 s apart at 87 s): "careful" and "going up" have
+   separate repeat keys, so neither blocks the other.
+4. **"going up" repeated in free_walk_1**: "stairs going down" 3 times in the first 12 s, then "stairs going up"
+   8 times (32 to 53 s). If the wearer was facing one staircase all the time, one of the two is wrong; not
+   known without a planned route.
+5. **Place names switch**: corridor > elevator > corridor > elevator ... (33 place messages in 5 minutes, 11 per
+   minute in free_walk_1), with "bathroom" 3 times and "classroom" once in between. A real change of room every
+   few seconds is unlikely in a free walk, so most of these are probably wrong.
+6. **The place is said again after a short "other" (rule problem)**: "other" resets the remembered place, so one
+   short "other" makes the hat say "corridor" again (free_walk_1: "corridor" 5 times in a row, 29 to 46 s).
+7. **A stairs message on the first frames**: free_walk_1 said "stairs going down" in its first second and
+   free_walk_2 "careful" + "going down" in its first 2 s: two checks are enough at the start, when the window
+   is not yet full.
+
+Compared with **walk 1 (home, before fixes)**: the person flood is gone (fix 2), the app no longer stops (fix 1;
+no read failed today), stairs are checked on every frame; but the hat **still talks about as much** (14 to 25
+messages per minute against 23), now because of stairs and place messages instead of persons, and the stairs flip
+rule from fix 3 turned out to be able to block "down" completely.
+
+**Changes we would make (not made yet; to decide with the team)**
+
+1. **Never let the flip rule block "down"**: the flip hold/gap only for a switch TO "up"; a switch to "down"
+   needs only its normal 0.6 s majority. And count the 4 s gap from the last "going up/down" message, not from
+   "careful". Safety first, as in the model choice.
+2. **A longer repeat time for the same stairs message**: e.g. `stairs_repeat_s: 10` while the answer stays the
+   same, and say it again at once only when the stairs were gone ("none") for a few seconds and come back.
+3. **One gap for all stairs messages**: no two stairs messages within e.g. 2 s, except that "going down" may
+   always come (it is the warning that matters).
+4. **Steadier place names**: a longer place window (e.g. 4 s instead of 2 s) and a clearer majority (e.g. 60 %
+   instead of more than 50 %); optionally only when the place head's mean probability in the window is above a
+   limit (e.g. 0.6), otherwise stay silent.
+5. **Do not say the place again after a short "other"**: "other" resets the place only when it has held e.g.
+   10 s; and the same place not again within e.g. 30 s.
+6. **Quiet start**: no message in the first 1 s (the windows are not full yet).
+
+These are app settings (config/app.yaml) and rules (src/app/decide.py), no retraining. Their values should be set
+on the test video and the planned walk below and then checked on another walk, not tuned on one log.
+
+### Plan for walk 3: QU, planned test
+
+**Before the test** (one small addition to app.py, to be made with the changes above): an option
+`--frames-every 1 --frames-dir <folder>` that saves **one frame per second** to a folder in the scratchpad
+(outside the project, never in git), and **skips any frame in which YOLO sees a person**. Even so, a teammate
+looks at every saved frame and deletes any with a face before anyone else sees them; the folder is deleted
+after the analysis. The frames are only for us to see what the camera saw at each message.
+
+**The runs** (one app run each, 60 to 90 s, laptop plugged in if possible, camera ON the hat):
+
+| run | what the wearer does | where |
+|---|---|---|
+| stairs_down_1, _2, _3 | stands 5 s, walks at normal pace to the top of a staircase, stops at the edge, stands 10 s | 3 different staircases (note the QU place id, e.g. stairE; at least one not in our photos) |
+| stairs_up_1, _2 | the same toward the bottom of a staircase | 2 staircases |
+| stairs_pass | walks along a corridor past the top of a staircase without facing it | false alarms |
+| corridor | walks along a corridor, no stairs in view | |
+| classroom | walks from the corridor into an empty classroom | |
+| elevator | stands at closed doors 10 s, doors open 10 s, goes inside | |
+| bathroom | only if empty and with permission | |
+
+**What a teammate notes** (one sheet per run; the app's log has the clock time, so the teammate notes clock
+times, e.g. the phone clock with seconds):
+
+- the clock time of start, of each change (turn, door opens, enters the room, first step down the stairs) and of
+  the stop at the edge;
+- what was in front of the camera in each part (and the QU place id);
+- how many steps before the edge the first stairs message came (counted out loud by the walker);
+- any message that was wrong or missing, and if it talked too much;
+- hat or hand, light (bright / dim), people around.
+
+**Afterwards**: per run a table time / said / what was in front / right or wrong; steps before the edge;
+false stairs messages per minute; messages per minute; FPS. Compared with walk 2 and with the app before the
+changes (same logs replayed are not possible, so the changes are first checked on the test video).

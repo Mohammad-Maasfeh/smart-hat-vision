@@ -1,0 +1,92 @@
+source: camera 1
+obstacles: YOLO11n models/yolo11n.pt (COCO, 15 classes kept)
+stairs head: fine-tuned, models/stairs_resnet18.onnx (trained 2026-11-11 19:50); chosen by results/stairs_choice.json (5-fold cross-validation); stairs when P(down) >= 0.141; direction only with >= 0.93 of P(up) + P(down)
+place head: fine-tuned, models/place_resnet18.onnx (trained 2026-11-11 21:04); chosen by results/place_choice.json (5-fold cross-validation)
+14:19:14  status  stairs -, place -, obstacle -, light bright, FPS 0.0, place every 1.00 s
+14:19:15  SAID  stairs ahead, careful
+14:19:15  SAID  corridor
+14:19:16  SAID  stairs going down
+14:19:17  status  stairs unsure, place corridor, obstacle -, light bright, FPS 5.6, place every 1.00 s
+14:19:18  SAID  stairs ahead, careful
+14:19:19  status  stairs unsure, place corridor, obstacle -, light bright, FPS 9.2, place every 0.74 s
+14:19:21  status  stairs unsure, place corridor, obstacle -, light bright, FPS 10.1, place every 0.32 s
+14:19:22  SAID  stairs ahead, careful
+14:19:23  status  stairs unsure, place corridor, obstacle -, light bright, FPS 8.6, place every 0.02 s
+14:19:25  SAID  stairs ahead, careful
+14:19:25  status  stairs unsure, place corridor, obstacle -, light bright, FPS 8.1, place every 0.32 s
+14:19:27  status  stairs unsure, place corridor, obstacle -, light bright, FPS 9.4, place every 0.12 s
+14:19:28  SAID  stairs ahead, careful
+14:19:29  status  stairs up, place corridor, obstacle -, light bright, FPS 8.2, place every 0.22 s
+14:19:31  SAID  stairs ahead, careful
+14:19:31  status  stairs unsure, place corridor, obstacle -, light bright, FPS 9.0, place every 0.08 s
+14:19:33  status  stairs unsure, place corridor, obstacle -, light bright, FPS 8.1, place every 0.00 s
+14:19:34  SAID  stairs ahead, careful
+14:19:35  status  stairs unsure, place corridor, obstacle -, light bright, FPS 8.4, place every 0.30 s
+14:19:37  SAID  stairs ahead, careful
+14:19:37  status  stairs unsure, place corridor, obstacle -, light bright, FPS 8.4, place every 0.22 s
+14:19:39  status  stairs unsure, place corridor, obstacle -, light bright, FPS 8.3, place every 0.22 s
+14:19:40  SAID  stairs ahead, careful
+14:19:41  SAID  bathroom
+14:19:41  status  stairs none, place bathroom, obstacle -, light bright, FPS 8.4, place every 0.62 s
+14:19:43  SAID  stairs ahead, careful
+14:19:43  SAID  elevator
+14:19:43  status  stairs unsure, place elevator, obstacle -, light bright, FPS 8.6, place every 0.50 s
+14:19:45  status  stairs none, place elevator, obstacle -, light bright, FPS 8.6, place every 0.28 s
+14:19:46  SAID  person on the left
+14:19:48  status  stairs none, place elevator, obstacle -, light bright, FPS 9.0, place every 0.68 s
+14:19:50  SAID  stairs ahead, careful
+14:19:50  status  stairs unsure, place -, obstacle -, light bright, FPS 9.4, place every 0.30 s
+14:19:52  status  stairs none, place -, obstacle -, light bright, FPS 8.2, place every 0.18 s
+14:19:54  status  stairs none, place elevator, obstacle -, light bright, FPS 8.7, place every 0.46 s
+14:19:55  SAID  person on the right
+14:19:56  status  stairs none, place -, obstacle -, light bright, FPS 8.0, place every 0.52 s
+14:19:58  status  stairs none, place -, obstacle ('person', 'ahead'), light bright, FPS 8.5, place every 1.00 s
+14:20:00  SAID  person on the right
+14:20:00  status  stairs none, place elevator, obstacle ('person', 'right'), light bright, FPS 9.4, place every 0.72 s
+14:20:02  status  stairs none, place elevator, obstacle -, light bright, FPS 8.6, place every 0.40 s
+14:20:04  status  stairs none, place elevator, obstacle -, light bright, FPS 8.8, place every 0.28 s
+14:20:06  status  stairs none, place elevator, obstacle -, light bright, FPS 7.8, place every 0.40 s
+14:20:08  status  stairs none, place elevator, obstacle -, light bright, FPS 8.3, place every 0.60 s
+14:20:09  SAID  bathroom
+14:20:10  SAID  corridor
+14:20:10  status  stairs none, place corridor, obstacle -, light bright, FPS 9.1, place every 0.48 s
+14:20:12  status  stairs up, place corridor, obstacle -, light bright, FPS 8.7, place every 0.26 s
+14:20:15  status  stairs none, place corridor, obstacle -, light bright, FPS 8.6, place every 0.24 s
+14:20:17  status  stairs none, place corridor, obstacle -, light bright, FPS 9.0, place every 0.52 s
+14:20:18  SAID  elevator
+14:20:19  status  stairs none, place elevator, obstacle -, light bright, FPS 8.5, place every 0.52 s
+14:20:21  status  stairs none, place elevator, obstacle -, light bright, FPS 8.9, place every 0.24 s
+14:20:23  status  stairs none, place elevator, obstacle -, light bright, FPS 8.1, place every 0.38 s
+14:20:25  status  stairs none, place elevator, obstacle -, light bright, FPS 9.2, place every 0.36 s
+14:20:27  status  stairs none, place elevator, obstacle -, light bright, FPS 8.3, place every 0.32 s
+14:20:29  status  stairs none, place elevator, obstacle -, light dim, FPS 8.0, place every 1.00 s
+14:20:31  status  stairs none, place -, obstacle -, light bright, FPS 9.2, place every 0.76 s
+14:20:33  status  stairs none, place elevator, obstacle -, light bright, FPS 8.9, place every 0.40 s
+14:20:35  status  stairs none, place elevator, obstacle -, light bright, FPS 8.7, place every 0.34 s
+14:20:37  status  stairs none, place elevator, obstacle -, light bright, FPS 8.9, place every 0.44 s
+14:20:39  status  stairs none, place elevator, obstacle -, light bright, FPS 8.6, place every 0.32 s
+14:20:41  status  stairs none, place elevator, obstacle -, light bright, FPS 8.2, place every 0.32 s
+14:20:43  status  stairs none, place elevator, obstacle -, light bright, FPS 8.5, place every 1.00 s
+14:20:45  status  stairs none, place elevator, obstacle -, light bright, FPS 9.2, place every 0.90 s
+14:20:47  status  stairs none, place elevator, obstacle -, light bright, FPS 8.9, place every 0.72 s
+14:20:48  SAID  corridor
+14:20:49  status  stairs none, place corridor, obstacle -, light bright, FPS 8.8, place every 0.50 s
+14:20:49  SAID  person ahead
+14:20:51  status  stairs none, place corridor, obstacle ('person', 'ahead'), light bright, FPS 8.5, place every 0.50 s
+14:20:53  status  stairs none, place corridor, obstacle ('person', 'right'), light bright, FPS 9.1, place every 0.20 s
+14:20:54  SAID  person on the right
+14:20:56  status  stairs none, place corridor, obstacle ('person', 'ahead'), light bright, FPS 7.9, place every 0.40 s
+14:20:56  SAID  elevator
+14:20:58  status  stairs none, place elevator, obstacle ('person', 'ahead'), light bright, FPS 9.0, place every 0.94 s
+14:20:59  SAID  person on the left
+14:21:00  status  stairs none, place -, obstacle ('person', 'left'), light bright, FPS 9.3, place every 0.64 s
+14:21:00  SAID  corridor
+14:21:02  status  stairs none, place corridor, obstacle ('person', 'left'), light bright, FPS 8.8, place every 0.46 s
+14:21:04  status  stairs none, place corridor, obstacle ('person', 'ahead'), light bright, FPS 8.4, place every 0.28 s
+14:21:06  status  stairs none, place corridor, obstacle -, light bright, FPS 7.8, place every 0.38 s
+14:21:08  SAID  stairs ahead, careful
+14:21:08  status  stairs none, place corridor, obstacle -, light bright, FPS 8.4, place every 0.82 s
+14:21:10  status  stairs none, place corridor, obstacle -, light bright, FPS 8.8, place every 0.62 s
+14:21:12  SAID  person on the right
+14:21:12  status  stairs none, place corridor, obstacle ('person', 'right'), light bright, FPS 7.8, place every 0.92 s
+end: 982 frames in 120 s = 8.2 FPS on average
