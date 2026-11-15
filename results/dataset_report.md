@@ -1,6 +1,6 @@
 # Dataset report
 
-Date: 2026-11-11. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
+Date: 2026-11-15. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
 
 Rules: every photo EXIF-rotated, made 3-channel RGB, shrunk to a long side of 640 px (never enlarged), saved as JPEG quality 95; photos with a short side under 200 px dropped. Caps: stairs 450 per class ("none" = size of the larger of up/down), place 350 per class. Public split 90 / 10 train/test (stratified, seed 42, grouped by dup_group), then 10 % of train -> val. QU photos split by place.
 
@@ -15,12 +15,14 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 
 ### Photos per class and split
 
-| class | train | val | test | public total | QU train | QU test |
-|---|---|---|---|---|---|---|
-| up | 354 | 40 | 43 | 437 | 37 | 22 |
-| down | 121 | 13 | 15 | 149 | 32 | 23 |
-| none | 352 | 39 | 44 | 435 | 45 | 74 |
-| **total** | 827 | 92 | 102 | 1021 | 114 | 119 |
+QU final = the final test set from new places (11_frames_from_video.py): counted here, never shown or scored before the end.
+
+| class | train | val | test | public total | QU train | QU test | QU final |
+|---|---|---|---|---|---|---|---|
+| up | 354 | 40 | 43 | 437 | 37 | 22 | 0 |
+| down | 121 | 13 | 15 | 149 | 32 | 23 | 0 |
+| none | 352 | 39 | 44 | 435 | 45 | 74 | 0 |
+| **total** | 827 | 92 | 102 | 1021 | 114 | 119 | 0 |
 
 ### Photos per class and source
 
@@ -196,15 +198,17 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 
 ### Photos per class and split
 
-| class | train | val | test | public total | QU train | QU test |
-|---|---|---|---|---|---|---|
-| corridor | 251 | 28 | 31 | 310 | 24 | 26 |
-| elevator | 74 | 9 | 9 | 92 | 0 | 2 |
-| classroom | 204 | 23 | 26 | 253 | 24 | 38 |
-| office | 195 | 22 | 24 | 241 | 0 | 0 |
-| bathroom | 223 | 24 | 28 | 275 | 0 | 16 |
-| other | 247 | 27 | 30 | 304 | 0 | 0 |
-| **total** | 1194 | 133 | 148 | 1475 | 48 | 82 |
+QU final = the final test set from new places (11_frames_from_video.py): counted here, never shown or scored before the end.
+
+| class | train | val | test | public total | QU train | QU test | QU final |
+|---|---|---|---|---|---|---|---|
+| corridor | 251 | 28 | 31 | 310 | 24 | 26 | 0 |
+| elevator | 74 | 9 | 9 | 92 | 0 | 2 | 0 |
+| classroom | 204 | 23 | 26 | 253 | 24 | 38 | 0 |
+| office | 195 | 22 | 24 | 241 | 0 | 0 | 0 |
+| bathroom | 223 | 24 | 28 | 275 | 0 | 16 | 0 |
+| other | 247 | 27 | 30 | 304 | 0 | 0 | 0 |
+| **total** | 1194 | 133 | 148 | 1475 | 48 | 82 | 0 |
 
 ### Photos per class and source
 

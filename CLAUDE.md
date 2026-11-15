@@ -36,9 +36,11 @@ webcam frame (1280x720)
   -> voice (non-blocking) + text overlay in the GUI (every answer with its %, also when the voice is quiet)
 ```
 Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.
-Report both and keep the better one, chosen by 5-fold cross-validation on train + val (22_choose_model.py:
-stairs by fewest "down" called "none", then down recall, then accuracy; place by macro F1; QU photos counted 1 or
-3 times, whichever is better on the held-out QU photos), never by the test set. Speak thresholds from the same
+Report both and keep the better one, chosen by 5-fold cross-validation on train + val (22_choose_model.py),
+never by the test set: per model the best version on the held-out QU photos (QU photos counted 1 or 3 times;
+stairs fine-tuning options from config/train.yaml, one change at a time, then the better ones together), then
+SVM or fine-tuned on all held-out photos. Stairs ranked by the real down photos the voice says "down", then down
+recall, then accuracy (since 2026-11-15); place by macro F1. Speak thresholds from the same
 cross-validation: per class the smallest probability at which a spoken message is right on >= 95 % of the
 held-out photos (results/<head>_choice.json -> speak_min_prob in config/app.yaml). Stairs messages are only
 "stairs going up" / "stairs going down" (no "stairs ahead, careful" since 2026-11-15).
@@ -94,7 +96,7 @@ prompts/             one prompt per step (01 ... 06)
 config/              data.yaml, qu_split.yaml, app.yaml
 docs/                proposal, datasets.md (provenance)
 src/                 shared code: src/scratch/ (lecture functions), src/models/, src/app/
-scripts/             numbered runnable scripts (01_..., 10_capture_qu.py, ...)
+scripts/             numbered runnable scripts (01_..., 10_capture_qu.py, 11_frames_from_video.py, ...)
 models/              downloaded + trained weights (git-ignored)
 data/raw/            downloads exactly as received (git-ignored)
                      MIT lives on D:, reached through the junction data/raw/mit_indoor67
@@ -102,6 +104,7 @@ data/raw/            downloads exactly as received (git-ignored)
                      Places365 (val, 256 px) the same way: junction data/raw/places365 (places365_dir)
 data/processed/      cleaned images + CSV manifests (git-ignored)
 data/qu_photos/<head>/<class>/<place>_<nnn>.jpg   our QU photos
+data/qu_videos/<place>_<class>.mp4                 the team's hat-camera videos (11 -> frames; git-ignored)
 results/             benchmark, dataset report, accuracy, confusion matrices, sample grids
 ```
 
@@ -112,8 +115,12 @@ results/             benchmark, dataset report, accuracy, confusion matrices, sa
 - QU photos: **Split BY PLACE, never by photo**: a staircase or room is entirely train or entirely test
   (config/qu_split.yaml). Rooms: a small part goes to training, most to the QU test set. Staircases: about
   half are in train ON PURPOSE (decided 2026-11-11): "down" is the weak class and the model must learn the
-  hat's view of stairs. The QU test set has been looked at (v1 before the fixes, v2 after); new staircases
-  will come later as a final test that nobody looks at before the end.
+  hat's view of stairs. The QU test set has been looked at (v1 before the fixes, v2 after, v3). New places
+  from the team's videos (11_frames_from_video.py): of the new places of a class every 3rd goes to the split
+  **final** (about 1/3), the rest to train; "final" is the final test that nobody looks at, shows or scores
+  before the end (05 accepts it, 22 / 23 / 25 / 30 / 09 leave it out).
+- Walking tests: app.py --frames-dir saves 1 frame per second (never one with a person) OUTSIDE the project
+  (the scratchpad), never in git.
 - Always report two numbers separately: public test and QU test, each with a confusion matrix.
 - Remove corrupt files and near-duplicates (perceptual hash); no near-duplicate pair across train/test.
   Duplicate groups (`dup_group`), across all sources of a head: same Mendeley/Roboflow stem before

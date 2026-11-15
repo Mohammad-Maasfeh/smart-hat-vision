@@ -1,31 +1,37 @@
 """
 Step 3: choose, with 5-fold cross-validation on train + val, (1) how much the QU photos count in training,
-(2) SVM or fine-tuned ResNet-18, and (3) how sure the kept model must be before the voice speaks. The test
-sets are never used.
+(2) how to fine-tune (stairs: the options of finetune_options), (3) SVM or fine-tuned ResNet-18, and (4) how sure
+the kept model must be before the voice speaks. The test sets (and the QU "final" places) are never used.
   - folds (cv_folds in config/train.yaml): stratified by class, seed 42, a whole duplicate / near-copy group,
     Mendeley WhatsApp series or QU place in one fold (split_group in src/dataset.py); the SAME folds for all
   - in every fold the other folds are the training data; 10 % of it (grouped the same way, like
-    05_make_splits.py) is the inner val split. Four versions are trained exactly like 20_train_svm.py and
-    21_finetune.py (same code: src/models/train.py): SVM and fine-tuned, each with the QU train photos counted
-    once or 3 times (qu_weights: oversampling, only in the training part). All four predict the held-out fold.
-  - (1) QU weight, per model: the weight that does better on the QU photos of the held-out folds (choose_by
-    on those photos only; a tie keeps weight 1)
-  - (2) model: SVM or fine-tuned (each with its weight), compared on all held-out photos in the order of
-    choose_by: stairs: fewest "down" called "none" (no warning at the top of the stairs), then down recall,
-    then accuracy; place: macro F1. A tie keeps the simpler SVM.
-  - (3) the speak thresholds of the kept model, one per class the voice can say (not stairs "none", not place
-    "other"): the smallest probability for which a SPOKEN class is right on at least speak_min_precision (0.95)
-    of the held-out photos (speak_threshold in src/models/train.py). They go into config/app.yaml
-    (speak_min_prob, printed at the end); the app and 23_evaluate.py use them
-  -> also data/processed/<head>_cv_probs.npz: the held-out probabilities of every version
-  -> results/<head>_choice.json (kept model, QU weight per model, speak thresholds; read by 20, 21, 23, 25, 30
-     and the app)
-  --thresholds-only: only (3) again, from the saved held-out probabilities (no training)
-Time on the CPU: 10 fine-tunings (5 folds x 2 weights), about 30 min for stairs and 40 min for place.
+    05_make_splits.py) is the inner val split (SVM kernel / C, early stopping). Every version is trained exactly
+    like 20_train_svm.py / 21_finetune.py (same code: src/models/train.py) and predicts the held-out fold:
+      SVM with the QU train photos counted once or 3 times (qu_weights: oversampling, training part only);
+      fine-tuned "now" (the settings of config/train.yaml) with QU weight 1 and 3;
+      stairs: each option of finetune_options (ONE setting changed), with QU weight options_qu_weight; then the
+      options that did better than "now" (same weight) all together, as one more version
+  - every version gets its own speak thresholds (speak_threshold in src/models/train.py: per class the smallest
+    probability at which a SPOKEN class is right on >= speak_min_precision of the held-out photos)
+  - scores (choose_by, compared in this order, the next one only on a tie), on the QU photos of the held-out
+    folds ("on QU") and on all held-out photos:
+      stairs: down_spoken = real down photos the voice says "down" at the version's own thresholds, then
+              recall_down (top class), then accuracy
+      place:  macro F1
+  - (1)+(2) per model (SVM / fine-tuned): the version that does best ON QU (a tie keeps the earlier one in the
+    list above: weight 1 before 3, "now" before the options)
+  - (3) SVM or fine-tuned (each its best version), on ALL held-out photos (a tie keeps the simpler SVM)
+  - (4) the speak thresholds of the kept version go into config/app.yaml (speak_min_prob, printed at the end)
+  -> data/processed/<head>_cv_probs.npz: the held-out probabilities of every version
+  -> results/<head>_choice.json: kept model, QU weight per model, fine-tuning settings, speak thresholds, the
+     scores of every version (read by 20, 21, 23, 25, 30 and the app)
+  --thresholds-only: only (4) again, from the saved held-out probabilities (no training)
+Time on the CPU: about 25 min per fine-tuned version (5 folds), more with layer3 or more epochs.
 
-Run after 05_make_splits.py, BEFORE 20_train_svm.py and 21_finetune.py (they use the chosen QU weight):
+Run after 05_make_splits.py, BEFORE 20_train_svm.py and 21_finetune.py (they use the choice):
     python scripts/22_choose_model.py --head stairs
 """
+import re
 import sys
 import json
 import time
@@ -42,9 +48,8 @@ from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, split_group, train_val_id  # noqa: E402
 from src.models.features import EVAL_TRANSFORM, cached_features  # noqa: E402
 from src.models.train import (finetune, load_photos, oversample_qu, say, speak_report, speak_threshold,  # noqa: E402
-                              svm_probs, train_svm)
+                              spoken, svm_probs, train_svm)
 
-MODELS = ["SVM", "fine-tuned"]
 NEVER_SAID = ("none", "other")                        # stairs "none" and place "other" are never spoken
 
 
@@ -54,9 +59,10 @@ def folds(rows, k, seed):
     return list(sgkf.split(np.zeros(len(rows)), [r["label"] for r in rows], [split_group(r) for r in rows]))
 
 
-def score(name, true, pred, classes):
+def score(name, true, pred, said, classes):
     """One number from held-out predictions, higher = better: accuracy, macro_f1 (over the classes that are
-    there), recall_<class>, or fewer_<a>_as_<b> = minus the number of <a> photos called <b>."""
+    there), recall_<class> (top class), fewer_<a>_as_<b> (minus the <a> photos called <b>), or <class>_spoken
+    (the real <class> photos the voice says, at the version's speak thresholds)."""
     if name == "accuracy":
         return accuracy_score(true, pred)
     if name == "macro_f1":
@@ -65,13 +71,10 @@ def score(name, true, pred, classes):
         return recall_score(true, pred, labels=[name[7:]], average="macro", zero_division=0)
     if name.startswith("fewer_") and "_as_" in name:
         a, b = name[6:].split("_as_")
-        return -int(((np.asarray(true) == a) & (np.asarray(pred) == b)).sum())
+        return -int(((true == a) & (pred == b)).sum())
+    if name.endswith("_spoken") and name[:-7] in classes:
+        return int(((true == name[:-7]) & (said == name[:-7])).sum())
     sys.exit(f"config/train.yaml choose_by: unknown score '{name}'")
-
-
-def rank(true, pred, choose_by, classes):
-    """The numbers of choose_by, compared in this order (Python compares lists element by element)."""
-    return [round(float(score(n, true, pred, classes)), 4) for n in choose_by]
 
 
 def net_probs(model, photos):
@@ -86,7 +89,7 @@ def net_probs(model, photos):
 
 
 def speak_settings(p, labels, is_qu, classes, target):
-    """(3) The speak threshold of every class the voice can say, and what the voice does with the held-out
+    """The speak threshold of every class the voice can say, and what the voice does with the held-out
     photos at these thresholds (all of them, and the QU photos alone)."""
     thresholds = {c: speak_threshold(p, labels, classes, c, target) for c in classes if c not in NEVER_SAID}
     return thresholds, {"all held-out photos": speak_report(p, labels, classes, thresholds),
@@ -105,9 +108,9 @@ def print_speak(out):
                                     for c, r in report.items()))
 
 
-def key(model, weight):
-    """The name of a version in data/processed/<head>_cv_probs.npz"""
-    return f"{model.replace('-', '_')}_w{weight}"
+def key(name):
+    """The name of a version in data/processed/<head>_cv_probs.npz ("fine-tuned now, QU 3" -> "fine_tuned_now_QU_3")"""
+    return re.sub(r"[^A-Za-z0-9+]+", "_", name)
 
 
 if __name__ == "__main__":
@@ -122,9 +125,9 @@ if __name__ == "__main__":
     seed = data_cfg["seed"]
     classes = HEAD_CLASSES[head]
     choose_by = cfg["choose_by"][head]
-    weights = cfg["qu_weights"]
+    target = cfg["speak_min_precision"]
 
-    # train + val photos (public and QU train); the test sets stay out
+    # train + val photos (public and QU train); the test sets and the QU "final" places stay out
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
     idx = [i for i, r in enumerate(manifest) if r["split"] in ("train", "val")]
     rows = [manifest[i] for i in idx]
@@ -138,95 +141,116 @@ if __name__ == "__main__":
         saved = np.load(PROCESSED / f"{head}_cv_probs.npz")
         if out["train_val_id"] != train_val_id(manifest) or list(saved["paths"]) != [r["path"] for r in rows]:
             sys.exit("the saved cross-validation was made on other train / val photos: run without --thresholds-only")
-        out["speak_min_precision"] = cfg["speak_min_precision"]
+        out["speak_min_precision"] = target
         out["speak_thresholds"], out["speak_on_held_out"] = speak_settings(
-            saved[key(out["kept"], out["qu_weight"][out["kept"]])], labels, is_qu, classes, cfg["speak_min_precision"])
+            saved[key(out["kept_version"])], labels, is_qu, classes, target)
         choice_path.write_text(json.dumps(out, indent=2))
         print_speak(out)
         sys.exit(0)
 
     X = cached_features(head, [r["path"] for r in manifest])[idx]   # SVM: frozen features (cache of the manifest)
-    say(f"{head}: {len(rows)} train + val photos ({is_qu.sum()} QU), {cfg['cv_folds']} folds, QU weights {weights}, "
-        f"choose by {choose_by}; loading photos ...")
+    options = cfg["finetune_options"].get(head) or {}
+    say(f"{head}: {len(rows)} train + val photos ({is_qu.sum()} QU), {cfg['cv_folds']} folds, QU weights "
+        f"{cfg['qu_weights']}, fine-tuning options {list(options)}, choose by {choose_by}; loading photos ...")
     photos = load_photos(rows)
     for r, i in zip(rows, range(len(rows))):
         r["i"] = i                                   # row number, to find the photo again after oversampling
 
-    configs = [(m, w) for m in MODELS for w in weights]
-    probs = {c: np.zeros((len(rows), len(classes))) for c in configs}
-    per_fold = []
-    t_start = time.time()
-    for k, (fit, held) in enumerate(folds(rows, cfg["cv_folds"], seed), start=1):
-        # inner split of the training folds: about 10 % val, for SVM kernel / C and for early stopping
+    # the folds, and the inner train / val split of every fold (about 10 % val)
+    splits = []
+    for fit, held in folds(rows, cfg["cv_folds"], seed):
         inner_train, inner_val = folds([rows[i] for i in fit], round(1 / data_cfg["val_fraction_of_train"]), seed)[0]
-        tr, va = fit[inner_train], fit[inner_val]
-        say(f"\n== fold {k} / {cfg['cv_folds']}: train {len(tr)} ({is_qu[tr].sum()} QU), val {len(va)}, "
-            f"held out {len(held)} ({is_qu[held].sum()} QU) ==")
-        t0 = time.time()
-        fold = {"fold": k, "held_out": len(held), "held_out_qu": int(is_qu[held].sum())}
-        for w in weights:
-            tr_w = np.array([r["i"] for r in oversample_qu([rows[i] for i in tr], w)])   # QU photos w times
-            # SVM, like 20_train_svm.py
-            svm, kernel, C, _, _ = train_svm(X[tr_w], labels[tr_w], X[va], labels[va], cfg, log=lambda text: None)
-            probs[("SVM", w)][held] = svm_probs(svm, X[held], classes)
-            # fine-tuned ResNet-18, like 21_finetune.py
-            model, best_epoch, _, history, _ = finetune(
-                [photos[i] for i in tr_w], [classes.index(labels[i]) for i in tr_w],
-                [photos[i] for i in va], [classes.index(labels[i]) for i in va], len(classes), cfg, seed)
-            probs[("fine-tuned", w)][held] = net_probs(model, [photos[i] for i in held])
-            fold[f"weight {w}"] = {"svm": f"{kernel}, C={C}", "best_epoch": best_epoch, "epochs_run": len(history)}
-            for m in MODELS:
-                pred = np.array(classes)[probs[(m, w)][held].argmax(1)]
-                fold[f"weight {w}"][f"{m} accuracy"] = round(accuracy_score(labels[held], pred), 4)
-        fold["minutes"] = round((time.time() - t0) / 60, 1)
-        per_fold.append(fold)
-        say(f"fold {k}: " + "; ".join(f"weight {w}: SVM {fold[f'weight {w}']['SVM accuracy']:.3f}, fine-tuned "
-                                      f"{fold[f'weight {w}']['fine-tuned accuracy']:.3f}" for w in weights)
-            + f" ({fold['minutes']} min)")
-        if k == 1:
-            say(f"-> all {cfg['cv_folds']} folds about {fold['minutes'] * cfg['cv_folds']:.0f} min")
+        splits.append((fit[inner_train], fit[inner_val], held))
+    t_start = time.time()
+    probs, info, scores = {}, {}, {}
 
-    # score every version on all held-out photos and on the QU held-out photos alone
-    scores = {}
-    for (m, w), p in probs.items():
+    def evaluate(name, p):
+        """The scores of one version, on all held-out photos and on the QU ones alone."""
         pred = np.array(classes)[p.argmax(1)]
-        scores[f"{m}, QU weight {w}"] = {
-            "accuracy": round(score("accuracy", labels, pred, classes), 4),
-            "macro_f1": round(score("macro_f1", labels, pred, classes), 4),
-            "recall": {c: round(score("recall_" + c, labels, pred, classes), 4) for c in classes},
-            "rank": rank(labels, pred, choose_by, classes),
-            "rank_on_qu": rank(labels[is_qu], pred[is_qu], choose_by, classes),
-            "accuracy_on_qu": round(score("accuracy", labels[is_qu], pred[is_qu], classes), 4),
+        thresholds, report = speak_settings(p, labels, is_qu, classes, target)
+        said = spoken(p, classes, thresholds)
+        scores[name] = {
+            "rank": [round(float(score(n, labels, pred, said, classes)), 4) for n in choose_by],
+            "rank_on_qu": [round(float(score(n, labels[is_qu], pred[is_qu], said[is_qu], classes)), 4) for n in choose_by],
+            "accuracy": round(score("accuracy", labels, pred, said, classes), 4),
+            "accuracy_on_qu": round(score("accuracy", labels[is_qu], pred[is_qu], said[is_qu], classes), 4),
+            "macro_f1": round(score("macro_f1", labels, pred, said, classes), 4),
+            "recall": {c: round(score("recall_" + c, labels, pred, said, classes), 4) for c in classes},
+            "recall_on_qu": {c: round(score("recall_" + c, labels[is_qu], pred[is_qu], said[is_qu], classes), 4)
+                             for c in classes},
+            "speak_thresholds": thresholds, "speak_on_held_out": report,
             "confusion": confusion_matrix(labels, pred, labels=classes).tolist(),
             "confusion_on_qu": confusion_matrix(labels[is_qu], pred[is_qu], labels=classes).tolist()}
+        say(f"{name}: rank {scores[name]['rank']} | on QU {scores[name]['rank_on_qu']} "
+            f"({info[name]['minutes']} min)")
 
-    # (1) QU weight per model: better on the QU held-out photos (a tie keeps weight 1)
-    qu_weight = {}
-    for m in MODELS:
-        best = weights[0]
-        for w in weights[1:]:
-            if scores[f"{m}, QU weight {w}"]["rank_on_qu"] > scores[f"{m}, QU weight {best}"]["rank_on_qu"]:
-                best = w
-        qu_weight[m] = best
-    # (2) model: on all held-out photos, each with its weight (a tie keeps the SVM)
-    better = scores[f"fine-tuned, QU weight {qu_weight['fine-tuned']}"]["rank"] > \
-        scores[f"SVM, QU weight {qu_weight['SVM']}"]["rank"]
-    kept = "fine-tuned" if better else "SVM"
-    # (3) the speak thresholds of the kept model
-    out = {"kept": kept, "qu_weight": qu_weight, "choose_by": choose_by, "folds": cfg["cv_folds"],
+    # SVM with every QU weight (fast)
+    for w in cfg["qu_weights"]:
+        name, t0 = f"SVM, QU {w}", time.time()
+        probs[name], info[name] = np.zeros((len(rows), len(classes))), {"model": "SVM", "qu_weight": w, "folds": []}
+        for tr, va, held in splits:
+            tr_w = np.array([r["i"] for r in oversample_qu([rows[i] for i in tr], w)])   # QU photos w times
+            svm, kernel, C, _, _ = train_svm(X[tr_w], labels[tr_w], X[va], labels[va], cfg, log=lambda text: None)
+            probs[name][held] = svm_probs(svm, X[held], classes)
+            info[name]["folds"].append(f"{kernel}, C={C}")
+        info[name]["minutes"] = round((time.time() - t0) / 60, 1)
+        evaluate(name, probs[name])
+
+    def cross_validate(name, settings, w):
+        """One fine-tuned version (config/train.yaml changed by `settings`) over all folds."""
+        run_cfg, t0 = {**cfg, **settings}, time.time()
+        probs[name] = np.zeros((len(rows), len(classes)))
+        info[name] = {"model": "fine-tuned", "qu_weight": w, "settings": settings, "folds": []}
+        for k, (tr, va, held) in enumerate(splits, start=1):
+            say(f"\n== {name}: fold {k} / {len(splits)}, train {len(tr)} ({is_qu[tr].sum()} QU), val {len(va)}, "
+                f"held out {len(held)} ({is_qu[held].sum()} QU) ==")
+            tr_w = np.array([r["i"] for r in oversample_qu([rows[i] for i in tr], w)])
+            model, best_epoch, _, history, _ = finetune(
+                [photos[i] for i in tr_w], [classes.index(labels[i]) for i in tr_w],
+                [photos[i] for i in va], [classes.index(labels[i]) for i in va], classes, run_cfg, seed)
+            probs[name][held] = net_probs(model, [photos[i] for i in held])
+            info[name]["folds"].append({"best_epoch": best_epoch, "epochs_run": len(history)})
+        info[name]["minutes"] = round((time.time() - t0) / 60, 1)
+        evaluate(name, probs[name])
+
+    # fine-tuned "now" with every QU weight, then each option (one setting changed), then the better ones together
+    for w in cfg["qu_weights"]:
+        cross_validate(f"fine-tuned now, QU {w}", {}, w)
+    w_opt = cfg["options_qu_weight"]
+    better = []
+    for option, settings in options.items():
+        cross_validate(f"fine-tuned {option}, QU {w_opt}", settings, w_opt)
+        if scores[f"fine-tuned {option}, QU {w_opt}"]["rank_on_qu"] > scores[f"fine-tuned now, QU {w_opt}"]["rank_on_qu"]:
+            better.append(option)
+    if len(better) >= 2:
+        together = {k: v for option in better for k, v in options[option].items()}
+        cross_validate(f"fine-tuned {'+'.join(better)}, QU {w_opt}", together, w_opt)
+
+    # (1)+(2) per model the best version on the QU held-out photos (a tie keeps the earlier one)
+    best = {}
+    for name in scores:                              # in the order they were trained
+        m = info[name]["model"]
+        if m not in best or scores[name]["rank_on_qu"] > scores[best[m]]["rank_on_qu"]:
+            best[m] = name
+    # (3) SVM or fine-tuned on all held-out photos (a tie keeps the SVM)
+    kept = "fine-tuned" if scores[best["fine-tuned"]]["rank"] > scores[best["SVM"]]["rank"] else "SVM"
+    out = {"kept": kept, "kept_version": best[kept],
+           "qu_weight": {m: info[best[m]]["qu_weight"] for m in best},
+           "finetune_version": best["fine-tuned"], "finetune_settings": info[best["fine-tuned"]]["settings"],
+           "options_better_than_now": better, "choose_by": choose_by, "folds": cfg["cv_folds"],
            "photos": len(rows), "qu_photos": int(is_qu.sum()), "train_val_id": train_val_id(manifest),
-           "speak_min_precision": cfg["speak_min_precision"]}
-    out["speak_thresholds"], out["speak_on_held_out"] = speak_settings(
-        probs[(kept, qu_weight[kept])], labels, is_qu, classes, cfg["speak_min_precision"])
-    out.update({"minutes": round((time.time() - t_start) / 60, 1), "scores": scores, "per_fold": per_fold})
+           "speak_min_precision": target,
+           "speak_thresholds": scores[best[kept]]["speak_thresholds"],
+           "speak_on_held_out": scores[best[kept]]["speak_on_held_out"],
+           "minutes": round((time.time() - t_start) / 60, 1), "scores": scores, "versions": info}
     np.savez(PROCESSED / f"{head}_cv_probs.npz", paths=np.array([r["path"] for r in rows]), labels=labels,
-             **{key(m, w): p_ for (m, w), p_ in probs.items()})
+             **{key(name): p for name, p in probs.items()})
     (ROOT / "results" / f"{head}_choice.json").write_text(json.dumps(out, indent=2))
 
     say("")
     for name, s in scores.items():
-        say(f"{name:26s} rank {s['rank']} | on QU {s['rank_on_qu']} | accuracy {s['accuracy']:.3f}, "
-            f"macro F1 {s['macro_f1']:.3f}")
-    say(f"QU weight: {qu_weight}; kept: {kept}")
+        say(f"{name:40s} rank {s['rank']} | on QU {s['rank_on_qu']} | accuracy {s['accuracy']:.3f} "
+            f"(QU {s['accuracy_on_qu']:.3f}), macro F1 {s['macro_f1']:.3f}")
+    say(f"options better than now on QU: {better}; best per model: {best}; kept: {kept} ({best[kept]})")
     print_speak(out)
     say(f"{out['minutes']:.0f} min; wrote results/{head}_choice.json and data/processed/{head}_cv_probs.npz")

@@ -1,9 +1,11 @@
 """
 Step 3: fine-tune ResNet-18 (ImageNet) for one head, on the CPU.
-  - new last layer (fc) with one output per class; everything frozen except layer4 and fc (CPU rule)
-  - augmentation on train only: random resized crop, mirror, rotation up to 10 degrees,
-    brightness / contrast jitter, slight blur
-  - class weights in the loss (classes are unbalanced), AdamW, early stopping on val accuracy
+  - the settings of config/train.yaml, changed by the fine-tuning option 22_choose_model.py chose
+    (finetune_settings in results/<head>_choice.json): which layers learn (layer4 + fc, or also layer3),
+    epochs and early stopping (val accuracy or val loss), augmentation (basic, or "hat": stronger, like the
+    hat camera), extra class weight
+  - new last layer (fc) with one output per class; the other layers stay frozen
+  - class weights in the loss (classes are unbalanced), AdamW
   - epoch 1 is timed first: if all epochs would take longer than max_minutes_per_head, it stops
   The training loop itself is in src/models/train.py (22_choose_model.py uses the same one).
   - the QU train photos count as many times as 22_choose_model.py chose for the fine-tuned model (run 22 first)
@@ -29,7 +31,7 @@ sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv  # noqa: E402
 from src.models.features import EVAL_TRANSFORM      # noqa: E402
-from src.models.heads import qu_weight             # noqa: E402
+from src.models.heads import choice_setting, qu_weight  # noqa: E402
 from src.models.train import finetune, load_photos, oversample_qu  # noqa: E402
 
 
@@ -70,7 +72,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--head", choices=list(HEAD_CLASSES), required=True)
     head = parser.parse_args().head
-    cfg = load_config("train")
+    settings = choice_setting(head, "finetune_settings", {})      # chosen by 22 (cross-validation)
+    cfg = {**load_config("train"), **settings}
     seed = load_config("data")["seed"]
     classes = HEAD_CLASSES[head]
 
@@ -81,13 +84,14 @@ if __name__ == "__main__":
     val_rows = [r for r in manifest if r["split"] == "val"]
     train_labels = [classes.index(r["label"]) for r in train_rows]
     val_labels = [classes.index(r["label"]) for r in val_rows]
-    print(f"{head}: loading {len(train_rows)} train (QU photos counted {w} times) and {len(val_rows)} val photos ...")
+    print(f"{head}: loading {len(train_rows)} train (QU photos counted {w} times) and {len(val_rows)} val photos; "
+          f"settings chosen by 22: {settings or 'none (config/train.yaml as it is)'} ...")
     train_photos, val_photos = load_photos(train_rows), load_photos(val_rows)
 
     # fine-tune (src/models/train.py): early stopping on val, the best epoch's weights come back
     t_start = time.time()
     model, best_epoch, best_acc, history, weights = finetune(
-        train_photos, train_labels, val_photos, val_labels, len(classes), cfg, seed, cfg["max_minutes_per_head"])
+        train_photos, train_labels, val_photos, val_labels, classes, cfg, seed, cfg["max_minutes_per_head"])
     print("class weights:", {c: round(float(w), 2) for c, w in zip(classes, weights)})
     minutes = (time.time() - t_start) / 60
     torch.save(model.state_dict(), ROOT / "models" / f"{head}_resnet18.pt")
@@ -95,6 +99,8 @@ if __name__ == "__main__":
     diff, same = export_onnx(model, val_photos)
     plot_curves(history)
     (ROOT / "results" / f"{head}_finetune.json").write_text(json.dumps({
-        "best_epoch": best_epoch, "val_accuracy": round(best_acc, 4), "minutes": round(minutes, 1),
+        "settings": {"chosen_by_22": settings, **{k: cfg[k] for k in ("train_layers", "epochs", "patience", "stop_on",
+                                                                     "augment", "extra_class_weight")}},
+        "qu_weight": w, "best_epoch": best_epoch, "val_accuracy": round(best_acc, 4), "minutes": round(minutes, 1),
         "class_weights": dict(zip(classes, [round(float(w), 3) for w in weights])),
         "onnx_max_difference": diff, "onnx_same_class": same, "history": history}, indent=2))

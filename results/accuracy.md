@@ -1,19 +1,45 @@
-# Step 3: accuracy of the two heads (QU photos, before and after the fixes)
+# Step 3: accuracy of the two heads (v3: speak thresholds, stairs training options)
 
-Dates: v1 2026-11-11 (QU photos + retrain), v2 2026-11-12 (safety-first stairs + QU weighting). Trained and
-tested on the **CPU**, plugged in. Data: `data/processed/<head>_manifest.csv`, public photos (team-checked) plus our
-QU hat-camera photos. Scripts: `22_choose_model.py` (choices, 5-fold cross-validation), `20_train_svm.py`,
-`21_finetune.py`, `23_evaluate.py` (numbers in `results/<head>_metrics.json`), `25_qu_mistakes.py`.
+Dates: v1 2026-11-11 (QU photos + retrain), v2 2026-11-12 (safety-first stairs + QU weighting), **v3 2026-11-15**
+(the voice speaks only when certain; stairs fine-tuning options compared). Trained and tested on the **CPU**,
+plugged in. Data: `data/processed/<head>_manifest.csv`, public photos (team-checked) plus our QU hat-camera photos.
+Scripts: `22_choose_model.py` (choices, 5-fold cross-validation), `20_train_svm.py`, `21_finetune.py`,
+`23_evaluate.py` (numbers in `results/<head>_metrics.json`), `25_qu_mistakes.py`.
 
-**Honest reporting.** We have now looked at the QU test set twice: **QU test v1** (before the fixes) and **QU test
-v2** (after the fixes). The fixes were chosen by cross-validation on train + val, not by the test set. New
-staircases will come later as a final test that nobody looks at before the end.
+## Summary (test photos only, the kept models; the % = photos whose top answer is right)
 
-- Three numbers per head: **public test**, **QU test**, and **combined test** (public + QU photos together).
+| head | public test | QU test | combined test |
+|---|---|---|---|
+| stairs (fine-tuned) | **98.0 %** (102 photos) | **85.7 %** (119) | **91.4 %** (221) |
+| place (fine-tuned) | **86.5 %** (148) | **69.5 %** (82) | **80.4 %** (230) |
+
+| class | public test | QU test | combined test |
+|---|---|---|---|
+| stairs up | 98 % (43) | 100 % (22) | 98 % (65) |
+| stairs down | 100 % (15) | **26 % (23)** | 55 % (38) |
+| stairs none | 98 % (44) | 100 % (74) | 99 % (118) |
+| corridor | 97 % (31) | 96 % (26) | 96 % (57) |
+| elevator | 100 % (9) | 1 of 2 (**2**: too few) | 91 % (11) |
+| classroom | 85 % (26) | 66 % (38) | 73 % (64) |
+| office | 92 % (24) | no QU photos (**0**) | 92 % (24) |
+| bathroom | 86 % (28) | 38 % (16; one bathroom only) | 68 % (44) |
+| other | 70 % (30) | no QU photos (**0**) | 70 % (30) |
+
+Too few QU photos to trust the %: **elevator (2), office (0), other (0)**; bathroom (16) and stairs down (23) are
+from one bathroom and five staircases, so their QU % says more about those places than about QU in general
+(95 % uncertainty about +-20 points). These are the models' top answers; what the voice SAYS is below (it stays
+silent when it is not sure).
+
+**Honest reporting.** We have now looked at the QU test set three times: v1 (before the fixes), v2 (after the
+fixes) and v3. All choices of v3 were made by cross-validation on train + val, never by a test set. **The v3 models
+are exactly the v2 models** (same settings won, same data, same seed: identical weights), so the v3 test numbers of
+the models are the v2 ones; what is new is what the voice says. New staircases will come as a final test that
+nobody looks at before the end (the "final" split, `scripts/11_frames_from_video.py`).
+
 - Uncertainty (95 %): about +-4 points for the 221 / 230 combined photos, +-6 for 100 to 150 photos, +-10 for the 82
   QU place photos, +-15 to 25 for one class with 15 to 40 photos.
 
-## Data (the same for v1 and v2)
+## Data (the same for v1, v2 and v3)
 
 QU photos: 248 hat-camera photos (1280x720) in 25 places for the stairs head (11 staircases, 14 rooms /
 corridors without stairs) and 15 places for the place head. A place is entirely train or entirely test
@@ -39,50 +65,53 @@ corridors without stairs) and 15 places for the place head. A place is entirely 
 - **About half of the QU staircases are in train on purpose** (6 of 11, 69 of 115 up / down photos): "down" is the
   weak class and the model must learn the hat's view of stairs. The rooms follow the usual rule (most in test).
 
-## What changed from v1 to v2 (all chosen by cross-validation, never by a test set)
+## What changed in v3 (all chosen by cross-validation, never by a test set)
 
-1. **Tie rule** in early stopping: same val accuracy -> the epoch with the lower val loss. The v1 stairs model
-   was kept at epoch 1 (train accuracy 0.80); v2 stops at epoch 7 of 11.
-2. **Safety-first stairs choice**: stairs versions ranked by the number of "down" photos called "none" first (no
-   warning at the top of the stairs), then down recall, then accuracy. Place: macro F1 (unchanged).
-3. **QU weighting**: the QU train photos counted once or 3 times (oversampling), compared inside the
-   cross-validation on the QU photos of the held-out folds (folds keep each place together).
-4. **Down safety threshold** t: the stairs head says "stairs" with direction "down" when P(down) >= t even if it
-   is not the top class. t = the largest value giving down recall >= 0.90 on the held-out folds: **t = 0.141**.
-5. **Direction only when sure**: the direction ("up" / "down") is said only when it has at least a share s of
-   P(up) + P(down); otherwise the hat says **"stairs ahead, careful"**. s = the smallest share for which a spoken
-   direction is right on >= 95 % of the held-out stairs photos: **s = 0.932** (`config/app.yaml`).
+1. **The voice speaks only when certain**: per class a speak threshold, the smallest probability at which a spoken
+   message is right on >= 95 % of the held-out photos (`speak_min_prob` in `config/app.yaml`). The app averages
+   the probabilities over 0.6 s (stairs) / 2 s (place) first. It replaces v2's down rule (P(down) >= 0.141) and
+   direction share ("stairs ahead, careful" is gone). Details and the other voice rules: `results/live_test.md`,
+   "Voice: speak only when certain".
+2. **Stairs ranking**: the real down photos the voice says "down" (at the version's own thresholds), then down
+   recall, then accuracy. Per model the best version on the **QU** held-out photos, then SVM or fine-tuned on all
+   held-out photos.
+3. **Four fine-tuning options for the stairs head**, each changing ONE thing of the v2 settings, all with the QU
+   photos counted 3 times; the ones better than v2 on the QU held-out photos would then be tried together:
+   - **layer3**: layer3 learns too (not only layer4 + the last layer);
+   - **longer**: up to 30 epochs (was 15), early stopping on val loss (was val accuracy), patience 6;
+   - **hat_augment**: augmentation like the hat camera: random crop and zoom down to 35 % of the photo, small
+     perspective change, brightness +-50 %, contrast, saturation, motion blur (a 5 to 11 px line in a random
+     direction, 30 % of the photos);
+   - **down_weight**: "down" counts 2 times more in the loss, on top of the class weights.
 
-## Model choice v2 (`22_choose_model.py`, 5-fold cross-validation on train + val)
+## Model choice v3 (`22_choose_model.py`, 5-fold cross-validation on train + val)
 
-Stairs (1 033 photos, 114 QU): rank = (minus "down" called "none", down recall, accuracy), higher is better.
+Stairs: 1 033 train + val photos, 114 QU (32 QU down). Each version gets its own speak thresholds (up / down).
 
-| version | all held-out photos | QU held-out photos | accuracy |
-|---|---|---|---|
-| SVM, QU weight 1 | -9, 0.621, 0.880 | -3, 0.500, 0.728 | 0.880 |
-| SVM, QU weight 3 | -9, 0.608, 0.875 | -3, 0.438, 0.702 | 0.875 |
-| fine-tuned, QU weight 1 | -15, 0.693, 0.897 | -7, 0.406, 0.719 | 0.897 |
-| **fine-tuned, QU weight 3** | **-8, 0.819, 0.913** | -5, 0.781, 0.816 | 0.913 |
+| version | thresholds up / down | down spoken (of 166) | **QU down spoken (of 32)** | down recall | QU down recall | accuracy | QU accuracy | minutes |
+|---|---|---|---|---|---|---|---|---|
+| SVM, QU 1 | 0.716 / 0.758 | 4 | 0 | 0.62 | 0.50 | 0.880 | 0.728 | 0.0 |
+| SVM, QU 3 | 0.716 / 0.745 | 19 | 0 | 0.61 | 0.44 | 0.875 | 0.702 | 0.1 |
+| fine-tuned v2 settings, QU 1 | 0.935 / 0.988 | 59 | 5 | 0.69 | 0.41 | 0.897 | 0.719 | 23 |
+| **fine-tuned v2 settings, QU 3 (kept)** | **0.758 / 0.96** | **100** | **16** | **0.82** | **0.78** | 0.913 | 0.816 | 30 |
+| + layer3 | 0.844 / 0.978 | 75 | 7 | 0.70 | 0.66 | 0.901 | 0.816 | 38 |
+| + longer | 0.891 / 0.934 | 102 | 12 | 0.78 | 0.62 | **0.920** | **0.842** | 46 |
+| + hat_augment | 0.98 / 0.942 | 79 | 8 | 0.69 | 0.44 | 0.909 | 0.728 | 31 |
+| + down_weight | 0.856 / 0.981 | 80 | 8 | 0.77 | 0.72 | 0.913 | 0.807 | 28 |
 
-QU weight: SVM 1, fine-tuned **3** (on the QU held-out photos the fine-tuned model finds 0.78 of the down photos
-with weight 3, 0.41 with weight 1). Kept: **fine-tuned, QU weight 3** (8 "down" called "none" against 9 for the
-SVM).
+**None of the four options did better than the v2 settings on the QU held-out photos** (16 QU down photos spoken
+"down", QU down recall 0.78), so none was tried together and **the v2 settings stay** (the kept version is the v2
+one; `results/stairs_choice.json`). "longer" was slightly better on all held-out photos (102 down spoken,
+accuracy 0.920) but worse on the QU ones (12, 0.62). The SVM never says "down" on a QU photo at its thresholds.
+The differences come from 32 QU down photos in 6 staircases, so they are uncertain, but every option lost on both
+QU numbers. Run time: 195 min.
 
-Effect of the two rules on the held-out photos (kept model):
+Place (1 375 photos, 48 QU; no options): macro F1 SVM 0.834 (QU 1) / 0.840 (QU 3), fine-tuned **0.856 (QU 1)** /
+0.849 (QU 3); kept: **fine-tuned, QU weight 1**, the same as v1 and v2 (69 min). Every fold gave exactly the v2
+numbers.
 
-| held-out photos | plain model | + down rule (t = 0.141) | + direction share (s = 0.932) = the app |
-|---|---|---|---|
-| down (166): down / careful / up / nothing | 136 / 0 / 22 / 8 | 150 / 0 / 13 / 3 | 115 / 37 / 11 / 3 |
-| up (431): down / careful / up / nothing | 39 / 0 / 379 / 13 | 80 / 0 / 338 / 13 | 12 / 82 / 324 / 13 |
-| none (436): down / careful / up / nothing | 2 / 0 / 6 / 428 | 8 / 0 / 6 / 422 | 5 / 3 / 6 / 422 |
-
-The down rule gives 6 extra false "down" on "none" photos and 41 more "up" photos called "down"; the direction
-share then turns most of the uncertain directions into "stairs ahead, careful".
-
-Place (1 375 photos, 48 QU): macro F1 SVM 0.834 (weight 1) / 0.840 (weight 3), fine-tuned **0.856 (weight 1)** /
-0.849 (weight 3); on the QU held-out photos weight 3 is not better for either model, so both keep weight 1.
-Kept: **fine-tuned, weight 1**, the same as v1: the v2 place models are identical to v1 (same data, same seed, no
-tie in early stopping).
+Retrained with the kept settings (20, 21): **the same weights as v2** for both fine-tuned models (checked tensor by
+tensor) and the same SVM settings.
 
 ## Stairs head (up / down / none)
 
@@ -90,68 +119,73 @@ tie in early stopping).
 |---|---|---|---|
 | v1 SVM | 0.941 | 0.882 | 0.910 |
 | v1 fine-tuned (kept in v1, epoch 1) | 0.912 | 0.874 | 0.891 |
-| v2 SVM (QU weight 1) | 0.951 | 0.882 | 0.914 |
-| v2 fine-tuned (QU weight 3, epoch 7) | **0.980** | 0.857 | 0.914 |
-| v2 fine-tuned + down rule (kept) | 0.961 | 0.866 | 0.909 |
+| v2 = v3 SVM (QU weight 1) | 0.951 | 0.882 | 0.914 |
+| **v2 = v3 fine-tuned (QU weight 3, epoch 7; kept)** | **0.980** | 0.857 | 0.914 |
 
-**QU "down" photos (23, from 5 staircases)**: what each version says
+**What the voice says, v3** (speak thresholds up 0.758, down 0.96; one photo = one check):
 
-| version | "stairs going down" | "stairs ahead, careful" | "stairs going up" | nothing (dangerous) | stairs warned at all |
-|---|---|---|---|---|---|
-| v1 fine-tuned (the v1 app) | 9 | - | 6 | **8** | 15 |
-| v2 fine-tuned | 6 | - | 14 | 3 | 20 |
-| v2 + down rule | 8 | - | 12 | 3 | 20 |
-| **v2 app (down rule + direction share)** | 1 | 10 | 9 | **3** | **20** |
-
-QU down recall: v1 0.39 (9 / 23), v2 + down rule 0.35 (8 / 23), v2 app 0.04 "going down" + 0.43 "careful".
-
-What the v2 app says per test set and true class (`app_answers` in `results/stairs_metrics.json`):
-
-| photos | public test: down / careful / up / nothing | QU test | combined test |
+| photos | public test: right / another class / silent | QU test | combined test |
 |---|---|---|---|
-| down | 14 / 1 / 0 / 0 (of 15) | 1 / 10 / 9 / 3 (of 23) | 15 / 11 / 9 / 3 (of 38) |
-| up | 0 / 4 / 38 / 1 (of 43) | 0 / 1 / 21 / 0 (of 22) | 0 / 5 / 59 / 1 (of 65) |
-| none | 0 / 1 / 0 / 43 (of 44) | 0 / 0 / 0 / 74 (of 74) | 0 / 1 / 0 / 117 (of 118) |
+| up | 41 / 0 / 2 (of 43) | 21 / 0 / 1 (of 22) | 62 / 0 / 3 (of 65) |
+| down | 13 / 0 / 2 (of 15) | **1 / 12 / 10** (of 23) | 14 / 12 / 12 (of 38) |
+| none | no stairs message on any of the 44 | none of the 74 | none of the 118 |
 
-Per QU test staircase, down photos (v2 app): stairA 2 up, 2 nothing (wide steps seen from the top in a big hall);
-stairC 1 up, 3 careful; stairE 4 careful (the model says "down" with P(down) 0.65 to 0.91, under the 0.932 share);
-stairG 4 up (P(up) 0.93 to 0.99: confidently wrong); stairJ 1 down, 3 careful, 2 up, 1 nothing (curved glass).
+A spoken "stairs going down" was right every time (14 of 14); a spoken "stairs going up" was right on all public
+photos but only on 21 of 33 QU photos (the other 12 were down photos).
+
+**QU "down" photos (23, from 5 staircases)**, QU test v1 / v2 / v3:
+
+| version | "stairs going down" | "stairs ahead, careful" | "stairs going up" | nothing | stairs announced at all |
+|---|---|---|---|---|---|
+| v1 fine-tuned (the v1 app) | 9 | - | 6 | 8 | 15 |
+| v2 app (down rule + direction share) | 1 | 10 | 9 | 3 | 20 |
+| **v3 voice (speak only when certain)** | **1** | - | **12** | **10** | 13 |
+
+Per QU test staircase, down photos (v3 voice; P(up), P(down) of the model):
+- stairA: 2 "up" (P(up) 0.92 to 0.97), 2 silent (the model sees no stairs);
+- stairC: 2 "up" (0.89, 0.94), 2 silent (0.55 / 0.40 and 0.24 / 0.75);
+- **stairE: 4 silent**: the model says "down" (P(down) 0.65 to 0.91) but not sure enough for 0.96;
+- **stairG: 4 "up"**, confidently wrong (P(up) 0.93 to 0.99);
+- stairJ: 1 "down" (0.96), 4 "up" (0.89 to 0.98), 2 silent.
+QU up photos: 21 of 22 said "up" (stairJ: 1 silent at 0.53 / 0.47).
 
 What this says:
 
-- **The dangerous mistake went down**: "nothing" on a QU down photo 8 -> 3, so the hat warns of stairs on 20 of 23
-  down photos instead of 15; on photos without stairs it stays silent (74 of 74 QU, 117 of 118 combined).
-- **The direction on QU down photos is still poor**: 9 of 23 are said "going up" with high confidence (stairG,
-  stairA, stairJ), which no threshold can catch; the direction share removes wrong directions on the held-out
-  folds (13 -> 11 down photos, 80 -> 12 up photos said "down") but on the QU test it mostly turns right "down"
-  answers (stairE) into "careful".
-- The cross-validation promised down recall 0.90 with the rule; the QU test staircases reach 0.35: the 5 test
-  staircases look different from the 6 in train (only 23 photos, so this is uncertain, but the gap is large).
-- Public test: the v2 fine-tuned model is the best one so far (0.980, all 15 down photos).
+- **The v3 voice is quieter but not safer on the QU down staircases.** Where the model is unsure (stairE), it is now
+  silent instead of "careful"; where it is confidently wrong (stairG, most of stairA / stairJ), no threshold can
+  catch it, and the v2 direction share had hidden 3 of those as "careful". So 12 of 23 QU down photos are said
+  "stairs going up", and only 1 "stairs going down".
+- On the held-out folds the thresholds keep a spoken message right >= 95 % of the time; on the QU test that holds
+  for "down" (1 of 1) and for no stairs (0 false messages on 74 photos), not for "up" (21 of 33). The QU test
+  staircases look different from the train ones.
+- The training options did not help the QU down photos in the cross-validation; the only fix left is **more QU
+  down photos from more staircases** in train (the team's videos, `11_frames_from_video.py`).
 
-Confusion matrices (rows: SVM, fine-tuned, fine-tuned + down rule; columns: public, QU, combined test):
-![stairs confusion](stairs_confusion.png)
-(v1 matrices: `results/stairs_confusion.png` at commit 7fffe7a.)
+Confusion matrices (rows: SVM, fine-tuned; columns: public, QU, combined test): ![stairs confusion](stairs_confusion.png)
 
 ## Place head (corridor / elevator / classroom / office / bathroom / other)
 
-v1 and v2 are the same models (see "Model choice v2").
+v1, v2 and v3 are the same models.
 
 | model | public test (148) | QU test (82) | combined test (230) |
 |---|---|---|---|
-| SVM (v1 = v2) | 0.858 | 0.707 | 0.804 |
-| **fine-tuned (kept, v1 = v2)** | 0.865 | 0.695 | 0.804 |
+| SVM (v1 = v2 = v3) | 0.858 | 0.707 | 0.804 |
+| **fine-tuned (kept, v1 = v2 = v3)** | 0.865 | 0.695 | 0.804 |
 
-Per class, fine-tuned (recall; QU test photos in brackets):
+Per class, fine-tuned: top answer right (photos), and **what the voice says** (right / another class / silent):
 
-| class | public test | QU test | combined test |
-|---|---|---|---|
-| corridor | 0.97 (31) | 0.96 (26) | 0.96 (57) |
-| elevator | 1.00 (9) | 1 of 2 (**2**) | 0.91 (11) |
-| classroom | 0.85 (26) | 0.66 (38) | 0.73 (64) |
-| office | 0.92 (24) | no QU photos (**0**) | 0.92 (24) |
-| bathroom | 0.86 (28) | 0.38 (16) | 0.68 (44) |
-| other | 0.70 (30) | no QU photos (**0**) | 0.70 (30) |
+| class | public test | QU test | combined test | voice, public test | voice, QU test |
+|---|---|---|---|---|---|
+| corridor | 0.97 (31) | 0.96 (26) | 0.96 (57) | 26 / 0 / 5 | 23 / 0 / 3 |
+| elevator | 1.00 (9) | 1 of 2 (**2**) | 0.91 (11) | 9 / 0 / 0 | 1 / 0 / 1 |
+| classroom | 0.85 (26) | 0.66 (38) | 0.73 (64) | 20 / 0 / 6 | 23 / 1 / 14 |
+| office | 0.92 (24) | no QU photos (**0**) | 0.92 (24) | 17 / 1 / 6 | - |
+| bathroom | 0.86 (28) | 0.38 (16) | 0.68 (44) | 24 / 0 / 4 | 6 / 6 / 4 |
+| other (never said) | 0.70 (30) | no QU photos (**0**) | 0.70 (30) | 3 said as a room, 27 silent | - |
+
+Precision of a spoken place on the QU test: corridor 0.82 (23 of 28: the other 5 are bathA photos), classroom
+1.00, bathroom 1.00, elevator 1 of 2. Thresholds: corridor 0.893, elevator 0.886, classroom 0.805, office 0.974,
+bathroom 0.345.
 
 - **No QU test photos for office and other, only 2 for elevator**: the QU place number covers corridor,
   classroom and bathroom only.
@@ -162,38 +196,39 @@ Confusion matrices (rows: SVM, fine-tuned; columns: public, QU, combined test): 
 
 ## The 10 worst QU mistakes (`results/qu_mistakes.jpg`)
 
-What the v2 app would say, most confident first ("stairs ahead, careful" on a staircase counts as right):
-7 place mistakes (5 bathA called corridor / elevator, 2 classB called other / office) and 3 stairs mistakes (stairG
-down called "up" twice, stairJ down called "none"), all with confidence 0.98 to 1.00. Full list:
+The kept models' wrong top answers, most confident first, and whether the voice would say them: 7 place
+mistakes (bathA called corridor / elevator, classB called other / office; 6 of them spoken) and 3 stairs mistakes
+(stairG down called "up" twice, spoken; stairJ down called "none", silent), all with confidence 0.98 to 1.00. Of
+all QU test mistakes, 12 of 17 stairs and 7 of 25 place mistakes would be spoken. Full list:
 `results/qu_mistakes.csv`.
 
 ![worst QU mistakes](qu_mistakes.jpg)
 
 ## Open points
 
-1. **QU down direction**: the model is confidently wrong on stairG and part of stairA / stairJ. More QU down
-   photos in train (different staircases) is the only real fix; the final test staircases will show whether the
-   v2 weighting generalises.
-2. The direction share (0.932) is high because the held-out direction errors are confident too: the hat says
-   "stairs ahead, careful" for 37 of 166 held-out down photos and 82 of 431 up photos.
-3. Place on QU: bathroom 0.38; office / other untested on QU.
+1. **QU down staircases**: 12 of 23 QU down photos are said "stairs going up" with high confidence (stairG, stairA,
+   stairJ). Neither thresholds nor the four training options fix this; more QU down photos from more staircases
+   in train is the next step (the team's videos -> `11_frames_from_video.py` -> rebuild -> retrain).
+2. The speak thresholds were set on all held-out photos (mostly public ones, only 114 QU); on the QU photos alone a
+   spoken "up" is right less often. When the videos have added QU photos, the thresholds can be checked again.
+3. Place on QU: bathroom 0.38; office / other / elevator untested on QU.
 
-## Training details (v2)
+## Training details (v3)
 
 | | stairs | place |
 |---|---|---|
 | train / val photos (QU in train) | 941 / 92 (114, counted 3 times for the fine-tuned model) | 1 242 / 133 (48, counted once) |
 | class weights (fine-tuned) | up 0.84, down 1.80, none 0.80 | corridor 0.75, elevator 2.80, classroom 0.91, office 1.06, bathroom 0.93, other 0.84 |
+| fine-tuning settings (chosen by 22) | v2 settings: layer4 + fc, 15 epochs, early stopping on val accuracy (patience 4), basic augmentation | the same |
 | SVM: best on val | RBF, C = 1 (0.935) | RBF, C = 1 (0.917) |
 | fine-tuning: epochs run / best | 11 / 7 (val 0.989) | 14 / 10 (val 0.910) |
-| fine-tuning time | 7.3 min | 9.3 min |
-| 5-fold cross-validation (4 versions) | 52 min (first run), 50 min (second run) | 63 min |
+| fine-tuning time | 6.3 min | 8.7 min |
+| 5-fold cross-validation | 8 versions, 195 min | 4 versions, 69 min |
+| speak thresholds | up 0.758, down 0.96 | corridor 0.893, elevator 0.886, classroom 0.805, office 0.974, bathroom 0.345 |
 | ONNX copy | max difference 6.7e-6, same class | 3.8e-6, same class |
-| choices | t = 0.141, s = 0.932 (`results/stairs_choice.json`, `config/app.yaml`) | |
 
-The held-out probabilities of every version: `data/processed/<head>_cv_probs.npz` (stairs). The cross-validation
-of stairs was run twice (2026-11-11 and 2026-11-12, the second to save these probabilities): the same results to
-the last digit (t = 0.14054568111896515 both times).
+The held-out probabilities of every version: `data/processed/<head>_cv_probs.npz`. Backups of the v2 models:
+`models/v2/` (identical to the v3 ones).
 
 Curves: ![stairs curves](stairs_curves.png) ![place curves](place_curves.png)
 
@@ -204,4 +239,5 @@ Curves: ![stairs curves](stairs_curves.png) ![place curves](place_curves.png)
 | first run, 2026-11-03 | fine-tuned 0.930 (kept), SVM 0.895 | SVM 0.873 (kept), fine-tuned 0.892 | `results/accuracy.md` at commit 3fbbb17 |
 | data round 2, 2026-11-07 | SVM 0.922 (kept), fine-tuned 0.981 | SVM 0.858 (kept), fine-tuned 0.838 | at commit 3cf27f5 |
 | QU photos v1, 2026-11-11 | fine-tuned 0.912 (kept), SVM 0.941 | fine-tuned 0.865 (kept), SVM 0.858 | at commit 7fffe7a |
-| QU photos v2, 2026-11-12 | fine-tuned + down rule 0.961 (kept), fine-tuned 0.980, SVM 0.951 | the same as v1 | this file |
+| QU photos v2, 2026-11-12 | fine-tuned + down rule 0.961 (kept), fine-tuned 0.980, SVM 0.951 | the same as v1 | at commit 81e50bc (down rule, "careful", v2 cross-validation tables) |
+| v3, 2026-11-15 | fine-tuned 0.980 (kept, = v2), SVM 0.951 | the same as v1 | this file |

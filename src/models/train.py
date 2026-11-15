@@ -1,22 +1,50 @@
 """Training code shared by scripts 20 (SVM), 21 (fine-tuning) and 22 (5-fold cross-validation), so the
 cross-validation trains both models exactly like the real training runs. Settings: config/train.yaml."""
 import time
+import cv2
 import numpy as np
 import torch
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
+from PIL import Image
 from torchvision.transforms import v2 as T
 
 from src.models.features import EVAL_TRANSFORM, MEAN, STD, load_resnet18, open_photo
 
-TRAIN_TRANSFORM = T.Compose([
+
+def motion_blur(img, p=0.3, longest=11):
+    """With probability p: smear the photo along one random direction (a line kernel of 5 to `longest`
+    pixels), like a picture taken while walking. Uses the torch random numbers, so a seed repeats it."""
+    if float(torch.rand(1)) >= p:
+        return img
+    length = int(torch.randint(5, longest + 1, (1,)))
+    kernel = np.zeros((length, length), np.float32)
+    kernel[length // 2, :] = 1.0 / length                          # a horizontal line ...
+    turn = cv2.getRotationMatrix2D((length / 2 - 0.5, length / 2 - 0.5), float(torch.rand(1)) * 180, 1.0)
+    kernel = cv2.warpAffine(kernel, turn, (length, length))         # ... turned to a random direction
+    kernel /= kernel.sum()
+    return Image.fromarray(cv2.filter2D(np.asarray(img), -1, kernel))
+
+
+BASIC_TRANSFORM = T.Compose([
     T.RandomResizedCrop(224, scale=(0.6, 1.0), antialias=True),   # a random part of the photo
     T.RandomHorizontalFlip(),                                     # mirror: up stays up
     T.RandomRotation(10),                                         # head tilted a little
     T.ColorJitter(brightness=0.3, contrast=0.3),                  # other light
     T.RandomApply([T.GaussianBlur(5, sigma=(0.1, 1.5))], p=0.3),  # slight blur (walking, focus)
     T.ToImage(), T.ToDtype(torch.float32, scale=True), T.Normalize(MEAN, STD)])
+
+# stronger, like the hat camera: nearer / partial views, the head turned or tilted, dim stairwells, walking
+HAT_TRANSFORM = T.Compose([
+    T.RandomResizedCrop(224, scale=(0.35, 1.0), antialias=True),  # random crop and zoom (down to 35 % of the photo)
+    T.RandomHorizontalFlip(),                                     # mirror: up stays up
+    T.RandomPerspective(distortion_scale=0.2, p=0.5),             # small perspective change (head turned / tilted)
+    T.RandomRotation(10),                                         # head tilted a little
+    T.ColorJitter(brightness=0.5, contrast=0.4, saturation=0.3),  # dim stairwells, bright windows
+    motion_blur,                                                  # smeared while walking
+    T.ToImage(), T.ToDtype(torch.float32, scale=True), T.Normalize(MEAN, STD)])
+TRAIN_TRANSFORMS = {"basic": BASIC_TRANSFORM, "hat": HAT_TRANSFORM}   # config/train.yaml: augment
 
 
 def say(text):
@@ -76,7 +104,7 @@ def run_epoch(model, photos, labels, train, optimizer, loss_fn, rng, cfg):
     """One pass over the photos in batches. Returns (mean loss, accuracy)."""
     set_mode(model, train, cfg)
     order = rng.permutation(len(photos)) if train else np.arange(len(photos))
-    transform = TRAIN_TRANSFORM if train else EVAL_TRANSFORM
+    transform = TRAIN_TRANSFORMS[cfg["augment"]] if train else EVAL_TRANSFORM
     total_loss, correct = 0.0, 0
     with torch.set_grad_enabled(train):
         for i in range(0, len(order), cfg["batch_size"]):
@@ -94,15 +122,18 @@ def run_epoch(model, photos, labels, train, optimizer, loss_fn, rng, cfg):
     return total_loss / len(photos), correct / len(photos)
 
 
-def finetune(train_photos, train_labels, val_photos, val_labels, n_classes, cfg, seed, max_minutes=None, log=say):
+def finetune(train_photos, train_labels, val_photos, val_labels, classes, cfg, seed, max_minutes=None, log=say):
     """Fine-tune ResNet-18 (ImageNet): new last layer, only cfg["train_layers"] learn, class weights in the
-    loss, AdamW, early stopping on val accuracy (a tie in val accuracy: the lower val loss wins, so a later,
-    better-trained epoch is kept instead of the first one). Epoch 1 is timed: with max_minutes, a run that would take
-    longer stops (SystemExit, nothing saved).
+    loss (times cfg["extra_class_weight"], e.g. {down: 2}), augmentation cfg["augment"] (basic / hat), AdamW,
+    at most cfg["epochs"] epochs with early stopping (cfg["stop_on"]): on val accuracy (a tie: the lower val loss
+    wins, so a later, better-trained epoch is kept instead of the first one), or on val loss. Epoch 1 is timed:
+    with max_minutes, a run that would take longer stops (SystemExit, nothing saved).
     Returns (model with the weights of the best epoch, best epoch, best val accuracy, history, class weights)."""
     torch.manual_seed(seed)                          # same start every time
     rng = np.random.default_rng(seed)
-    weights = class_weights(train_labels, n_classes)
+    n_classes = len(classes)
+    weights = class_weights(train_labels, n_classes) * np.array(
+        [cfg["extra_class_weight"].get(c, 1.0) for c in classes])
 
     # ResNet-18 with a new last layer; only train_layers learn
     model = load_resnet18()
@@ -132,14 +163,18 @@ def finetune(train_photos, train_labels, val_photos, val_labels, n_classes, cfg,
             if max_minutes is not None and estimate > max_minutes:
                 raise SystemExit(f"STOP: more than {max_minutes} min. Nothing saved.")
 
-        # early stopping on val accuracy (tie: lower val loss); keep the weights of the best epoch
-        if val_acc > best_acc or (val_acc == best_acc and val_loss < best_loss):
+        # early stopping (val accuracy, tie: lower val loss; or val loss); keep the weights of the best epoch
+        if cfg["stop_on"] == "val_loss":
+            better = val_loss < best_loss
+        else:
+            better = val_acc > best_acc or (val_acc == best_acc and val_loss < best_loss)
+        if better:
             best_acc, best_loss, best_epoch, waited = val_acc, val_loss, epoch, 0
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
         else:
             waited += 1
             if waited >= cfg["patience"]:
-                log(f"early stop: no better val accuracy for {cfg['patience']} epochs")
+                log(f"early stop: no better {cfg['stop_on'].replace('_', ' ')} for {cfg['patience']} epochs")
                 break
 
     model.load_state_dict(best_state)

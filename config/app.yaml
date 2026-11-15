@@ -69,6 +69,7 @@ display_width: 960        # the video in the window (and in recordings / saved f
 display_height: 540
 record_fps: 10            # frames per second written by "Record" (about the app's real speed on the CPU)
 image_hold_frames: 40     # --images: every photo is given this many frames in a row (the stable rule needs several)
+frames_every_s: 1         # app.py --frames-dir (walking tests): one camera frame per second, never one with a person
 
 # QU photo tool (scripts/10_capture_qu.py): one photo every this many seconds while recording
 qu_save_every_s: 0.5

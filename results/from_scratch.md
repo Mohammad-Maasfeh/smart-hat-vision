@@ -80,11 +80,11 @@ look smaller). Up vs down is not attempted.
 ## 3. Detector against the trained stairs models
 
 <!-- stair_lines: start (written by scripts/30_eval_stair_lines.py, do not edit by hand) -->
-Run: 2026-11-15 15:04, `python scripts/30_eval_stair_lines.py`.
+Run: 2026-11-15 19:53, `python scripts/30_eval_stair_lines.py`.
 
 - **Photos**: the public test split of data/processed/stairs_manifest.csv, 102 photos (up 43, down 15, none 44); train + val fingerprint 8baf27ab2776. The same photos for all three.
-- **Models**: SVM `models/stairs_svm.joblib` (trained 2026-11-11 19:43); fine-tuned ResNet-18 `models/stairs_resnet18.pt` (trained 2026-11-11 19:50). Kept stairs model (23_evaluate.py): fine-tuned. Both models predict up / down / none; up and down are merged to "stairs".
-- **Detector**: settings `stair_lines` in config/app.yaml (chosen on the val split); 13 ms per photo on the CPU.
+- **Models**: SVM `models/stairs_svm.joblib` (trained 2026-11-15 19:35); fine-tuned ResNet-18 `models/stairs_resnet18.pt` (trained 2026-11-15 19:42). Kept stairs model (23_evaluate.py): fine-tuned. Both models predict up / down / none; up and down are merged to "stairs".
+- **Detector**: settings `stair_lines` in config/app.yaml (chosen on the val split); 11 ms per photo on the CPU.
 
 | model, public test (102 photos) | accuracy | stairs recall | stairs precision | none recall | up found | down found |
 |---|---|---|---|---|---|---|

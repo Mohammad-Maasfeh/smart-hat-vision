@@ -1,9 +1,13 @@
 {
   "kept": "fine-tuned",
+  "kept_version": "fine-tuned now, QU 1",
   "qu_weight": {
     "SVM": 1,
     "fine-tuned": 1
   },
+  "finetune_version": "fine-tuned now, QU 1",
+  "finetune_settings": {},
+  "options_better_than_now": [],
   "choose_by": [
     "macro_f1"
   ],
@@ -11,587 +15,6 @@
   "photos": 1375,
   "qu_photos": 48,
   "train_val_id": "0f8fed38c981",
-  "minutes": 53.6,
-  "scores": {
-    "SVM, QU weight 1": {
-      "accuracy": 0.8385,
-      "macro_f1": 0.8336,
-      "recall": {
-        "corridor": 0.9142,
-        "elevator": 0.7349,
-        "classroom": 0.8167,
-        "office": 0.788,
-        "bathroom": 0.9109,
-        "other": 0.781
-      },
-      "rank": [
-        0.8336
-      ],
-      "rank_on_qu": [
-        0.7283
-      ],
-      "accuracy_on_qu": 0.625,
-      "confusion": [
-        [
-          277,
-          4,
-          0,
-          2,
-          3,
-          17
-        ],
-        [
-          9,
-          61,
-          0,
-          0,
-          3,
-          10
-        ],
-        [
-          1,
-          0,
-          205,
-          21,
-          0,
-          24
-        ],
-        [
-          0,
-          1,
-          18,
-          171,
-          4,
-          23
-        ],
-        [
-          5,
-          2,
-          0,
-          7,
-          225,
-          8
-        ],
-        [
-          18,
-          0,
-          14,
-          19,
-          9,
-          214
-        ]
-      ],
-      "confusion_on_qu": [
-        [
-          22,
-          0,
-          0,
-          0,
-          0,
-          2
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          8,
-          12,
-          0,
-          4
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
-      ]
-    },
-    "SVM, QU weight 3": {
-      "accuracy": 0.8429,
-      "macro_f1": 0.8395,
-      "recall": {
-        "corridor": 0.9109,
-        "elevator": 0.759,
-        "classroom": 0.8127,
-        "office": 0.7926,
-        "bathroom": 0.915,
-        "other": 0.7956
-      },
-      "rank": [
-        0.8395
-      ],
-      "rank_on_qu": [
-        0.7283
-      ],
-      "accuracy_on_qu": 0.625,
-      "confusion": [
-        [
-          276,
-          4,
-          0,
-          2,
-          3,
-          18
-        ],
-        [
-          8,
-          63,
-          0,
-          0,
-          3,
-          9
-        ],
-        [
-          1,
-          0,
-          204,
-          21,
-          0,
-          25
-        ],
-        [
-          0,
-          1,
-          17,
-          172,
-          4,
-          23
-        ],
-        [
-          4,
-          2,
-          0,
-          7,
-          226,
-          8
-        ],
-        [
-          17,
-          0,
-          12,
-          18,
-          9,
-          218
-        ]
-      ],
-      "confusion_on_qu": [
-        [
-          22,
-          0,
-          0,
-          0,
-          0,
-          2
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          8,
-          12,
-          0,
-          4
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
-      ]
-    },
-    "fine-tuned, QU weight 1": {
-      "accuracy": 0.8596,
-      "macro_f1": 0.8563,
-      "recall": {
-        "corridor": 0.9208,
-        "elevator": 0.8313,
-        "classroom": 0.8247,
-        "office": 0.7926,
-        "bathroom": 0.919,
-        "other": 0.8321
-      },
-      "rank": [
-        0.8563
-      ],
-      "rank_on_qu": [
-        0.8351
-      ],
-      "accuracy_on_qu": 0.7292,
-      "confusion": [
-        [
-          279,
-          7,
-          0,
-          0,
-          3,
-          14
-        ],
-        [
-          10,
-          69,
-          0,
-          0,
-          1,
-          3
-        ],
-        [
-          0,
-          1,
-          207,
-          29,
-          1,
-          13
-        ],
-        [
-          3,
-          1,
-          12,
-          172,
-          7,
-          22
-        ],
-        [
-          6,
-          2,
-          2,
-          6,
-          227,
-          4
-        ],
-        [
-          21,
-          0,
-          10,
-          15,
-          0,
-          228
-        ]
-      ],
-      "confusion_on_qu": [
-        [
-          21,
-          2,
-          0,
-          0,
-          0,
-          1
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          14,
-          10,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
-      ]
-    },
-    "fine-tuned, QU weight 3": {
-      "accuracy": 0.856,
-      "macro_f1": 0.8494,
-      "recall": {
-        "corridor": 0.9406,
-        "elevator": 0.8434,
-        "classroom": 0.8008,
-        "office": 0.8203,
-        "bathroom": 0.9433,
-        "other": 0.7664
-      },
-      "rank": [
-        0.8494
-      ],
-      "rank_on_qu": [
-        0.8194
-      ],
-      "accuracy_on_qu": 0.7292,
-      "confusion": [
-        [
-          285,
-          5,
-          0,
-          1,
-          4,
-          8
-        ],
-        [
-          7,
-          70,
-          0,
-          0,
-          3,
-          3
-        ],
-        [
-          1,
-          2,
-          201,
-          25,
-          1,
-          21
-        ],
-        [
-          3,
-          3,
-          11,
-          178,
-          7,
-          15
-        ],
-        [
-          3,
-          6,
-          0,
-          3,
-          233,
-          2
-        ],
-        [
-          17,
-          1,
-          14,
-          27,
-          5,
-          210
-        ]
-      ],
-      "confusion_on_qu": [
-        [
-          22,
-          1,
-          0,
-          0,
-          0,
-          1
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          1,
-          0,
-          13,
-          9,
-          0,
-          1
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ],
-        [
-          0,
-          0,
-          0,
-          0,
-          0,
-          0
-        ]
-      ]
-    }
-  },
-  "per_fold": [
-    {
-      "fold": 1,
-      "held_out": 275,
-      "held_out_qu": 18,
-      "weight 1": {
-        "svm": "linear, C=0.01",
-        "best_epoch": 8,
-        "epochs_run": 12,
-        "SVM accuracy": 0.8145,
-        "fine-tuned accuracy": 0.8473
-      },
-      "weight 3": {
-        "svm": "linear, C=0.01",
-        "best_epoch": 5,
-        "epochs_run": 9,
-        "SVM accuracy": 0.8182,
-        "fine-tuned accuracy": 0.8582
-      },
-      "minutes": 11.0
-    },
-    {
-      "fold": 2,
-      "held_out": 275,
-      "held_out_qu": 14,
-      "weight 1": {
-        "svm": "linear, C=0.01",
-        "best_epoch": 4,
-        "epochs_run": 8,
-        "SVM accuracy": 0.8182,
-        "fine-tuned accuracy": 0.9018
-      },
-      "weight 3": {
-        "svm": "linear, C=0.01",
-        "best_epoch": 7,
-        "epochs_run": 11,
-        "SVM accuracy": 0.8218,
-        "fine-tuned accuracy": 0.8764
-      },
-      "minutes": 10.7
-    },
-    {
-      "fold": 3,
-      "held_out": 275,
-      "held_out_qu": 10,
-      "weight 1": {
-        "svm": "rbf, C=10",
-        "best_epoch": 2,
-        "epochs_run": 6,
-        "SVM accuracy": 0.8436,
-        "fine-tuned accuracy": 0.8145
-      },
-      "weight 3": {
-        "svm": "rbf, C=10",
-        "best_epoch": 13,
-        "epochs_run": 15,
-        "SVM accuracy": 0.8436,
-        "fine-tuned accuracy": 0.8109
-      },
-      "minutes": 11.7
-    },
-    {
-      "fold": 4,
-      "held_out": 275,
-      "held_out_qu": 6,
-      "weight 1": {
-        "svm": "rbf, C=1",
-        "best_epoch": 3,
-        "epochs_run": 7,
-        "SVM accuracy": 0.8545,
-        "fine-tuned accuracy": 0.88
-      },
-      "weight 3": {
-        "svm": "rbf, C=1",
-        "best_epoch": 4,
-        "epochs_run": 8,
-        "SVM accuracy": 0.8582,
-        "fine-tuned accuracy": 0.8691
-      },
-      "minutes": 8.5
-    },
-    {
-      "fold": 5,
-      "held_out": 275,
-      "held_out_qu": 0,
-      "weight 1": {
-        "svm": "rbf, C=10",
-        "best_epoch": 4,
-        "epochs_run": 8,
-        "SVM accuracy": 0.8618,
-        "fine-tuned accuracy": 0.8545
-      },
-      "weight 3": {
-        "svm": "rbf, C=1",
-        "best_epoch": 8,
-        "epochs_run": 12,
-        "SVM accuracy": 0.8727,
-        "fine-tuned accuracy": 0.8655
-      },
-      "minutes": 11.6
-    }
-  ],
   "speak_min_precision": 0.95,
   "speak_thresholds": {
     "corridor": 0.893,
@@ -694,6 +117,1011 @@
         "spoken": 0,
         "precision": null
       }
+    }
+  },
+  "minutes": 69.3,
+  "scores": {
+    "SVM, QU 1": {
+      "rank": [
+        0.8336
+      ],
+      "rank_on_qu": [
+        0.7283
+      ],
+      "accuracy": 0.8385,
+      "accuracy_on_qu": 0.625,
+      "macro_f1": 0.8336,
+      "recall": {
+        "corridor": 0.9142,
+        "elevator": 0.7349,
+        "classroom": 0.8167,
+        "office": 0.788,
+        "bathroom": 0.9109,
+        "other": 0.781
+      },
+      "recall_on_qu": {
+        "corridor": 0.9167,
+        "elevator": 0.0,
+        "classroom": 0.3333,
+        "office": 0.0,
+        "bathroom": 0.0,
+        "other": 0.0
+      },
+      "speak_thresholds": {
+        "corridor": 0.661,
+        "elevator": 0.672,
+        "classroom": 0.654,
+        "office": 0.692,
+        "bathroom": 0.65
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "corridor": {
+            "threshold": 0.661,
+            "real": 303,
+            "spoken_right": 236,
+            "spoken_as_other_class": 2,
+            "silent": 65,
+            "spoken": 247,
+            "precision": 0.9555
+          },
+          "elevator": {
+            "threshold": 0.672,
+            "real": 83,
+            "spoken_right": 25,
+            "spoken_as_other_class": 4,
+            "silent": 54,
+            "spoken": 26,
+            "precision": 0.9615
+          },
+          "classroom": {
+            "threshold": 0.654,
+            "real": 251,
+            "spoken_right": 133,
+            "spoken_as_other_class": 0,
+            "silent": 118,
+            "spoken": 140,
+            "precision": 0.95
+          },
+          "office": {
+            "threshold": 0.692,
+            "real": 217,
+            "spoken_right": 4,
+            "spoken_as_other_class": 7,
+            "silent": 206,
+            "spoken": 4,
+            "precision": 1.0
+          },
+          "bathroom": {
+            "threshold": 0.65,
+            "real": 247,
+            "spoken_right": 217,
+            "spoken_as_other_class": 1,
+            "silent": 29,
+            "spoken": 228,
+            "precision": 0.9518
+          }
+        },
+        "QU held-out photos": {
+          "corridor": {
+            "threshold": 0.661,
+            "real": 24,
+            "spoken_right": 14,
+            "spoken_as_other_class": 0,
+            "silent": 10,
+            "spoken": 14,
+            "precision": 1.0
+          },
+          "elevator": {
+            "threshold": 0.672,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "classroom": {
+            "threshold": 0.654,
+            "real": 24,
+            "spoken_right": 4,
+            "spoken_as_other_class": 0,
+            "silent": 20,
+            "spoken": 4,
+            "precision": 1.0
+          },
+          "office": {
+            "threshold": 0.692,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "bathroom": {
+            "threshold": 0.65,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      },
+      "confusion": [
+        [
+          277,
+          4,
+          0,
+          2,
+          3,
+          17
+        ],
+        [
+          9,
+          61,
+          0,
+          0,
+          3,
+          10
+        ],
+        [
+          1,
+          0,
+          205,
+          21,
+          0,
+          24
+        ],
+        [
+          0,
+          1,
+          18,
+          171,
+          4,
+          23
+        ],
+        [
+          5,
+          2,
+          0,
+          7,
+          225,
+          8
+        ],
+        [
+          18,
+          0,
+          14,
+          19,
+          9,
+          214
+        ]
+      ],
+      "confusion_on_qu": [
+        [
+          22,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          12,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "SVM, QU 3": {
+      "rank": [
+        0.8395
+      ],
+      "rank_on_qu": [
+        0.7283
+      ],
+      "accuracy": 0.8429,
+      "accuracy_on_qu": 0.625,
+      "macro_f1": 0.8395,
+      "recall": {
+        "corridor": 0.9109,
+        "elevator": 0.759,
+        "classroom": 0.8127,
+        "office": 0.7926,
+        "bathroom": 0.915,
+        "other": 0.7956
+      },
+      "recall_on_qu": {
+        "corridor": 0.9167,
+        "elevator": 0.0,
+        "classroom": 0.3333,
+        "office": 0.0,
+        "bathroom": 0.0,
+        "other": 0.0
+      },
+      "speak_thresholds": {
+        "corridor": 0.661,
+        "elevator": 0.705,
+        "classroom": 0.654,
+        "office": 0.692,
+        "bathroom": 0.65
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "corridor": {
+            "threshold": 0.661,
+            "real": 303,
+            "spoken_right": 232,
+            "spoken_as_other_class": 2,
+            "silent": 69,
+            "spoken": 244,
+            "precision": 0.9508
+          },
+          "elevator": {
+            "threshold": 0.705,
+            "real": 83,
+            "spoken_right": 4,
+            "spoken_as_other_class": 5,
+            "silent": 74,
+            "spoken": 4,
+            "precision": 1.0
+          },
+          "classroom": {
+            "threshold": 0.654,
+            "real": 251,
+            "spoken_right": 133,
+            "spoken_as_other_class": 0,
+            "silent": 118,
+            "spoken": 140,
+            "precision": 0.95
+          },
+          "office": {
+            "threshold": 0.692,
+            "real": 217,
+            "spoken_right": 3,
+            "spoken_as_other_class": 6,
+            "silent": 208,
+            "spoken": 3,
+            "precision": 1.0
+          },
+          "bathroom": {
+            "threshold": 0.65,
+            "real": 247,
+            "spoken_right": 219,
+            "spoken_as_other_class": 1,
+            "silent": 27,
+            "spoken": 230,
+            "precision": 0.9522
+          }
+        },
+        "QU held-out photos": {
+          "corridor": {
+            "threshold": 0.661,
+            "real": 24,
+            "spoken_right": 14,
+            "spoken_as_other_class": 0,
+            "silent": 10,
+            "spoken": 14,
+            "precision": 1.0
+          },
+          "elevator": {
+            "threshold": 0.705,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "classroom": {
+            "threshold": 0.654,
+            "real": 24,
+            "spoken_right": 4,
+            "spoken_as_other_class": 0,
+            "silent": 20,
+            "spoken": 4,
+            "precision": 1.0
+          },
+          "office": {
+            "threshold": 0.692,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "bathroom": {
+            "threshold": 0.65,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      },
+      "confusion": [
+        [
+          276,
+          4,
+          0,
+          2,
+          3,
+          18
+        ],
+        [
+          8,
+          63,
+          0,
+          0,
+          3,
+          9
+        ],
+        [
+          1,
+          0,
+          204,
+          21,
+          0,
+          25
+        ],
+        [
+          0,
+          1,
+          17,
+          172,
+          4,
+          23
+        ],
+        [
+          4,
+          2,
+          0,
+          7,
+          226,
+          8
+        ],
+        [
+          17,
+          0,
+          12,
+          18,
+          9,
+          218
+        ]
+      ],
+      "confusion_on_qu": [
+        [
+          22,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          8,
+          12,
+          0,
+          4
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "fine-tuned now, QU 1": {
+      "rank": [
+        0.8563
+      ],
+      "rank_on_qu": [
+        0.8351
+      ],
+      "accuracy": 0.8596,
+      "accuracy_on_qu": 0.7292,
+      "macro_f1": 0.8563,
+      "recall": {
+        "corridor": 0.9208,
+        "elevator": 0.8313,
+        "classroom": 0.8247,
+        "office": 0.7926,
+        "bathroom": 0.919,
+        "other": 0.8321
+      },
+      "recall_on_qu": {
+        "corridor": 0.875,
+        "elevator": 0.0,
+        "classroom": 0.5833,
+        "office": 0.0,
+        "bathroom": 0.0,
+        "other": 0.0
+      },
+      "speak_thresholds": {
+        "corridor": 0.893,
+        "elevator": 0.886,
+        "classroom": 0.805,
+        "office": 0.974,
+        "bathroom": 0.345
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "corridor": {
+            "threshold": 0.893,
+            "real": 303,
+            "spoken_right": 251,
+            "spoken_as_other_class": 5,
+            "silent": 47,
+            "spoken": 264,
+            "precision": 0.9508
+          },
+          "elevator": {
+            "threshold": 0.886,
+            "real": 83,
+            "spoken_right": 57,
+            "spoken_as_other_class": 5,
+            "silent": 21,
+            "spoken": 60,
+            "precision": 0.95
+          },
+          "classroom": {
+            "threshold": 0.805,
+            "real": 251,
+            "spoken_right": 185,
+            "spoken_as_other_class": 4,
+            "silent": 62,
+            "spoken": 194,
+            "precision": 0.9536
+          },
+          "office": {
+            "threshold": 0.974,
+            "real": 217,
+            "spoken_right": 79,
+            "spoken_as_other_class": 14,
+            "silent": 124,
+            "spoken": 83,
+            "precision": 0.9518
+          },
+          "bathroom": {
+            "threshold": 0.345,
+            "real": 247,
+            "spoken_right": 226,
+            "spoken_as_other_class": 2,
+            "silent": 19,
+            "spoken": 237,
+            "precision": 0.9536
+          }
+        },
+        "QU held-out photos": {
+          "corridor": {
+            "threshold": 0.893,
+            "real": 24,
+            "spoken_right": 13,
+            "spoken_as_other_class": 0,
+            "silent": 11,
+            "spoken": 13,
+            "precision": 1.0
+          },
+          "elevator": {
+            "threshold": 0.886,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "classroom": {
+            "threshold": 0.805,
+            "real": 24,
+            "spoken_right": 14,
+            "spoken_as_other_class": 4,
+            "silent": 6,
+            "spoken": 14,
+            "precision": 1.0
+          },
+          "office": {
+            "threshold": 0.974,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 4,
+            "precision": 0.0
+          },
+          "bathroom": {
+            "threshold": 0.345,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      },
+      "confusion": [
+        [
+          279,
+          7,
+          0,
+          0,
+          3,
+          14
+        ],
+        [
+          10,
+          69,
+          0,
+          0,
+          1,
+          3
+        ],
+        [
+          0,
+          1,
+          207,
+          29,
+          1,
+          13
+        ],
+        [
+          3,
+          1,
+          12,
+          172,
+          7,
+          22
+        ],
+        [
+          6,
+          2,
+          2,
+          6,
+          227,
+          4
+        ],
+        [
+          21,
+          0,
+          10,
+          15,
+          0,
+          228
+        ]
+      ],
+      "confusion_on_qu": [
+        [
+          21,
+          2,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          14,
+          10,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    "fine-tuned now, QU 3": {
+      "rank": [
+        0.8494
+      ],
+      "rank_on_qu": [
+        0.8194
+      ],
+      "accuracy": 0.856,
+      "accuracy_on_qu": 0.7292,
+      "macro_f1": 0.8494,
+      "recall": {
+        "corridor": 0.9406,
+        "elevator": 0.8434,
+        "classroom": 0.8008,
+        "office": 0.8203,
+        "bathroom": 0.9433,
+        "other": 0.7664
+      },
+      "recall_on_qu": {
+        "corridor": 0.9167,
+        "elevator": 0.0,
+        "classroom": 0.5417,
+        "office": 0.0,
+        "bathroom": 0.0,
+        "other": 0.0
+      },
+      "speak_thresholds": {
+        "corridor": 0.883,
+        "elevator": 0.981,
+        "classroom": 0.768,
+        "office": 0.97,
+        "bathroom": 0.639
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "corridor": {
+            "threshold": 0.883,
+            "real": 303,
+            "spoken_right": 258,
+            "spoken_as_other_class": 5,
+            "silent": 40,
+            "spoken": 271,
+            "precision": 0.952
+          },
+          "elevator": {
+            "threshold": 0.981,
+            "real": 83,
+            "spoken_right": 50,
+            "spoken_as_other_class": 4,
+            "silent": 29,
+            "spoken": 52,
+            "precision": 0.9615
+          },
+          "classroom": {
+            "threshold": 0.768,
+            "real": 251,
+            "spoken_right": 179,
+            "spoken_as_other_class": 4,
+            "silent": 68,
+            "spoken": 188,
+            "precision": 0.9521
+          },
+          "office": {
+            "threshold": 0.97,
+            "real": 217,
+            "spoken_right": 99,
+            "spoken_as_other_class": 9,
+            "silent": 109,
+            "spoken": 104,
+            "precision": 0.9519
+          },
+          "bathroom": {
+            "threshold": 0.639,
+            "real": 247,
+            "spoken_right": 228,
+            "spoken_as_other_class": 1,
+            "silent": 18,
+            "spoken": 240,
+            "precision": 0.95
+          }
+        },
+        "QU held-out photos": {
+          "corridor": {
+            "threshold": 0.883,
+            "real": 24,
+            "spoken_right": 20,
+            "spoken_as_other_class": 0,
+            "silent": 4,
+            "spoken": 20,
+            "precision": 1.0
+          },
+          "elevator": {
+            "threshold": 0.981,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "classroom": {
+            "threshold": 0.768,
+            "real": 24,
+            "spoken_right": 10,
+            "spoken_as_other_class": 3,
+            "silent": 11,
+            "spoken": 10,
+            "precision": 1.0
+          },
+          "office": {
+            "threshold": 0.97,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 3,
+            "precision": 0.0
+          },
+          "bathroom": {
+            "threshold": 0.639,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      },
+      "confusion": [
+        [
+          285,
+          5,
+          0,
+          1,
+          4,
+          8
+        ],
+        [
+          7,
+          70,
+          0,
+          0,
+          3,
+          3
+        ],
+        [
+          1,
+          2,
+          201,
+          25,
+          1,
+          21
+        ],
+        [
+          3,
+          3,
+          11,
+          178,
+          7,
+          15
+        ],
+        [
+          3,
+          6,
+          0,
+          3,
+          233,
+          2
+        ],
+        [
+          17,
+          1,
+          14,
+          27,
+          5,
+          210
+        ]
+      ],
+      "confusion_on_qu": [
+        [
+          22,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          0,
+          13,
+          9,
+          0,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "versions": {
+    "SVM, QU 1": {
+      "model": "SVM",
+      "qu_weight": 1,
+      "folds": [
+        "linear, C=0.01",
+        "linear, C=0.01",
+        "rbf, C=10",
+        "rbf, C=1",
+        "rbf, C=10"
+      ],
+      "minutes": 0.1
+    },
+    "SVM, QU 3": {
+      "model": "SVM",
+      "qu_weight": 3,
+      "folds": [
+        "linear, C=0.01",
+        "linear, C=0.01",
+        "rbf, C=10",
+        "rbf, C=1",
+        "rbf, C=1"
+      ],
+      "minutes": 0.1
+    },
+    "fine-tuned now, QU 1": {
+      "model": "fine-tuned",
+      "qu_weight": 1,
+      "settings": {},
+      "folds": [
+        {
+          "best_epoch": 8,
+          "epochs_run": 12
+        },
+        {
+          "best_epoch": 4,
+          "epochs_run": 8
+        },
+        {
+          "best_epoch": 2,
+          "epochs_run": 6
+        },
+        {
+          "best_epoch": 3,
+          "epochs_run": 7
+        },
+        {
+          "best_epoch": 4,
+          "epochs_run": 8
+        }
+      ],
+      "minutes": 28.2
+    },
+    "fine-tuned now, QU 3": {
+      "model": "fine-tuned",
+      "qu_weight": 3,
+      "settings": {},
+      "folds": [
+        {
+          "best_epoch": 5,
+          "epochs_run": 9
+        },
+        {
+          "best_epoch": 7,
+          "epochs_run": 11
+        },
+        {
+          "best_epoch": 13,
+          "epochs_run": 15
+        },
+        {
+          "best_epoch": 4,
+          "epochs_run": 8
+        },
+        {
+          "best_epoch": 8,
+          "epochs_run": 12
+        }
+      ],
+      "minutes": 40.9
     }
   }
 }

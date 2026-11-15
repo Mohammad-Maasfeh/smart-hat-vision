@@ -33,11 +33,12 @@ def table(header, rows):
 
 
 def sample_grid(head, manifest):
-    """One row per class: the class name, then 8 random photos of that class."""
+    """One row per class: the class name, then 8 random photos of that class (never the QU "final" photos)."""
     thumb_w, thumb_h, name_w = 160, 120, 130
     rows = []
     for label in HEAD_CLASSES[head]:
-        paths = sorted((r["path"] for r in manifest if r["label"] == label), key=lambda p: random_key(cfg["seed"], p))[:8]
+        paths = sorted((r["path"] for r in manifest if r["label"] == label and r["split"] != "final"),
+                       key=lambda p: random_key(cfg["seed"], p))[:8]
         row = np.full((thumb_h, name_w + 8 * thumb_w, 3), 255, np.uint8)
         cv2.putText(row, label, (8, thumb_h // 2 + 8), cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 0), 2)
         for k, p in enumerate(paths):
@@ -81,10 +82,12 @@ def head_section(head):
     n = collections.Counter((r["label"], r["split"], r["source"] == "qu") for r in manifest)
     rows = [[c, n[(c, "train", False)], n[(c, "val", False)], n[(c, "test", False)],
              n[(c, "train", False)] + n[(c, "val", False)] + n[(c, "test", False)],
-             n[(c, "train", True)], n[(c, "test", True)]] for c in classes]
-    rows.append(["**total**"] + [sum(r[k] for r in rows) for k in range(1, 7)])
-    out += ["### Photos per class and split", ""]
-    out += table(["class", "train", "val", "test", "public total", "QU train", "QU test"], rows) + [""]
+             n[(c, "train", True)], n[(c, "test", True)], n[(c, "final", True)]] for c in classes]
+    rows.append(["**total**"] + [sum(r[k] for r in rows) for k in range(1, 8)])
+    out += ["### Photos per class and split", "",
+            "QU final = the final test set from new places (11_frames_from_video.py): counted here, never shown or "
+            "scored before the end.", ""]
+    out += table(["class", "train", "val", "test", "public total", "QU train", "QU test", "QU final"], rows) + [""]
 
     # photos per class and source
     sources = sorted({r["source"] for r in manifest})
@@ -119,10 +122,11 @@ def head_section(head):
     worst = max(float((feats[i + 1:] @ feats[i])[split[i + 1:] != split[i]].max(initial=0))
                 for i in range(len(manifest) - 1))
 
-    # below the rule: every (train / val photo, test photo) pair closer than near_pair_check_cosine
+    # below the rule: every (train / val photo, test photo) pair closer than near_pair_check_cosine (the QU
+    # "final" photos are left out: nobody looks at them before the end)
     test = np.nonzero(split == "test")[0]
     pairs = []
-    for i in np.nonzero(split != "test")[0]:
+    for i in np.nonzero((split == "train") | (split == "val"))[0]:
         sims = feats[test] @ feats[i]
         for j in np.nonzero(sims > cfg["near_pair_check_cosine"])[0]:
             t = manifest[test[j]]

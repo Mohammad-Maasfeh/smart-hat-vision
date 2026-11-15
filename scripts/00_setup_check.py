@@ -130,16 +130,18 @@ def check_configs():
                     "obstacle_close_bottom", "obstacle_repeat_s", "min_gap_s", "too_dark_repeat_s", "camera_retry_s",
                     "qu_save_every_s", "camera_hfov_deg", "ahead_half_angle_deg", "light_dark_below",
                     "light_dim_below", "stair_lines", "display_width", "display_height", "record_fps",
-                    "image_hold_frames"],
+                    "image_hold_frames", "frames_every_s"],
             "data": ["cap_stairs", "cap_place", "long_side_px", "jpeg_quality", "min_short_side_px",
-                     "phash_max_distance", "near_copy_min_cosine", "near_pair_check_cosine", "count_claude_suggested",
+                     "phash_max_distance", "near_copy_min_cosine", "near_pair_check_cosine", "qu_video_frames_per_s",
+                     "count_claude_suggested",
                      "only_checked_photos",
                      "seed", "public_test_fraction",
                      "val_fraction_of_train", "mit_dir", "hf_home", "place_classes", "place_other_from",
                      "stairs_none_from", "places365_dir", "places365_to_place", "places365_stairs"],
-            "train": ["svm_kernels", "svm_C", "train_layers", "batch_size", "epochs", "patience", "lr",
-                      "weight_decay", "max_minutes_per_head", "cv_folds", "choose_by",
-                      "qu_weights", "speak_min_precision"]}
+            "train": ["svm_kernels", "svm_C", "train_layers", "batch_size", "epochs", "patience", "stop_on",
+                      "augment", "extra_class_weight", "lr", "weight_decay", "max_minutes_per_head",
+                      "finetune_options", "options_qu_weight", "cv_folds", "choose_by", "qu_weights",
+                      "speak_min_precision"]}
     for name, keys in need.items():
         missing = [k for k in keys if k not in cfg[name]]
         report("FAIL" if missing else "PASS", f"config/{name}.yaml",

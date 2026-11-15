@@ -3,7 +3,9 @@ Step 2: split the selected photos into train / val / test and write the manifest
   public photos: 90 % train / 10 % test, stratified by class, seed 42; then 10 % of train -> val.
                  Grouped: a whole duplicate group, and a whole Mendeley WhatsApp series (IMG-<date>-WA...:
                  shots of the same staircase), always goes to the SAME split (split_group in src/dataset.py).
-  QU photos:     split BY PLACE with config/qu_split.yaml (places not listed there -> test).
+  QU photos:     split BY PLACE with config/qu_split.yaml (places not listed there -> test). A place can also be
+                 "final": the final test set that nobody looks at before the end (from 11_frames_from_video.py);
+                 no script trains on it, shows it or scores it.
 Output: data/processed/<head>_manifest.csv  with columns path,label,source,place,split,dup_group
 
 Re-runnable: when QU photos arrive, run 04_build_dataset.py and then this script again.
@@ -47,13 +49,13 @@ for head in HEAD_CLASSES:
         for r in part:
             r["split"] = name
 
-    # QU photos: the whole place goes to train or to test
+    # QU photos: the whole place goes to train, test or final
     places = qu_split.get(head) or {}
     for r in rows:
         if r["source"] == "qu":
             r["split"] = places.get(r["place"], "test")
-            if r["split"] not in ("train", "test"):
-                sys.exit(f"config/qu_split.yaml: {head} / {r['place']} must be train or test")
+            if r["split"] not in ("train", "test", "final"):
+                sys.exit(f"config/qu_split.yaml: {head} / {r['place']} must be train, test or final")
 
     # check: no duplicate group, WhatsApp series or QU place in two splits
     splits_of_group = collections.defaultdict(set)
@@ -67,7 +69,8 @@ for head in HEAD_CLASSES:
     # table in the terminal: class x split (QU separately)
     count = collections.Counter((r["label"], r["split"], r["source"] == "qu") for r in rows)
     print(f"\n{head}: {len(rows)} photos -> data/processed/{head}_manifest.csv")
-    print(f"  {'class':10s} {'train':>6s} {'val':>6s} {'test':>6s} {'QU train':>9s} {'QU test':>8s}")
+    print(f"  {'class':10s} {'train':>6s} {'val':>6s} {'test':>6s} {'QU train':>9s} {'QU test':>8s} {'QU final':>9s}")
     for label in HEAD_CLASSES[head]:
         print(f"  {label:10s} {count[(label, 'train', False)]:6d} {count[(label, 'val', False)]:6d} "
-              f"{count[(label, 'test', False)]:6d} {count[(label, 'train', True)]:9d} {count[(label, 'test', True)]:8d}")
+              f"{count[(label, 'test', False)]:6d} {count[(label, 'train', True)]:9d} {count[(label, 'test', True)]:8d} "
+              f"{count[(label, 'final', True)]:9d}")

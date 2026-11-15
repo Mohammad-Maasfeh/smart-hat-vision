@@ -12,6 +12,9 @@ Run: python app.py                     the hat webcam (camera_index in config/ap
      --log results/walk.txt            also write the spoken messages (with time), a status line every 2 s
                                        and the FPS to a text file (text only, no pictures)
      --seconds 120                     close by itself after 120 s (walking tests)
+     --frames-dir <folder>             walking tests: also save one camera frame every frames_every_s (1 s) to this
+                                       folder, OUTSIDE the project (never in git), skipping every frame in which
+                                       YOLO sees a person; the file name is the time, like the --log lines
      q or closing the window quits
 """
 import sys
@@ -97,7 +100,8 @@ def build_app(args, cfg):
           "say": start_speaker(), "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
           "writer": None, "image": None, "log": [], "ended": False,
           "log_file": open(args.log, "w", encoding="utf-8") if args.log else None, "t_status": 0.0,
-          "place_interval": cfg["place_max_interval_s"], "t_place": 0.0, "lost_said": False}
+          "place_interval": cfg["place_max_interval_s"], "t_place": 0.0, "lost_said": False,
+          "frames_dir": frames_folder(args.frames_dir), "t_frame": 0.0, "frames_saved": 0, "frames_skipped": 0}
     write_log(ui, f"source: {kind} {value}")
     for line in loaded:
         write_log(ui, line)
@@ -141,6 +145,33 @@ def build_app(args, cfg):
     root.protocol("WM_DELETE_WINDOW", lambda: close(ui))
     root.bind("q", lambda event: close(ui))
     return ui
+
+
+def frames_folder(folder):
+    """The --frames-dir folder, made if needed; it must be outside the project, so frames never get into git."""
+    if not folder:
+        return None
+    path = Path(folder).resolve()
+    if path == ROOT or ROOT in path.parents:
+        raise SystemExit("--frames-dir must be OUTSIDE the project folder (frames never go into git)")
+    path.mkdir(parents=True, exist_ok=True)
+    print(f"saving one camera frame per frames_every_s (config/app.yaml) to {path}, never one with a person.\n"
+          + PRIVACY.format("every saved frame").replace("before committing it", "before showing it to anyone"))
+    return path
+
+
+def save_test_frame(ui, frame, result):
+    """--frames-dir: one camera frame every frames_every_s, unless YOLO sees a person in it (or YOLO is off,
+    then nobody checked). The name is the time, so it matches the --log lines."""
+    now = time.time()
+    if ui["frames_dir"] is None or now - ui["t_frame"] < ui["cfg"]["frames_every_s"]:
+        return
+    ui["t_frame"] = now
+    if not ui["switch"]["obstacles"].get() or any(o["name"] == "person" for o in result["objects"]):
+        ui["frames_skipped"] += 1
+        return
+    cv2.imwrite(str(ui["frames_dir"] / f"{datetime.datetime.now():%H-%M-%S}.jpg"), frame)
+    ui["frames_saved"] += 1
 
 
 def write_log(ui, line):
@@ -232,6 +263,7 @@ def step(ui):
     if result["place"] is not None:
         ui["t_place"] = now
     ui["n"] += 1
+    save_test_frame(ui, frame, result)
     message, view = decide(ui["state"], result, now, cfg)
     if message:
         say_and_log(ui, message, name)
@@ -286,6 +318,9 @@ def close(ui):
         record(ui)
     seconds = (ui["ended"] or time.time()) - ui["t_start"]
     write_log(ui, f"end: {ui['n']} frames in {seconds:.0f} s = {ui['n'] / seconds:.1f} FPS on average")
+    if ui["frames_dir"]:
+        write_log(ui, f"frames: {ui['frames_saved']} saved to {ui['frames_dir']}, {ui['frames_skipped']} skipped "
+                      f"(a person in view)")
     if ui["log_file"]:
         ui["log_file"].close()
     ui["root"].destroy()
@@ -300,6 +335,8 @@ if __name__ == "__main__":
     source.add_argument("--images", help="a folder of photos")
     parser.add_argument("--log", help="text file for the spoken messages, status lines and FPS")
     parser.add_argument("--seconds", type=float, help="close by itself after this many seconds")
+    parser.add_argument("--frames-dir", help="walking tests: save 1 frame per second (no persons) to this folder, "
+                                             "outside the project")
     args = parser.parse_args()
     app = build_app(args, load_config("app"))
     app["root"].after(1, loop, app)

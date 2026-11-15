@@ -313,11 +313,14 @@ on the test video and the planned walk below and then checked on another walk, n
 
 ### Plan for walk 3: QU, planned test
 
-**Before the test** (one small addition to app.py, to be made with the changes above): an option
-`--frames-every 1 --frames-dir <folder>` that saves **one frame per second** to a folder in the scratchpad
-(outside the project, never in git), and **skips any frame in which YOLO sees a person**. Even so, a teammate
-looks at every saved frame and deletes any with a face before anyone else sees them; the folder is deleted
-after the analysis. The frames are only for us to see what the camera saw at each message.
+**Frames** (added 2026-11-15): `python app.py --camera --seconds 90 --log results/uni_walk_<name>.txt
+--frames-dir <scratchpad folder>` saves **one frame per second** (`frames_every_s` in config/app.yaml), named by
+the time like the log lines, to a folder OUTSIDE the project (the app refuses a folder inside it, so frames never
+get into git), and **skips every frame in which YOLO sees a person** (any confidence >= 0.25; with the obstacle
+switch off nothing is saved, nobody checked). Tested on the test video: 13 frames saved, 1 skipped (a person),
+a folder in the project refused. Even so, a teammate looks at every saved frame and deletes any with a face
+before anyone else sees them; the folder is deleted after the analysis. The frames are only for us to see what
+the camera saw at each message.
 
 **The runs** (one app run each, 60 to 90 s, laptop plugged in if possible, camera ON the hat):
 
