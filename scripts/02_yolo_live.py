@@ -3,7 +3,7 @@ Step 1: live webcam + ready YOLO11n (COCO), only the classes a walker cares abou
   - boxes drawn, FPS on screen
   - position from the box centre: left third "front-left", middle "ahead", right third "front-right"
   - prints one line per frame, e.g. "chair ahead, person front-left"
-  - speaks only the nearest object (biggest box), never the same message within repeat_block_s,
+  - speaks only the nearest object (biggest box), never the same message within obstacle_repeat_s,
     speech runs in a background thread so the video never freezes
   - prints the average inference time over the first 100 frames
   - q quits
@@ -78,12 +78,12 @@ while True:
     messages = [f"{model.names[c]} {position((x1 + x2) / 2, w)}" for (x1, y1, x2, y2), c in zip(boxes, class_ids)]
     print(", ".join(messages) if messages else "(nothing)")
 
-    # speak only the nearest object = the biggest box, and not the same message twice within repeat_block_s
+    # speak only the nearest object = the biggest box, and not the same message twice within obstacle_repeat_s
     if messages:
         areas = [(x2 - x1) * (y2 - y1) for x1, y1, x2, y2 in boxes]
         nearest = messages[areas.index(max(areas))]
         now = time.time()
-        if now - last_spoken.get(nearest, 0) >= cfg["repeat_block_s"]:
+        if now - last_spoken.get(nearest, 0) >= cfg["obstacle_repeat_s"]:
             say(nearest)
             last_spoken[nearest] = now
 

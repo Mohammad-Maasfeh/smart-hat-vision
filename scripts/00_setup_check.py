@@ -125,9 +125,9 @@ def check_configs():
     cfg["train"] = load_config("train")
     need = {"app": ["camera_index", "width", "height", "yolo_model", "yolo_conf", "keep_classes",
                     "min_fps", "place_max_interval_s", "stairs_window_s", "place_window_s", "obstacle_window_s",
-                    "light_window_s", "min_checks", "repeat_block_s", "obstacle_repeat_s", "side_min_height",
-                    "stairs_flip_hold_s", "stairs_flip_gap_s", "too_dark_repeat_s", "camera_retry_s",
-                    "stairs_direction_min_share",
+                    "light_window_s", "min_checks", "speak_min_prob", "stairs_again_after_s",
+                    "stairs_flip_hold_s", "stairs_flip_gap_s", "place_hold_s", "obstacle_min_conf",
+                    "obstacle_close_bottom", "obstacle_repeat_s", "min_gap_s", "too_dark_repeat_s", "camera_retry_s",
                     "qu_save_every_s", "camera_hfov_deg", "ahead_half_angle_deg", "light_dark_below",
                     "light_dim_below", "stair_lines", "display_width", "display_height", "record_fps",
                     "image_hold_frames"],
@@ -139,7 +139,7 @@ def check_configs():
                      "stairs_none_from", "places365_dir", "places365_to_place", "places365_stairs"],
             "train": ["svm_kernels", "svm_C", "train_layers", "batch_size", "epochs", "patience", "lr",
                       "weight_decay", "max_minutes_per_head", "cv_folds", "choose_by",
-                      "down_safety_recall", "qu_weights", "direction_min_precision"]}
+                      "qu_weights", "speak_min_precision"]}
     for name, keys in need.items():
         missing = [k for k in keys if k not in cfg[name]]
         report("FAIL" if missing else "PASS", f"config/{name}.yaml",

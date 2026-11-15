@@ -30,8 +30,8 @@ sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, train_val_id  # noqa: E402
 from src.models.features import EVAL_TRANSFORM, cached_features, load_finetuned, open_photo  # noqa: E402
-from src.models.heads import chosen_model, down_threshold  # noqa: E402
-from src.models.train import svm_probs, with_down_rule  # noqa: E402
+from src.models.heads import chosen_model           # noqa: E402
+from src.models.train import SILENT, spoken, svm_probs  # noqa: E402
 from src.scratch.stair_lines import detect_stairs  # noqa: E402
 
 RESULTS = ROOT / "results"
@@ -144,13 +144,14 @@ if __name__ == "__main__":
     svm = dict(zip(every, np.array(classes)[svm_p.argmax(1)]))
     net = dict(zip(every, np.array(classes)[net_p.argmax(1)]))
 
-    # 3. scores per photo set (the same photos for all); also the kept model with the down rule (= the app)
+    # 3. scores per photo set (the same photos for all); also the kept model as the voice of the app speaks
+    #    (only when sure, speak_min_prob in config/app.yaml; silent = "none")
     names = {"stair-line detector (from scratch)": detector, "SVM, up + down merged": svm,
              "fine-tuned ResNet-18, up + down merged": net}
-    kept, t = chosen_model("stairs")[0], down_threshold("stairs")
-    if t is not None:
-        ruled = with_down_rule(svm_p if kept == "SVM" else net_p, classes, t)
-        names[f"{kept} + down rule (as in the app), up + down merged"] = dict(zip(every, ruled))
+    kept = chosen_model("stairs")[0]
+    voice = spoken(svm_p if kept == "SVM" else net_p, classes, load_config("app")["speak_min_prob"])
+    voice[voice == SILENT] = "none"
+    names[f"{kept}, as the voice speaks (silent = none), up + down merged"] = dict(zip(every, voice))
     results = {s: {name: scores([manifest[i] for i in idx], [merge(p[i]) for i in idx]) for name, p in names.items()}
                for s, idx in sets.items()}
     for s in results:

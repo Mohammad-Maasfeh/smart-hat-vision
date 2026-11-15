@@ -31,6 +31,7 @@ from src.app.decide import decide, new_state        # noqa: E402
 from src.app.pipeline import load_models, process   # noqa: E402
 from src.app.source import frames                   # noqa: E402
 from src.app.speech import start_speaker            # noqa: E402
+from src.dataset import HEAD_CLASSES                # noqa: E402
 
 SNAPSHOTS = ROOT / "results" / "snapshots"
 PRIVACY = "PRIVACY: check that no face is recognisable in {} before committing it (blur or delete it)."
@@ -54,16 +55,29 @@ def text(img, words, x, y, size=0.6):
     cv2.putText(img, words, (x, y), cv2.FONT_HERSHEY_SIMPLEX, size, (255, 255, 255), 1, cv2.LINE_AA)
 
 
-def draw(frame, result, now_stable, message, cfg):
-    """The picture for the screen and the recordings: boxes with name, confidence and zone; the stable
-    stairs / place / light at the top; the message just spoken at the bottom."""
+def percents(probs, head, n=3):
+    """'down 80%, up 12%, none 8%': the n most likely classes with their probability ('-' = no checks yet)"""
+    if probs is None:
+        return "-"
+    classes = HEAD_CLASSES[head]
+    return ", ".join(f"{classes[i]} {probs[i]:.0%}" for i in np.argsort(probs)[::-1][:n])
+
+
+def draw(frame, result, view, message, cfg):
+    """The picture for the screen and the recordings: boxes with name, confidence and zone (grey = too weak for
+    the voice, red = ahead and close); the averaged stairs / place answers at the top (* = certain, the voice
+    may say it); the message just spoken at the bottom."""
     img, scale, ox, oy = letterbox(frame, cfg["display_width"], cfg["display_height"])
     for o in result["objects"]:
         x1, y1, x2, y2 = (int(v * scale) for v in o["box"])
-        cv2.rectangle(img, (x1 + ox, y1 + oy), (x2 + ox, y2 + oy), (0, 200, 255), 2)
-        text(img, f"{o['name']} {o['conf']:.2f} {o['zone']}", x1 + ox, max(15, y1 + oy - 6), 0.5)
-    text(img, f"stairs: {now_stable['stairs'] or '-'}   place: {now_stable['place'] or '-'}   "
-              f"light: {now_stable['light'] or '-'}", 10, 25)
+        close = o["zone"] == "ahead" and o["bottom"] >= cfg["obstacle_close_bottom"]
+        colour = (128, 128, 128) if o["conf"] < cfg["obstacle_min_conf"] else (0, 0, 255) if close else (0, 200, 255)
+        cv2.rectangle(img, (x1 + ox, y1 + oy), (x2 + ox, y2 + oy), colour, 2)
+        text(img, f"{o['name']} {o['conf']:.0%} {o['zone']}{' close' if close else ''}", x1 + ox,
+             max(15, y1 + oy - 6), 0.5)
+    text(img, f"stairs: {percents(view['stairs'], 'stairs', 2)}{' *' if view['stairs_certain'] else ''}", 10, 25)
+    text(img, f"place: {percents(view['place'], 'place', 2)}{' *' if view['place_certain'] else ''}   "
+              f"light: {view['light'] or '-'}", 10, 50)
     if message:
         text(img, f"said: {message}", 10, cfg["display_height"] - 15, 0.8)
     return img
@@ -81,7 +95,7 @@ def build_app(args, cfg):
     print("loaded:\n  " + "\n  ".join(loaded) + f"\nsource: {kind} {value}")
     ui = {"cfg": cfg, "models": models, "source": frames(kind, value, cfg), "state": new_state(),
           "say": start_speaker(), "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
-          "latest": {"stairs": None, "place": None}, "writer": None, "image": None, "log": [], "ended": False,
+          "writer": None, "image": None, "log": [], "ended": False,
           "log_file": open(args.log, "w", encoding="utf-8") if args.log else None, "t_status": 0.0,
           "place_interval": cfg["place_max_interval_s"], "t_place": 0.0, "lost_said": False}
     write_log(ui, f"source: {kind} {value}")
@@ -98,7 +112,7 @@ def build_app(args, cfg):
 
     # what the app sees now
     ui["info"] = {}
-    for name in ("Stairs", "Place", "Nearest obstacle", "Light", "FPS"):
+    for name in ("Stairs", "Place", "Close ahead", "Nearest obstacle", "Light", "FPS"):
         row = tk.Frame(panel)
         row.pack(anchor="w")
         tk.Label(row, text=name + ":", width=15, anchor="w", font=BOLD).pack(side="left")
@@ -215,23 +229,25 @@ def step(ui):
     # the place head runs when its interval has passed (the interval adapts to the speed, see below)
     now = time.time()
     result = process(frame, ui["models"], cfg, switches, now - ui["t_place"] >= ui["place_interval"])
-    if result["place"]:
+    if result["place"] is not None:
         ui["t_place"] = now
     ui["n"] += 1
-    message, now_stable = decide(ui["state"], result, now, cfg)
+    message, view = decide(ui["state"], result, now, cfg)
     if message:
         say_and_log(ui, message, name)
-    show(ui, draw(frame, result, now_stable, message, cfg))
+    show(ui, draw(frame, result, view, message, cfg))
 
-    # the side panel: latest result of each head, and what is stable
+    # the side panel: every answer with its % (averaged over its time window), also when the voice is quiet;
+    # "-> certain" = sure enough for the voice (it still speaks only on a change, see src/app/decide.py)
     for head in ("stairs", "place"):
-        if result[head]:
-            ui["latest"][head] = result[head]
-        latest = ui["latest"][head]
-        shown = f"{latest[0]} {latest[1]:.2f}" if latest else "-"
-        ui["info"][head.capitalize()].configure(text=f"{shown}  (stable: {now_stable[head] or '-'})")
+        sure = view[f"{head}_certain"]
+        ui["info"][head.capitalize()].configure(text=f"{percents(view[head], head)}"
+                                                     f"{'  -> certain: ' + sure if sure else ''}")
+    close = view["obstacle"]
+    ui["info"]["Close ahead"].configure(text=f"{close[0]} {close[1]:.0%}{'  -> certain' if view['obstacle_certain'] else ''}"
+                                        if close else "-")
     o = result["objects"][0] if result["objects"] else None
-    ui["info"]["Nearest obstacle"].configure(text=f"{o['name']} {o['conf']:.2f}, {o['zone']} ({o['angle']:+.0f} deg)"
+    ui["info"]["Nearest obstacle"].configure(text=f"{o['name']} {o['conf']:.0%}, {o['zone']} ({o['angle']:+.0f} deg)"
                                              if o else "-")
     ui["info"]["Light"].configure(text=f"{result['light'][0]} (mean V {result['light'][1]:.2f})")
     t = time.time()
@@ -244,11 +260,13 @@ def step(ui):
     elif ui["fps"] < cfg["min_fps"]:
         ui["place_interval"] = min(cfg["place_max_interval_s"], ui["place_interval"] + 0.1)
     ui["info"]["FPS"].configure(text=f"{ui['fps']:.1f}  (place head every {ui['place_interval']:.2f} s)")
-    if t - ui["t_status"] >= 2:                      # status line in the log every 2 s: what is stable now
+    if t - ui["t_status"] >= 2:                      # status line in the log every 2 s: the averaged answers
         ui["t_status"] = t
-        write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  status  stairs {now_stable['stairs'] or '-'}, "
-                      f"place {now_stable['place'] or '-'}, obstacle {now_stable['obstacle'] or '-'}, "
-                      f"light {result['light'][0]}, FPS {ui['fps']:.1f}, place every {ui['place_interval']:.2f} s")
+        close = f"{view['obstacle'][0]} {view['obstacle'][1]:.0%}" if view["obstacle"] else "-"
+        write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  status  stairs {percents(view['stairs'], 'stairs', 2)} "
+                      f"[{view['stairs_certain'] or '-'}] | place {percents(view['place'], 'place', 2)} "
+                      f"[{view['place_certain'] or '-'}] | close ahead {close} | light {result['light'][0]} | "
+                      f"FPS {ui['fps']:.1f}, place every {ui['place_interval']:.2f} s")
     return True
 
 

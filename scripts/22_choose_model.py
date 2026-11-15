@@ -1,6 +1,7 @@
 """
 Step 3: choose, with 5-fold cross-validation on train + val, (1) how much the QU photos count in training,
-(2) SVM or fine-tuned ResNet-18, and (3) for stairs a safety threshold for "down". The test sets are never used.
+(2) SVM or fine-tuned ResNet-18, and (3) how sure the kept model must be before the voice speaks. The test
+sets are never used.
   - folds (cv_folds in config/train.yaml): stratified by class, seed 42, a whole duplicate / near-copy group,
     Mendeley WhatsApp series or QU place in one fold (split_group in src/dataset.py); the SAME folds for all
   - in every fold the other folds are the training data; 10 % of it (grouped the same way, like
@@ -12,14 +13,14 @@ Step 3: choose, with 5-fold cross-validation on train + val, (1) how much the QU
   - (2) model: SVM or fine-tuned (each with its weight), compared on all held-out photos in the order of
     choose_by: stairs: fewest "down" called "none" (no warning at the top of the stairs), then down recall,
     then accuracy; place: macro F1. A tie keeps the simpler SVM.
-  - (3) stairs only: t = the largest P(down) threshold for which "say down when P(down) >= t" reaches
-    down_safety_recall (0.90) on the held-out photos of the kept model; the app and 23_evaluate.py use this t
-  - (4) stairs only: the direction share s = the smallest share of P(up) + P(down) the winning direction needs
-    so that a SPOKEN direction is right on at least direction_min_precision (0.95) of the held-out stairs
-    photos; below it the app says "stairs ahead, careful". Goes into config/app.yaml
-    (stairs_direction_min_share), printed at the end
+  - (3) the speak thresholds of the kept model, one per class the voice can say (not stairs "none", not place
+    "other"): the smallest probability for which a SPOKEN class is right on at least speak_min_precision (0.95)
+    of the held-out photos (speak_threshold in src/models/train.py). They go into config/app.yaml
+    (speak_min_prob, printed at the end); the app and 23_evaluate.py use them
   -> also data/processed/<head>_cv_probs.npz: the held-out probabilities of every version
-  -> results/<head>_choice.json (kept model, QU weight per model, t; read by 20, 21, 23, 25, 30 and the app)
+  -> results/<head>_choice.json (kept model, QU weight per model, speak thresholds; read by 20, 21, 23, 25, 30
+     and the app)
+  --thresholds-only: only (3) again, from the saved held-out probabilities (no training)
 Time on the CPU: 10 fine-tunings (5 folds x 2 weights), about 30 min for stairs and 40 min for place.
 
 Run after 05_make_splits.py, BEFORE 20_train_svm.py and 21_finetune.py (they use the chosen QU weight):
@@ -40,10 +41,11 @@ sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, split_group, train_val_id  # noqa: E402
 from src.models.features import EVAL_TRANSFORM, cached_features  # noqa: E402
-from src.models.train import (finetune, load_photos, oversample_qu, say, stairs_answer, svm_probs,  # noqa: E402
-                              train_svm, with_down_rule)
+from src.models.train import (finetune, load_photos, oversample_qu, say, speak_report, speak_threshold,  # noqa: E402
+                              svm_probs, train_svm)
 
 MODELS = ["SVM", "fine-tuned"]
+NEVER_SAID = ("none", "other")                        # stairs "none" and place "other" are never spoken
 
 
 def folds(rows, k, seed):
@@ -83,44 +85,38 @@ def net_probs(model, photos):
     return np.concatenate(out)
 
 
-def down_threshold(probs, true, classes, target):
-    """The largest t with down recall >= target when "down" is said for every photo with P(down) >= t.
-    Candidates: the P(down) values of the real down photos (lower t = more down photos found)."""
-    def recall(t):
-        return score("recall_down", true, with_down_rule(probs, classes, t), classes)
-    if recall(None) >= target:
-        return None                                  # already enough without the rule
-    for t in sorted(probs[true == "down", classes.index("down")], reverse=True):
-        if recall(t) >= target:
-            return float(t)
-    return 0.0
+def speak_settings(p, labels, is_qu, classes, target):
+    """(3) The speak threshold of every class the voice can say, and what the voice does with the held-out
+    photos at these thresholds (all of them, and the QU photos alone)."""
+    thresholds = {c: speak_threshold(p, labels, classes, c, target) for c in classes if c not in NEVER_SAID}
+    return thresholds, {"all held-out photos": speak_report(p, labels, classes, thresholds),
+                        "QU held-out photos": speak_report(p[is_qu], labels[is_qu], classes, thresholds)}
 
 
-def direction_share(probs, true, classes, t, target):
-    """The smallest share s for which the direction said is right on at least `target` of the held-out stairs
-    photos that get a direction (the others would get "stairs ahead, careful"). Candidates: 0.5 (= always a
-    direction) and the shares of the stairs photos themselves."""
-    ruled = with_down_rule(probs, classes, t)
-    stairs = (true != "none") & (ruled != "none")                                  # stairs, and found
-    p_up, p_down = probs[stairs, classes.index("up")], probs[stairs, classes.index("down")]
-    share = np.where(ruled[stairs] == "up", p_up, p_down) / np.maximum(p_up + p_down, 1e-12)
-    right = ruled[stairs] == true[stairs]                                          # direction of the down rule
-    for s in sorted({0.5} | set(share.tolist())):
-        said = share >= s
-        if not said.any() or right[said].mean() >= target:
-            return float(s)
-    return 1.0
+def print_speak(out):
+    """The speak thresholds as lines for config/app.yaml, and how many real photos stay silent."""
+    say(f"speak thresholds (spoken message right on >= {out['speak_min_precision']:.0%} of the held-out photos); "
+        f"put them in config/app.yaml under speak_min_prob:")
+    for c, t in out["speak_thresholds"].items():
+        say(f"  {c}: {t}")
+    for part, report in out["speak_on_held_out"].items():
+        say(f"{part}: " + "; ".join(f"{c} {r['spoken_right']} of {r['real']} spoken, {r['silent']} silent, "
+                                    f"{r['spoken_as_other_class']} as another class (precision {r['precision']})"
+                                    for c, r in report.items()))
 
 
-def answers(true, said, label):
-    """For the photos whose true class is `label`: how many got each answer of the app."""
-    return {a: int(((true == label) & (said == a)).sum()) for a in ("down", "unsure", "up", "none")}
+def key(model, weight):
+    """The name of a version in data/processed/<head>_cv_probs.npz"""
+    return f"{model.replace('-', '_')}_w{weight}"
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--head", choices=list(HEAD_CLASSES), required=True)
-    head = parser.parse_args().head
+    parser.add_argument("--thresholds-only", action="store_true",
+                        help="only the speak thresholds again, from the saved held-out probabilities")
+    args = parser.parse_args()
+    head = args.head
     cfg = load_config("train")
     data_cfg = load_config("data")
     seed = data_cfg["seed"]
@@ -134,6 +130,21 @@ if __name__ == "__main__":
     rows = [manifest[i] for i in idx]
     labels = np.array([r["label"] for r in rows])
     is_qu = np.array([r["source"] == "qu" for r in rows])
+
+    # --thresholds-only: the saved held-out probabilities of the kept version (same train + val photos only)
+    if args.thresholds_only:
+        choice_path = ROOT / "results" / f"{head}_choice.json"
+        out = json.loads(choice_path.read_text())
+        saved = np.load(PROCESSED / f"{head}_cv_probs.npz")
+        if out["train_val_id"] != train_val_id(manifest) or list(saved["paths"]) != [r["path"] for r in rows]:
+            sys.exit("the saved cross-validation was made on other train / val photos: run without --thresholds-only")
+        out["speak_min_precision"] = cfg["speak_min_precision"]
+        out["speak_thresholds"], out["speak_on_held_out"] = speak_settings(
+            saved[key(out["kept"], out["qu_weight"][out["kept"]])], labels, is_qu, classes, cfg["speak_min_precision"])
+        choice_path.write_text(json.dumps(out, indent=2))
+        print_speak(out)
+        sys.exit(0)
+
     X = cached_features(head, [r["path"] for r in manifest])[idx]   # SVM: frozen features (cache of the manifest)
     say(f"{head}: {len(rows)} train + val photos ({is_qu.sum()} QU), {cfg['cv_folds']} folds, QU weights {weights}, "
         f"choose by {choose_by}; loading photos ...")
@@ -201,35 +212,15 @@ if __name__ == "__main__":
     better = scores[f"fine-tuned, QU weight {qu_weight['fine-tuned']}"]["rank"] > \
         scores[f"SVM, QU weight {qu_weight['SVM']}"]["rank"]
     kept = "fine-tuned" if better else "SVM"
-    # (3) stairs: the down safety threshold of the kept model
+    # (3) the speak thresholds of the kept model
     out = {"kept": kept, "qu_weight": qu_weight, "choose_by": choose_by, "folds": cfg["cv_folds"],
-           "photos": len(rows), "qu_photos": int(is_qu.sum()), "train_val_id": train_val_id(manifest)}
-    if "down" in classes:
-        p = probs[(kept, qu_weight[kept])]
-        t = down_threshold(p, labels, classes, cfg["down_safety_recall"])
-        plain, ruled = np.array(classes)[p.argmax(1)], with_down_rule(p, classes, t)
-        out["down_threshold"] = t
-        out["down_rule_on_held_out"] = {
-            "target_down_recall": cfg["down_safety_recall"],
-            "down_recall": [round(score("recall_down", labels, x, classes), 4) for x in (plain, ruled)],
-            "down_as_none": [int(((labels == "down") & (x == "none")).sum()) for x in (plain, ruled)],
-            "none_said_down": [int(((labels == "none") & (x == "down")).sum()) for x in (plain, ruled)],
-            "up_said_down": [int(((labels == "up") & (x == "down")).sum()) for x in (plain, ruled)],
-            "accuracy": [round(score("accuracy", labels, x, classes), 4) for x in (plain, ruled)],
-            "note": "each pair: [without the rule, with the rule]"}
-        # (4) the direction share: say the direction only when the model is sure enough of it
-        share = direction_share(p, labels, classes, t, cfg["direction_min_precision"])
-        before, after = stairs_answer(p, classes, t, None), stairs_answer(p, classes, t, share)
-        out["direction_min_share"] = share
-        out["direction_rule_on_held_out"] = {
-            "target_direction_precision": cfg["direction_min_precision"],
-            "down photos": [answers(labels, x, "down") for x in (before, after)],
-            "up photos": [answers(labels, x, "up") for x in (before, after)],
-            "none photos": [answers(labels, x, "none") for x in (before, after)],
-            "note": "each pair: [direction always said, direction only with the share]; unsure = stairs ahead, careful"}
+           "photos": len(rows), "qu_photos": int(is_qu.sum()), "train_val_id": train_val_id(manifest),
+           "speak_min_precision": cfg["speak_min_precision"]}
+    out["speak_thresholds"], out["speak_on_held_out"] = speak_settings(
+        probs[(kept, qu_weight[kept])], labels, is_qu, classes, cfg["speak_min_precision"])
     out.update({"minutes": round((time.time() - t_start) / 60, 1), "scores": scores, "per_fold": per_fold})
     np.savez(PROCESSED / f"{head}_cv_probs.npz", paths=np.array([r["path"] for r in rows]), labels=labels,
-             **{f"{m.replace('-', '_')}_w{w}": p_ for (m, w), p_ in probs.items()})
+             **{key(m, w): p_ for (m, w), p_ in probs.items()})
     (ROOT / "results" / f"{head}_choice.json").write_text(json.dumps(out, indent=2))
 
     say("")
@@ -237,14 +228,5 @@ if __name__ == "__main__":
         say(f"{name:26s} rank {s['rank']} | on QU {s['rank_on_qu']} | accuracy {s['accuracy']:.3f}, "
             f"macro F1 {s['macro_f1']:.3f}")
     say(f"QU weight: {qu_weight}; kept: {kept}")
-    if "down" in classes:
-        r = out["down_rule_on_held_out"]
-        say(f"down threshold t = {out['down_threshold']}: down recall {r['down_recall'][0]} -> {r['down_recall'][1]}, "
-            f"down called none {r['down_as_none'][0]} -> {r['down_as_none'][1]}, none called down "
-            f"{r['none_said_down'][0]} -> {r['none_said_down'][1]}, up called down {r['up_said_down'][0]} -> "
-            f"{r['up_said_down'][1]}")
-        r = out["direction_rule_on_held_out"]
-        say(f"direction share s = {out['direction_min_share']:.3f} (put it in config/app.yaml as "
-            f"stairs_direction_min_share): down photos {r['down photos'][0]} -> {r['down photos'][1]}, "
-            f"up photos {r['up photos'][0]} -> {r['up photos'][1]}")
+    print_speak(out)
     say(f"{out['minutes']:.0f} min; wrote results/{head}_choice.json and data/processed/{head}_cv_probs.npz")

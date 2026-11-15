@@ -405,5 +405,52 @@
       },
       "minutes": 4.9
     }
-  ]
+  ],
+  "speak_min_precision": 0.95,
+  "speak_thresholds": {
+    "up": 0.758,
+    "down": 0.96
+  },
+  "speak_on_held_out": {
+    "all held-out photos": {
+      "up": {
+        "threshold": 0.758,
+        "real": 431,
+        "spoken_right": 347,
+        "spoken_as_other_class": 5,
+        "silent": 79,
+        "spoken": 365,
+        "precision": 0.9507
+      },
+      "down": {
+        "threshold": 0.96,
+        "real": 166,
+        "spoken_right": 100,
+        "spoken_as_other_class": 14,
+        "silent": 52,
+        "spoken": 105,
+        "precision": 0.9524
+      }
+    },
+    "QU held-out photos": {
+      "up": {
+        "threshold": 0.758,
+        "real": 37,
+        "spoken_right": 20,
+        "spoken_as_other_class": 4,
+        "silent": 13,
+        "spoken": 22,
+        "precision": 0.9091
+      },
+      "down": {
+        "threshold": 0.96,
+        "real": 32,
+        "spoken_right": 16,
+        "spoken_as_other_class": 2,
+        "silent": 14,
+        "spoken": 20,
+        "precision": 0.8
+      }
+    }
+  }
 }

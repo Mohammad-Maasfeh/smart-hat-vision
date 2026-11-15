@@ -155,22 +155,43 @@ def svm_probs(svm, X, classes):
     return probs[:, [list(svm.classes_).index(c) for c in classes]]
 
 
-def with_down_rule(probs, classes, t):
-    """The predicted classes, safety-first: "down" whenever P(down) >= t, even when another class is higher.
-    t = None (or a head without "down"): the plain top class."""
-    pred = np.array(classes)[probs.argmax(1)]
-    if t is not None and "down" in classes:
-        pred[probs[:, classes.index("down")] >= t] = "down"
-    return pred
+SILENT = "-"                                         # the voice says nothing
 
 
-def stairs_answer(probs, classes, t, share):
-    """What the hat says about stairs, per photo: "up", "down", "none" or "unsure" ("stairs ahead, careful").
-    Stairs or not, and which direction: the down rule (the top class, but "down" when P(down) >= t). The
-    direction is said only when it has at least `share` of P(up) + P(down); otherwise "unsure". So a photo the
-    down rule calls "down" is never said "up". share = None: the direction is always said."""
-    ruled = with_down_rule(probs, classes, t)
-    p_up, p_down = probs[:, classes.index("up")], probs[:, classes.index("down")]
-    p_dir = np.where(ruled == "up", p_up, p_down)
-    sure = p_dir / np.maximum(p_up + p_down, 1e-12) >= (share or 0)
-    return np.where(ruled == "none", "none", np.where(sure, ruled, "unsure"))
+def spoken(probs, classes, thresholds):
+    """What the voice says for each photo (one row of probabilities per photo): the top class when its
+    probability is at least that class's threshold, else SILENT. thresholds = {class: t}; a class without a
+    threshold (stairs "none", place "other") or with t = None is never said. The live app does the same with
+    the probabilities averaged over its time window (src/app/decide.py)."""
+    top = np.array(classes)[probs.argmax(1)]
+    t = np.array([np.inf if thresholds.get(c) is None else thresholds[c] for c in top])
+    return np.where(probs.max(1) >= t, top, SILENT)
+
+
+def speak_threshold(probs, true, classes, c, target):
+    """The smallest threshold t (in steps of 0.001) for class c such that a SPOKEN c (c is the top class and
+    P(c) >= t) is right on at least `target` of these photos (the held-out predictions of the cross-validation).
+    None when no threshold reaches the target (then c is never said)."""
+    i = classes.index(c)
+    top = probs.argmax(1) == i
+    for t in np.round(np.arange(0, 1.0005, 0.001), 3):
+        said = top & (probs[:, i] >= t)
+        if said.any() and (true[said] == c).mean() >= target:
+            return float(t)
+    return None
+
+
+def speak_report(probs, true, classes, thresholds):
+    """Per class with a threshold: the real photos of the class and what the voice does with them (right /
+    another class / silent), and how often a spoken message of this class is right (precision)."""
+    said = spoken(probs, classes, thresholds)
+    out = {}
+    for c in classes:
+        if thresholds.get(c) is None and c not in thresholds:
+            continue
+        real = true == c
+        out[c] = {"threshold": thresholds[c], "real": int(real.sum()), "spoken_right": int((real & (said == c)).sum()),
+                  "spoken_as_other_class": int((real & (said != c) & (said != SILENT)).sum()),
+                  "silent": int((real & (said == SILENT)).sum()), "spoken": int((said == c).sum()),
+                  "precision": round(float((true[said == c] == c).mean()), 4) if (said == c).any() else None}
+    return out

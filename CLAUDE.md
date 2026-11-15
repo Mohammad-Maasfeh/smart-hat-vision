@@ -28,16 +28,20 @@ webcam frame (1280x720)
   -> ResNet-18 (ImageNet) -> 512 features
         -> stairs head (up / down / none)             every frame
         -> place head  (corridor / ... / other)       as often as the CPU allows (>= 8 FPS), at least 1x per s
-  -> decision: majority over a time window (stairs 0.6 s, place 2 s), priority stairs > obstacles > place,
-     same message not within 3 s (5 s per obstacle class), no quick up/down flips (config/app.yaml)
-  -> voice (non-blocking) + text overlay in the GUI
+  -> decision (src/app/decide.py, config/app.yaml): the voice speaks ONLY when almost certain: probabilities
+     averaged over a time window (stairs 0.6 s, place 2 s) must reach the class's speak_min_prob; only on a
+     change (stairs again only after > 5 s away, a place when new and certain for 2 s, never "other");
+     obstacles only ahead and close with YOLO confidence >= 0.6, once per type per 10 s; at most one message
+     per 2 s, stairs > obstacle > place; "up" right after "down" is held back, "down" never
+  -> voice (non-blocking) + text overlay in the GUI (every answer with its %, also when the voice is quiet)
 ```
 Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.
 Report both and keep the better one, chosen by 5-fold cross-validation on train + val (22_choose_model.py:
 stairs by fewest "down" called "none", then down recall, then accuracy; place by macro F1; QU photos counted 1 or
-3 times, whichever is better on the held-out QU photos), never by the test set. Stairs safety first: "down" when
-P(down) >= t, and the direction only when sure, else "stairs ahead, careful" (t and the share from the same
-cross-validation; results/stairs_choice.json, config/app.yaml).
+3 times, whichever is better on the held-out QU photos), never by the test set. Speak thresholds from the same
+cross-validation: per class the smallest probability at which a spoken message is right on >= 95 % of the
+held-out photos (results/<head>_choice.json -> speak_min_prob in config/app.yaml). Stairs messages are only
+"stairs going up" / "stairs going down" (no "stairs ahead, careful" since 2026-11-15).
 
 ## Course requirements (still apply with Python)
 - At least one **from-scratch algorithm**, and use of the **lecture topics** (table below).

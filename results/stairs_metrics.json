@@ -4,67 +4,88 @@
     "fine-tuned": 0.9891
   },
   "kept": "fine-tuned",
-  "used_by_the_app": "fine-tuned + down rule",
-  "down_threshold": 0.14054568111896515,
-  "app_answers": {
+  "used_by_the_app": "fine-tuned",
+  "speak_min_prob": {
+    "up": 0.758,
+    "down": 0.96
+  },
+  "voice": {
     "public test": {
       "up": {
-        "stairs going down": 0,
-        "stairs ahead, careful": 4,
-        "stairs going up": 38,
-        "nothing": 1
+        "photos": 43,
+        "spoken_right": 41,
+        "spoken_as_other_class": 0,
+        "silent": 2,
+        "spoken_as_this": 41,
+        "precision": 1.0
       },
       "down": {
-        "stairs going down": 14,
-        "stairs ahead, careful": 1,
-        "stairs going up": 0,
-        "nothing": 0
+        "photos": 15,
+        "spoken_right": 13,
+        "spoken_as_other_class": 0,
+        "silent": 2,
+        "spoken_as_this": 13,
+        "precision": 1.0
       },
       "none": {
-        "stairs going down": 0,
-        "stairs ahead, careful": 1,
-        "stairs going up": 0,
-        "nothing": 43
+        "photos": 44,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 44,
+        "spoken_as_this": 0,
+        "precision": null
       }
     },
     "QU test": {
       "up": {
-        "stairs going down": 0,
-        "stairs ahead, careful": 1,
-        "stairs going up": 21,
-        "nothing": 0
+        "photos": 22,
+        "spoken_right": 21,
+        "spoken_as_other_class": 0,
+        "silent": 1,
+        "spoken_as_this": 33,
+        "precision": 0.636
       },
       "down": {
-        "stairs going down": 1,
-        "stairs ahead, careful": 10,
-        "stairs going up": 9,
-        "nothing": 3
+        "photos": 23,
+        "spoken_right": 1,
+        "spoken_as_other_class": 12,
+        "silent": 10,
+        "spoken_as_this": 1,
+        "precision": 1.0
       },
       "none": {
-        "stairs going down": 0,
-        "stairs ahead, careful": 0,
-        "stairs going up": 0,
-        "nothing": 74
+        "photos": 74,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 74,
+        "spoken_as_this": 0,
+        "precision": null
       }
     },
     "combined test": {
       "up": {
-        "stairs going down": 0,
-        "stairs ahead, careful": 5,
-        "stairs going up": 59,
-        "nothing": 1
+        "photos": 65,
+        "spoken_right": 62,
+        "spoken_as_other_class": 0,
+        "silent": 3,
+        "spoken_as_this": 74,
+        "precision": 0.838
       },
       "down": {
-        "stairs going down": 15,
-        "stairs ahead, careful": 11,
-        "stairs going up": 9,
-        "nothing": 3
+        "photos": 38,
+        "spoken_right": 14,
+        "spoken_as_other_class": 12,
+        "silent": 12,
+        "spoken_as_this": 14,
+        "precision": 1.0
       },
       "none": {
-        "stairs going down": 0,
-        "stairs ahead, careful": 1,
-        "stairs going up": 0,
-        "nothing": 117
+        "photos": 118,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 118,
+        "spoken_as_this": 0,
+        "precision": null
       }
     }
   },
@@ -224,8 +245,8 @@
     }
   },
   "cpu_ms_per_photo": {
-    "SVM": 32.6,
-    "fine-tuned": 28.0
+    "SVM": 25.8,
+    "fine-tuned": 32.6
   },
   "gpu_ms_per_photo": null,
   "test": {
@@ -474,131 +495,6 @@
           [
             1,
             0,
-            117
-          ]
-        ]
-      }
-    },
-    "fine-tuned + down rule": {
-      "public test": {
-        "photos": 102,
-        "accuracy": 0.9608,
-        "per_class": {
-          "up": {
-            "precision": 1.0,
-            "recall": 0.93,
-            "f1": 0.964,
-            "support": 43
-          },
-          "down": {
-            "precision": 0.833,
-            "recall": 1.0,
-            "f1": 0.909,
-            "support": 15
-          },
-          "none": {
-            "precision": 0.977,
-            "recall": 0.977,
-            "f1": 0.977,
-            "support": 44
-          }
-        },
-        "confusion": [
-          [
-            40,
-            2,
-            1
-          ],
-          [
-            0,
-            15,
-            0
-          ],
-          [
-            0,
-            1,
-            43
-          ]
-        ]
-      },
-      "QU test": {
-        "photos": 119,
-        "accuracy": 0.8655,
-        "per_class": {
-          "up": {
-            "precision": 0.636,
-            "recall": 0.955,
-            "f1": 0.764,
-            "support": 22
-          },
-          "down": {
-            "precision": 0.889,
-            "recall": 0.348,
-            "f1": 0.5,
-            "support": 23
-          },
-          "none": {
-            "precision": 0.961,
-            "recall": 1.0,
-            "f1": 0.98,
-            "support": 74
-          }
-        },
-        "confusion": [
-          [
-            21,
-            1,
-            0
-          ],
-          [
-            12,
-            8,
-            3
-          ],
-          [
-            0,
-            0,
-            74
-          ]
-        ]
-      },
-      "combined test": {
-        "photos": 221,
-        "accuracy": 0.9095,
-        "per_class": {
-          "up": {
-            "precision": 0.836,
-            "recall": 0.938,
-            "f1": 0.884,
-            "support": 65
-          },
-          "down": {
-            "precision": 0.852,
-            "recall": 0.605,
-            "f1": 0.708,
-            "support": 38
-          },
-          "none": {
-            "precision": 0.967,
-            "recall": 0.992,
-            "f1": 0.979,
-            "support": 118
-          }
-        },
-        "confusion": [
-          [
-            61,
-            3,
-            1
-          ],
-          [
-            12,
-            23,
-            3
-          ],
-          [
-            0,
-            1,
             117
           ]
         ]

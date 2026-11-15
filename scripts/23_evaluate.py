@@ -1,9 +1,11 @@
 """
 Step 3: evaluate BOTH models of one head (SVM baseline and fine-tuned ResNet-18), SEPARATELY on the
 public test set, on the QU test set (only when there are QU photos) and on both together ("combined test").
-Stairs: also the kept model with the down safety rule ("down" when P(down) >= t, t from 22_choose_model.py),
-and what the live app says per photo (also with the direction share of config/app.yaml: "stairs going down",
-"stairs ahead, careful", "stairs going up" or nothing), per test set and true class:
+Also what the voice of the live app does per photo: the kept model says its top class only when the
+probability reaches that class's speak_min_prob (config/app.yaml, chosen by 22_choose_model.py on the
+held-out folds), else nothing; per test set and true class: spoken right / spoken as another class / silent,
+and how often a spoken message is right (precision). (In the app the probabilities are first averaged over a
+short time window; here every photo is one check.)
   - accuracy, per-class precision / recall / F1, confusion matrix -> results/<head>_metrics.json,
                                                                      results/<head>_confusion.png
   - 12 example mistakes of the model the app uses, on the public test set -> results/<head>_mistakes.jpg
@@ -36,8 +38,8 @@ from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, random_key  # noqa: E402
 from src.models.features import (EVAL_TRANSFORM, cached_features, feature_extractor,  # noqa: E402
                                  load_finetuned, open_photo)
-from src.models.heads import down_threshold, read_choice  # noqa: E402  (the live app reads the same choice)
-from src.models.train import stairs_answer, svm_probs, with_down_rule  # noqa: E402
+from src.models.heads import read_choice            # noqa: E402  (the live app reads the same choice)
+from src.models.train import SILENT, spoken, svm_probs  # noqa: E402
 
 RESULTS = ROOT / "results"
 
@@ -135,12 +137,10 @@ if __name__ == "__main__":
     probs = net_probabilities(net, paths)
     net_pred = np.array(classes)[probs.argmax(1)]
     preds = {"SVM": np.array(classes)[svm_p.argmax(1)], "fine-tuned": net_pred}
-    # stairs: the kept model with the down safety rule, the same t as the live app (= what the app says)
-    t = down_threshold(head)
     used = kept
-    if t is not None:
-        used = f"{kept} + down rule"
-        preds[used] = with_down_rule(svm_p if kept == "SVM" else probs, classes, t)
+    # what the voice says for each photo: the kept model with the speak thresholds of config/app.yaml
+    limits = {c: t for c, t in load_config("app")["speak_min_prob"].items() if c in classes}
+    said = spoken(svm_p if kept == "SVM" else probs, classes, limits)
 
     # val accuracy of the final training runs (for the report; the choice was made above)
     val_acc = {"SVM": json.loads((RESULTS / f"{head}_svm.json").read_text())["best"]["val_accuracy"],
@@ -153,15 +153,17 @@ if __name__ == "__main__":
     if len(test_sets) == 2:
         test_sets["combined test"] = test_sets["public test"] + test_sets["QU test"]
 
-    # stairs: what the app says for every test photo (down rule + direction share)
-    app_answers = {}
-    if head == "stairs":
-        share = load_config("app")["stairs_direction_min_share"]
-        said = stairs_answer(svm_p if kept == "SVM" else probs, classes, t, share)
-        words = {"down": "stairs going down", "unsure": "stairs ahead, careful", "up": "stairs going up",
-                 "none": "nothing"}
-        app_answers = {s: {c: {w: int(((labels[idx] == c) & (said[idx] == a)).sum()) for a, w in words.items()}
-                           for c in classes} for s, idx in test_sets.items()}
+    # the voice per test set: for every true class, spoken right / as another class / silent; and per class
+    # that can be said, how often a spoken message is right (precision)
+    voice = {}
+    for s_name, idx in test_sets.items():
+        true, out = labels[idx], said[idx]
+        voice[s_name] = {c: {"photos": int((true == c).sum()), "spoken_right": int(((true == c) & (out == c)).sum()),
+                             "spoken_as_other_class": int(((true == c) & (out != c) & (out != SILENT)).sum()),
+                             "silent": int(((true == c) & (out == SILENT)).sum()),
+                             "spoken_as_this": int((out == c).sum()),
+                             "precision": round(float((true[out == c] == c).mean()), 3) if (out == c).any() else None}
+                         for c in classes}
     results = {m: {s: scores(labels[idx], preds[m][idx]) for s, idx in test_sets.items()} for m in preds}
     confusion_figure(results)
 
@@ -188,8 +190,8 @@ if __name__ == "__main__":
               "fine-tuned": ms_per_photo(lambda im: net(EVAL_TRANSFORM(im)[None]), paths)}
 
     (RESULTS / f"{head}_metrics.json").write_text(json.dumps(
-        {"val_accuracy": val_acc, "kept": kept, "used_by_the_app": used, "down_threshold": t,
-         "app_answers": app_answers,
+        {"val_accuracy": val_acc, "kept": kept, "used_by_the_app": used, "speak_min_prob": limits,
+         "voice": voice,
          "qu_weight": choice["qu_weight"],
          "kept_by": f"{choice['folds']}-fold cross-validation on train + val, {choice['choose_by']}",
          "cross_validation": {m: {k: v for k, v in sc.items() if k != "confusion"}
@@ -200,6 +202,8 @@ if __name__ == "__main__":
         line = ", ".join(f"{s} {r['accuracy']:.3f} ({r['photos']} photos)" for s, r in results[m].items())
         print(f"{m:22s} val {val_acc.get(m, val_acc[kept]):.3f} | {line} | CPU {timing.get(m, timing[kept])} ms/photo")
     print(f"kept ({choice['folds']}-fold cross-validation on train + val, {choice['choose_by']}): {kept}")
-    for s, per_class in app_answers.items():
-        print(f"app answers, {s}: " + "; ".join(f"{c} photos {per_class[c]}" for c in classes))
+    print(f"voice (speak_min_prob {limits}): real photos -> spoken right / as another class / silent; precision")
+    for s_name, per_class in voice.items():
+        print(f"  {s_name}: " + "; ".join(f"{c} {v['spoken_right']}/{v['spoken_as_other_class']}/{v['silent']} of "
+                                          f"{v['photos']}, precision {v['precision']}" for c, v in per_class.items()))
     print(f"wrote results/{head}_metrics.json, _confusion.png, _mistakes.jpg, _suspects.jpg")

@@ -5,7 +5,165 @@
   },
   "kept": "fine-tuned",
   "used_by_the_app": "fine-tuned",
-  "down_threshold": null,
+  "speak_min_prob": {
+    "corridor": 0.893,
+    "elevator": 0.886,
+    "classroom": 0.805,
+    "office": 0.974,
+    "bathroom": 0.345
+  },
+  "voice": {
+    "public test": {
+      "corridor": {
+        "photos": 31,
+        "spoken_right": 26,
+        "spoken_as_other_class": 0,
+        "silent": 5,
+        "spoken_as_this": 27,
+        "precision": 0.963
+      },
+      "elevator": {
+        "photos": 9,
+        "spoken_right": 9,
+        "spoken_as_other_class": 0,
+        "silent": 0,
+        "spoken_as_this": 9,
+        "precision": 1.0
+      },
+      "classroom": {
+        "photos": 26,
+        "spoken_right": 20,
+        "spoken_as_other_class": 0,
+        "silent": 6,
+        "spoken_as_this": 22,
+        "precision": 0.909
+      },
+      "office": {
+        "photos": 24,
+        "spoken_right": 17,
+        "spoken_as_other_class": 1,
+        "silent": 6,
+        "spoken_as_this": 17,
+        "precision": 1.0
+      },
+      "bathroom": {
+        "photos": 28,
+        "spoken_right": 24,
+        "spoken_as_other_class": 0,
+        "silent": 4,
+        "spoken_as_this": 25,
+        "precision": 0.96
+      },
+      "other": {
+        "photos": 30,
+        "spoken_right": 0,
+        "spoken_as_other_class": 3,
+        "silent": 27,
+        "spoken_as_this": 0,
+        "precision": null
+      }
+    },
+    "QU test": {
+      "corridor": {
+        "photos": 26,
+        "spoken_right": 23,
+        "spoken_as_other_class": 0,
+        "silent": 3,
+        "spoken_as_this": 28,
+        "precision": 0.821
+      },
+      "elevator": {
+        "photos": 2,
+        "spoken_right": 1,
+        "spoken_as_other_class": 0,
+        "silent": 1,
+        "spoken_as_this": 2,
+        "precision": 0.5
+      },
+      "classroom": {
+        "photos": 38,
+        "spoken_right": 23,
+        "spoken_as_other_class": 1,
+        "silent": 14,
+        "spoken_as_this": 23,
+        "precision": 1.0
+      },
+      "office": {
+        "photos": 0,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 0,
+        "spoken_as_this": 1,
+        "precision": 0.0
+      },
+      "bathroom": {
+        "photos": 16,
+        "spoken_right": 6,
+        "spoken_as_other_class": 6,
+        "silent": 4,
+        "spoken_as_this": 6,
+        "precision": 1.0
+      },
+      "other": {
+        "photos": 0,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 0,
+        "spoken_as_this": 0,
+        "precision": null
+      }
+    },
+    "combined test": {
+      "corridor": {
+        "photos": 57,
+        "spoken_right": 49,
+        "spoken_as_other_class": 0,
+        "silent": 8,
+        "spoken_as_this": 55,
+        "precision": 0.891
+      },
+      "elevator": {
+        "photos": 11,
+        "spoken_right": 10,
+        "spoken_as_other_class": 0,
+        "silent": 1,
+        "spoken_as_this": 11,
+        "precision": 0.909
+      },
+      "classroom": {
+        "photos": 64,
+        "spoken_right": 43,
+        "spoken_as_other_class": 1,
+        "silent": 20,
+        "spoken_as_this": 45,
+        "precision": 0.956
+      },
+      "office": {
+        "photos": 24,
+        "spoken_right": 17,
+        "spoken_as_other_class": 1,
+        "silent": 6,
+        "spoken_as_this": 18,
+        "precision": 0.944
+      },
+      "bathroom": {
+        "photos": 44,
+        "spoken_right": 30,
+        "spoken_as_other_class": 6,
+        "silent": 8,
+        "spoken_as_this": 31,
+        "precision": 0.968
+      },
+      "other": {
+        "photos": 30,
+        "spoken_right": 0,
+        "spoken_as_other_class": 3,
+        "silent": 27,
+        "spoken_as_this": 0,
+        "precision": null
+      }
+    }
+  },
   "qu_weight": {
     "SVM": 1,
     "fine-tuned": 1
@@ -290,8 +448,8 @@
     }
   },
   "cpu_ms_per_photo": {
-    "SVM": 22.4,
-    "fine-tuned": 21.9
+    "SVM": 30.0,
+    "fine-tuned": 29.7
   },
   "gpu_ms_per_photo": null,
   "test": {

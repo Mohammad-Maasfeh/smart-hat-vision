@@ -27,9 +27,10 @@ def process(frame, models, cfg, switches, run_place):
     run_place = whether the place head runs on this frame (app.py decides, from the measured speed).
     Returns a dict:
       light:   (level, mean V) from our from-scratch light_level, on every 8th pixel (fast)
-      objects: [{name, conf, box (x1, y1, x2, y2), height, angle, zone}], the biggest box (= nearest) first;
-               height = box height / frame height (tall box = close)
-      stairs, place: (label, confidence), or None when that head did not run on this frame
+      objects: [{name, conf, box (x1, y1, x2, y2), bottom, angle, zone}], the biggest box (= nearest) first;
+               bottom = bottom of the box / frame height (near 1 = the object stands close: the camera looks
+               a little down, so the nearer a thing on the floor is, the lower it is in the picture)
+      stairs, place: the probability of every class (HEAD_CLASSES order), or None when that head did not run
     The stairs head runs on every frame, also in the dark (stairwells are often dim); in the dark only the
     place head is skipped."""
     out = {"light": light_level(frame[::8, ::8, ::-1], cfg["light_dark_below"], cfg["light_dim_below"]),
@@ -41,7 +42,7 @@ def process(frame, models, cfg, switches, run_place):
         for (x1, y1, x2, y2), conf, k in zip(r.boxes.xyxy.numpy(), r.boxes.conf.numpy(), r.boxes.cls.numpy()):
             angle = float(pixel_to_angle((x1 + x2) / 2, frame.shape[1], cfg["camera_hfov_deg"]))
             out["objects"].append({"name": r.names[int(k)], "conf": float(conf),
-                                   "box": (int(x1), int(y1), int(x2), int(y2)), "height": (y2 - y1) / frame.shape[0],
+                                   "box": (int(x1), int(y1), int(x2), int(y2)), "bottom": y2 / frame.shape[0],
                                    "angle": angle, "zone": angle_to_zone(angle, cfg["ahead_half_angle_deg"])})
         out["objects"].sort(key=lambda o: -(o["box"][2] - o["box"][0]) * (o["box"][3] - o["box"][1]))
 

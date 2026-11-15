@@ -1,6 +1,6 @@
 {
   "used": {
-    "date": "2026-11-11 21:05",
+    "date": "2026-11-15 15:04",
     "split": "public test split of data/processed/stairs_manifest.csv, 102 photos (up 43, down 15, none 44); train + val fingerprint 8baf27ab2776",
     "svm": "`models/stairs_svm.joblib` (trained 2026-11-11 19:43)",
     "fine_tuned": "`models/stairs_resnet18.pt` (trained 2026-11-11 19:50)",
@@ -20,7 +20,7 @@
       "spacing_ratio": 3.0,
       "min_lines": 4
     },
-    "detector_ms_per_photo": 13.5
+    "detector_ms_per_photo": 12.5
   },
   "results": {
     "public test": {
@@ -81,22 +81,22 @@
           ]
         ]
       },
-      "fine-tuned + down rule (as in the app), up + down merged": {
+      "fine-tuned, as the voice speaks (silent = none), up + down merged": {
         "photos": 102,
-        "accuracy": 0.9804,
-        "stairs_recall": 0.9828,
-        "stairs_precision": 0.9828,
-        "none_recall": 0.9773,
-        "up_found": "42 / 43",
-        "down_found": "15 / 15",
+        "accuracy": 0.9608,
+        "stairs_recall": 0.931,
+        "stairs_precision": 1.0,
+        "none_recall": 1.0,
+        "up_found": "41 / 43",
+        "down_found": "13 / 15",
         "confusion": [
           [
-            57,
-            1
+            54,
+            4
           ],
           [
-            1,
-            43
+            0,
+            44
           ]
         ]
       }
@@ -159,18 +159,18 @@
           ]
         ]
       },
-      "fine-tuned + down rule (as in the app), up + down merged": {
+      "fine-tuned, as the voice speaks (silent = none), up + down merged": {
         "photos": 119,
-        "accuracy": 0.9748,
-        "stairs_recall": 0.9333,
+        "accuracy": 0.9076,
+        "stairs_recall": 0.7556,
         "stairs_precision": 1.0,
         "none_recall": 1.0,
-        "up_found": "22 / 22",
-        "down_found": "20 / 23",
+        "up_found": "21 / 22",
+        "down_found": "13 / 23",
         "confusion": [
           [
-            42,
-            3
+            34,
+            11
           ],
           [
             0,

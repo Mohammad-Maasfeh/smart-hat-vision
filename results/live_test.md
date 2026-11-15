@@ -344,3 +344,90 @@ times, e.g. the phone clock with seconds):
 **Afterwards**: per run a table time / said / what was in front / right or wrong; steps before the edge;
 false stairs messages per minute; messages per minute; FPS. Compared with walk 2 and with the app before the
 changes (same logs replayed are not possible, so the changes are first checked on the test video).
+
+### Voice: speak only when certain (2026-11-15, after the QU free walk; no retraining)
+
+The team's notes from the QU walk: the voice talks far too much; it must speak only when there is really something
+it was trained for, and only when it is almost certain; stairs messages only "stairs going up" / "stairs going
+down". Changes (src/app/decide.py, settings in config/app.yaml):
+
+| rule | before | now |
+|---|---|---|
+| when a class is spoken | it held the majority of the checks in its time window | its probability, **averaged over the time window** (stairs 0.6 s, place 2 s), reaches its `speak_min_prob` (table below) |
+| stairs messages | "stairs going up / down", "stairs ahead, careful" (down rule P(down) >= 0.141, direction share 0.93) | only "stairs going up" / "stairs going down"; "careful", the down rule and the direction share are gone |
+| repeating stairs | the same message every 3 s while in view | **once** when it becomes certain; again only when it was gone for more than 5 s |
+| up / down switch | the other direction only after 1.5 s hold and 4 s since the last stairs message (could block "down" for ever, walk 2) | only a switch to "up" right after "down" on the same staircase waits (1.5 s, 4 s); **"down" is never held back** |
+| place | when it changed; "other" reset it (so "corridor" again after a short "other") | only when **entering a new place**: certain for at least 2 s and not the last place said; "other" never said and never resets |
+| obstacles | ahead always; left / right when the box was at least half the frame high; once per type per 5 s | only **ahead and close**, YOLO confidence averaged over 0.6 s >= **0.6**, once per type per **10 s** |
+| amount | one message at a time | at most **one message every 2 s**, most important first: stairs > obstacle > "too dark" > place |
+| "too dark" | once per 30 s | once per **60 s** |
+| screen | the stable answers | every answer with its % (averaged), marked when certain; boxes grey (too weak), orange, red (ahead and close) |
+
+**Speak thresholds** (scripts/22_choose_model.py `--thresholds-only`, from the held-out predictions of the 5-fold
+cross-validation of the kept models, never the test set): per class the smallest probability at which a spoken
+message is right on at least 95 % of the held-out photos (`speak_min_precision` in config/train.yaml). "Silent" =
+real photos of the class the voice says nothing about; "as another class" = a wrong message.
+
+| class | threshold | real held-out photos | spoken right | silent | as another class | precision | on the QU held-out photos alone |
+|---|---|---|---|---|---|---|---|
+| stairs up | 0.758 | 431 | 347 (81 %) | 79 | 5 | 0.951 | 20 of 37 spoken, 13 silent; 22 spoken, precision 0.91 |
+| stairs down | 0.96 | 166 | 100 (60 %) | 52 | 14 | 0.952 | 16 of 32 spoken, 14 silent; 20 spoken, precision **0.80** |
+| corridor | 0.893 | 303 | 251 (83 %) | 47 | 5 | 0.951 | 13 of 24 spoken, 11 silent; precision 1.0 |
+| elevator | 0.886 | 83 | 57 (69 %) | 21 | 5 | 0.950 | no QU photos in train |
+| classroom | 0.805 | 251 | 185 (74 %) | 62 | 4 | 0.954 | 14 of 24 spoken, 6 silent; precision 1.0 |
+| office | 0.974 | 217 | 79 (36 %) | 124 | 14 | 0.952 | 4 QU classroom photos said "office" (all wrong: QU has no offices) |
+| bathroom | 0.345 | 247 | 226 (91 %) | 19 | 2 | 0.954 | no QU photos in train |
+
+Stairs: v2 fine-tuned model (QU weight 3); place: fine-tuned (QU weight 1). The place cross-validation was run
+again today (its held-out predictions had not been saved in v2): same folds and settings, every fold gave exactly
+the v2 numbers. The thresholds hold for **single photos**; the app averages over 0.6 s / 2 s, which makes a
+spoken message more reliable, not less. On the hat-camera photos alone the precision is lower for stairs (down
+0.80: 4 of 20 "down" messages were wrong); the thresholds are set on all held-out photos because there are only
+114 QU ones. **The price**: 4 of 10 down photos and 2 of 10 up photos stay silent, on the QU photos half of them;
+job 2 (training the stairs head better) is meant to lower this.
+
+**Obstacles**: YOLO11n is ready-made and we have no labelled obstacle photos of our own, so its threshold could not
+be chosen by cross-validation like the heads: 0.6 as asked (averaged over 0.6 s). "Close" = the bottom of the box
+in the lowest 10 % of the frame (`obstacle_close_bottom: 0.9`): with the camera at about 1.7 m, tilted 10 to 15
+degrees down and 52 degrees of vertical view, a point on the floor is at the bottom edge of the frame at about 2.0
+to 2.3 m and at 90 % of its height at about 2.3 to 2.8 m. So an obstacle is said when it stands within about
+2.5 m (or nearer, when its foot is already out of view). The rule does not depend on the kind of object (a
+box-height rule would: a chair is never as tall as a person). On the test photos (taken with other cameras) it is
+only roughly right.
+
+**Rule tests** (simulated frame results, 10 per second): down for 10 s -> said once; down at 80 % -> silent; down,
+gone 3 s, back -> not again; gone 6 s -> again; down then up -> "up" 4 s after "down"; up then down -> "down" at
+once (only the 2 s gap); corridor -> said after 2 s, a 1 s "other" in between -> not again, then elevator -> said
+(3.8 s after entering: 2 s average + 2 s certain); place at 70 % -> silent; a close chair ahead at 0.7 for 25 s ->
+at 0, 10, 20 s; on the left, far away, at 0.5 confidence, or seen in only half the frames -> silent; stairs +
+chair + corridor at once -> 2 s apart in that order; dark for 130 s -> "too dark" at 0, 60, 120 s; stairs "none"
+and place "other" -> never said. All as intended.
+
+**Before / after** (the same test sources, voice off, laptop plugged in; before = the app of 2026-11-12):
+
+| | test video, before | test video, after | 30 test photos, before | 30 test photos, after |
+|---|---|---|---|---|
+| messages | 29 | 16 | 40 | 29 |
+| **messages per minute** | **20.8** | **11.1** | **16.9** | **12.2** |
+| stairs messages on stairs photos: right / wrong | 4 / 2 | 2 / 1 | 8 / 1 | 5 / 0 |
+| stairs messages on photos without stairs | 3 | 0 | 4 | 1 |
+| place on place photos: right / wrong | 11 / 1 | 5 / 0 | 8 / 3 | 8 / 1 |
+| obstacle messages | 5 | 4 | 6 | 4 |
+| FPS | 8.6 | 8.3 | 8.5 | 8.4 |
+
+(Test video: 72 s, 24 test photos, 3 s each; 30 test photos: 40 frames each.) Both sources change the scene every
+3 to 5 s, far more often than a walk, and every new photo is a "new place", so the drop is smaller here than it
+will be on a walk (in walk 2 most messages were the same stairs message every 3 s and switching place names, which
+the new rules stop). Stairs on the test video: the up staircase is said at once (frame 364); the first down
+staircase (frames 151 to 210) is not said, and its second photo is said "up" (the model is sure and wrong there,
+as before); the last down staircase is **certain at frame 635 but said at frame 650**: "corridor" had been said at
+frame 633 (the 2 s place window still held the corridor photo before it), and the 2 s gap between messages held
+"stairs going down" back for about 2 s. That is rule 4 exactly as asked, but it delays the most important message.
+
+**Open points**
+1. The 2 s gap can delay "stairs going down" by up to 2 s (seen above). Letting "stairs going down" skip the gap
+   (one line in decide.py) would remove that; not done, because the rule was asked as it is.
+2. Many real stairs stay silent (60 % of the down photos spoken on the held-out photos, 50 % on the QU ones), and
+   on the hat-camera photos the down precision is 0.80, not 0.95. Job 2 retrains the stairs head for this.
+3. The "close" rule for obstacles is computed from the camera geometry, not measured: check it on the next walk
+   (a chair at 3 m and at 2 m).
