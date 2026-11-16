@@ -98,7 +98,8 @@ obstacles.
 ## 6. Order and amount of messages
 
 At most **one message every 2 seconds**, the most important first: stairs, obstacle ahead, "too dark", a new
-room. A message that has to wait is said a moment later if it is still true. The screen of the laptop always
+room. A message that has to wait is said a moment later if it is still true. Only "stairs going down" never
+waits: it is said at once, even right after another message (safety first). The screen of the laptop always
 shows everything the models think, with their probabilities, also when the hat is quiet.
 
 ## 7. Which model does what

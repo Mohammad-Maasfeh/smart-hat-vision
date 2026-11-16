@@ -60,7 +60,8 @@ obstacle_min_conf: 0.6    # an obstacle is said when its YOLO confidence, averag
 obstacle_close_bottom: 0.9  # ... it is ahead, and close: the bottom of its box in the lowest 10 % of the frame (its
                           # foot on the floor within about 2.5 m, camera at about 1.7 m tilted 10-15 degrees down)
 obstacle_repeat_s: 10     # one obstacle type at most once per 10 s
-min_gap_s: 2              # at most one message every 2 s (most important first: stairs > obstacle > too dark > place)
+min_gap_s: 2              # at most one message every 2 s (most important first: stairs > obstacle > too dark > place);
+                          # "stairs going down" skips the gap (safety first)
 too_dark_repeat_s: 60     # "too dark" at most once a minute; in the dark only the place head is skipped
 camera_retry_s: 3         # a lost camera: try again (and reopen it) for this long, then show / say "camera lost"
 

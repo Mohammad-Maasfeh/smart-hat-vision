@@ -13,7 +13,8 @@ The voice speaks only when it is almost certain (2026-11-15):
     confidence averaged over obstacle_window_s >= obstacle_min_conf; one type at most once per obstacle_repeat_s
   - "too dark" at most once per too_dark_repeat_s
   - at most one message every min_gap_s, the most important first: stairs > obstacle ahead > "too dark" > place
-    (a message that has to wait is still said a moment later if it is still true)"""
+    (a message that has to wait is still said a moment later if it is still true); "stairs going down" skips
+    the gap and is said at once (safety first, 2026-11-16)"""
 import collections
 import numpy as np
 
@@ -116,8 +117,8 @@ def decide(state, result, now, cfg):
     if place is not None and place != state["place_said"] and now - state["place_since"] >= cfg["place_hold_s"]:
         candidates.append((place, "place"))
 
-    # 4. at most one message every min_gap_s: the most important candidate
-    if not candidates or now - state["last_t"] < cfg["min_gap_s"]:
+    # 4. at most one message every min_gap_s: the most important candidate ("stairs going down" never waits)
+    if not candidates or (now - state["last_t"] < cfg["min_gap_s"] and candidates[0][0] != "stairs going down"):
         return None, view
     message, kind = candidates[0]
     state["last_t"] = now

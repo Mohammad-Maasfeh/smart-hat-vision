@@ -32,7 +32,8 @@ webcam frame (1280x720)
      averaged over a time window (stairs 0.6 s, place 2 s) must reach the class's speak_min_prob; only on a
      change (stairs again only after > 5 s away, a place when new and certain for 2 s, never "other");
      obstacles only ahead and close with YOLO confidence >= 0.6, once per type per 10 s; at most one message
-     per 2 s, stairs > obstacle > place; "up" right after "down" is held back, "down" never
+     per 2 s, stairs > obstacle > place ("stairs going down" skips the 2 s gap); "up" right after "down" is
+     held back, "down" never
   -> voice (non-blocking) + text overlay in the GUI (every answer with its %, also when the voice is quiet)
 ```
 Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.

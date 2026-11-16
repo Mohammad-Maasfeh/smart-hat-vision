@@ -429,7 +429,10 @@ frame 633 (the 2 s place window still held the corridor photo before it), and th
 
 **Open points**
 1. The 2 s gap can delay "stairs going down" by up to 2 s (seen above). Letting "stairs going down" skip the gap
-   (one line in decide.py) would remove that; not done, because the rule was asked as it is.
+   (one line in decide.py) would remove that; not done, because the rule was asked as it is. **Done 2026-11-16**
+   (asked at QU before walk 3): "stairs going down" now skips the gap. Rule tests: up then down -> "down" at
+   1.6 s (was 2.1 s, now as soon as the 0.6 s average is certain); "corridor" then down 0.8 s later -> said at
+   once (was 2 s later); everything else still waits 2 s (up after a chair, a chair after "down").
 2. Many real stairs stay silent (60 % of the down photos spoken on the held-out photos, 50 % on the QU ones), and
    on the hat-camera photos the down precision is 0.80, not 0.95. Job 2 retrains the stairs head for this.
 3. The "close" rule for obstacles is computed from the camera geometry, not measured: check it on the next walk
