@@ -438,14 +438,18 @@ frame 633 (the 2 s place window still held the corridor photo before it), and th
 3. The "close" rule for obstacles is computed from the camera geometry, not measured: check it on the next walk
    (a chair at 3 m and at 2 m).
 
-### Walk 3: QU quick (2026-11-16)
+### Walk 3: QU quick (2026-11-16): two exploratory runs
 
-One 120 s run with the hat camera, voice on, log `results/uni_walk3_quick.txt`. Models v3 (= the v2 weights),
-the speak thresholds of 2026-11-15, and "stairs going down" skipping the 2 s gap (changed the same day). With
-`--frames-dir` 1 frame per second went to the scratchpad (70 saved, 40 skipped because YOLO saw a person); they
-were looked at after the run to see what was in front, then deleted. A first start used the laptop's own camera
-(`camera_index` was 1, but today index 0 is the hat camera: checked with DirectShow, 1920x1080 only on index 0);
-it was closed after 19 s and its frames (not looked at) and log were deleted. `camera_index` is now 0.
+Two **exploratory** runs of 120 s with the hat camera, voice on, **no planned route**: the tester walked freely to
+see how the hat behaves and what has to improve. So right / wrong below is judged only from the saved frames, and
+nothing was changed after the runs. Models v3 (= the v2 weights), the speak thresholds of 2026-11-15, and "stairs
+going down" skipping the 2 s gap (changed the same day). With `--frames-dir` 1 frame per second went to the
+scratchpad (never a frame in which YOLO saw a person); the frames were looked at after each run to see what was in
+front, then deleted. A first start used the laptop's own camera (`camera_index` was 1, but today index 0 is the hat
+camera: checked with DirectShow, 1920x1080 only on index 0); it was closed after 19 s and its frames (not looked
+at) and log were deleted. `camera_index` is now 0.
+
+#### Run 1: 16:11:48 to 16:13:48 (`results/uni_walk3_quick.txt`; 70 frames saved, 40 skipped: a person)
 
 Route (from the frames): elevator lobby, a large open hall, the bottom of a wide staircase going up (stood there
 about 25 s), up the stairs, at the top a flight going down, then a few steps seen close.
@@ -477,3 +481,38 @@ Laplacian 0, mean brightness 252 of 255) and the blurred ceiling at 16:13:22 (sh
 stairs in view (16:12:30 to 16:12:34, 16:13:30 to 16:13:34) had 43 to 354. Possible changes, not made yet:
 ignore the first 2 s after the camera opens; skip the heads on frames that are too blurred (own Laplacian or
 Sobel filter from src/scratch/, the threshold chosen on the saved frames of a planned walk, not on this one only).
+
+#### Run 2: 16:21:07 to 16:23:07 (`results/uni_walk3_quick2.txt`; 42 frames saved, 43 skipped: a person)
+
+**The laptop was too slow: 182 frames in 121 s = 1.5 FPS on average** (run 1: 7.0). It was on battery (24 %,
+discharging, Balanced power plan), and a video render of another project (ffmpeg) had started at 16:17:36 and used
+about 76 % of the CPU. About 3 to 4 FPS until 16:21:43, then about 1 FPS to the end (the FPS in the status lines
+is smoothed, each frame counts 10 %, so it falls slowly: 3.0 at 16:21:43, 2.6, 2.2, ... 0.9 from 16:22:16).
+
+Route (from the frames): a large hall (vending machine, printer, pillars, a staircase far off), a corridor with
+glass doors, the hall again. No stairs near, no obstacle close.
+
+| time | in front (from the saved frames) | the hat said | right? |
+|---|---|---|---|
+| 16:21:06 to 16:21:35 | the large hall and a corridor with glass doors | nothing | **missing "corridor"** |
+| 16:21:36 to 16:22:04 | not saved: a person in view | nothing (place "other" up to 100 %) | right ("other" is never said) |
+| 16:22:05 to 16:22:21 | the hall, people far away | nothing (place "other") | ok |
+| 16:22:30 to 16:22:34 | the camera tilted up at the balconies | nothing | right |
+| 16:22:37 to 16:23:00 | the hall again, the staircase far off | nothing (corridor 54 to 86 %, not certain) | ok |
+
+**0 messages in 120 s.** "Corridor" was certain at the status lines of 16:21:11, 16:21:13, 16:21:28 and 16:21:30
+(97 to 100 %), but never for 2 s without a break (77 % at 16:21:15, 59 % at 16:21:32; the log has only one line
+per 2 s, so a weaker check in between cannot be seen), so it was not said.
+
+**Finding: below about 1.7 frames per second the stairs model gives no answer.** The stairs head runs on every
+frame, but the decision averages it over `stairs_window_s` (0.6 s) and needs at least `min_checks` (2) checks in
+that window: when two frames are more than 0.6 s apart there is only 1 check and no stairs answer at all. In the
+log: "stairs -" from 16:21:45 to the end (one exception at 16:22:47), when the app ran at about 1 FPS. A staircase
+in front would have been missed, and that silence sounds the same as "nothing there". Checked afterwards with
+decide.py on simulated frames (a clear "up" staircase): no stairs answer on any frame at 1.0, 1.5 and 1.6 FPS, an
+answer on 98 % of the frames from 1.7 FPS. The place is not affected the same way: the place head runs about once
+per second whenever the app is slow (in run 1 too), and in the same simulation a steady corridor was said even at
+1 FPS. So the missing "corridor" above is the model not staying certain for 2 s, not the low frame rate.
+
+**What to improve** (no changes for now): plug the laptop in and close heavy programs before a test; the app
+could warn on the screen, and once by voice, when it is too slow for the stairs answer.
