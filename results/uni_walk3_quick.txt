@@ -1,0 +1,71 @@
+source: camera 0
+obstacles: YOLO11n models/yolo11n.pt (COCO, 15 classes kept)
+stairs head: fine-tuned, models/stairs_resnet18.onnx (trained 2026-11-15 19:42); chosen by results/stairs_choice.json (5-fold cross-validation); speaks up >= 0.758, down >= 0.96
+place head: fine-tuned, models/place_resnet18.onnx (trained 2026-11-15 19:51); chosen by results/place_choice.json (5-fold cross-validation); speaks corridor >= 0.893, elevator >= 0.886, classroom >= 0.805, office >= 0.974, bathroom >= 0.345
+16:11:48  status  stairs - [-] | place - [-] | close ahead - | light bright | FPS 0.0, place every 1.00 s
+16:11:48  SAID  stairs going up
+16:11:50  status  stairs none 61%, up 39% [-] | place classroom 43%, elevator 20% [-] | close ahead - | light bright | FPS 5.8, place every 1.00 s
+16:11:52  status  stairs up 75%, none 25% [-] | place other 42%, classroom 35% [-] | close ahead - | light bright | FPS 7.5, place every 1.00 s
+16:11:54  status  stairs none 76%, up 23% [-] | place classroom 43%, office 27% [-] | close ahead person 41% | light bright | FPS 9.1, place every 0.98 s
+16:11:55  SAID  person ahead
+16:11:56  status  stairs none 91%, up 9% [-] | place office 32%, classroom 25% [-] | close ahead - | light bright | FPS 10.1, place every 0.56 s
+16:11:58  status  stairs none 92%, up 8% [-] | place office 65%, elevator 12% [-] | close ahead person 15% | light bright | FPS 8.4, place every 0.26 s
+16:12:00  status  stairs none 99%, up 1% [-] | place corridor 29%, bathroom 25% [-] | close ahead - | light bright | FPS 8.7, place every 0.24 s
+16:12:03  status  stairs none 88%, up 12% [-] | place elevator 69%, corridor 30% [-] | close ahead - | light bright | FPS 7.8, place every 0.20 s
+16:12:05  status  stairs none 99%, up 1% [-] | place elevator 94%, corridor 6% [elevator] | close ahead - | light dim | FPS 9.9, place every 0.44 s
+16:12:06  SAID  elevator
+16:12:07  status  stairs none 99%, up 1% [-] | place elevator 93%, corridor 7% [elevator] | close ahead - | light bright | FPS 9.0, place every 0.08 s
+16:12:09  status  stairs none 99%, up 1% [-] | place elevator 83%, corridor 17% [-] | close ahead - | light dim | FPS 8.0, place every 0.62 s
+16:12:11  status  stairs none 79%, up 21% [-] | place corridor 89%, other 7% [-] | close ahead - | light bright | FPS 9.4, place every 0.54 s
+16:12:13  status  stairs none 76%, up 24% [-] | place corridor 87%, bathroom 7% [-] | close ahead - | light bright | FPS 8.4, place every 0.26 s
+16:12:15  status  stairs none 52%, down 28% [-] | place corridor 84%, elevator 8% [-] | close ahead - | light bright | FPS 8.4, place every 0.56 s
+16:12:17  status  stairs down 60%, none 25% [-] | place corridor 68%, elevator 10% [-] | close ahead - | light bright | FPS 8.9, place every 0.48 s
+16:12:19  status  stairs none 100%, up 0% [-] | place corridor 82%, elevator 7% [-] | close ahead - | light bright | FPS 8.1, place every 0.48 s
+16:12:21  status  stairs none 91%, up 9% [-] | place corridor 99%, other 1% [corridor] | close ahead - | light bright | FPS 7.9, place every 1.00 s
+16:12:21  SAID  corridor
+16:12:23  status  stairs none 60%, up 40% [-] | place corridor 100%, other 0% [corridor] | close ahead - | light bright | FPS 6.7, place every 1.00 s
+16:12:25  status  stairs none 71%, up 29% [-] | place corridor 100%, elevator 0% [corridor] | close ahead - | light bright | FPS 6.5, place every 1.00 s
+16:12:27  SAID  stairs going up
+16:12:27  status  stairs up 73%, none 27% [-] | place corridor 51%, other 39% [-] | close ahead - | light bright | FPS 6.7, place every 1.00 s
+16:12:29  status  stairs none 78%, up 22% [-] | place bathroom 42%, elevator 33% [bathroom] | close ahead - | light bright | FPS 6.2, place every 1.00 s
+16:12:31  status  stairs up 99%, none 1% [up] | place corridor 35%, bathroom 32% [-] | close ahead - | light bright | FPS 6.6, place every 1.00 s
+16:12:34  status  stairs up 100%, none 0% [up] | place corridor 79%, other 11% [-] | close ahead - | light bright | FPS 6.1, place every 1.00 s
+16:12:36  status  stairs up 80%, none 20% [up] | place bathroom 46%, elevator 34% [bathroom] | close ahead - | light bright | FPS 6.2, place every 1.00 s
+16:12:38  status  stairs up 100%, down 0% [up] | place corridor 90%, elevator 6% [corridor] | close ahead - | light bright | FPS 6.5, place every 1.00 s
+16:12:40  status  stairs up 100%, none 0% [up] | place corridor 96%, other 2% [corridor] | close ahead - | light bright | FPS 6.6, place every 1.00 s
+16:12:42  status  stairs up 51%, none 49% [-] | place bathroom 51%, elevator 26% [bathroom] | close ahead - | light bright | FPS 7.0, place every 1.00 s
+16:12:44  status  stairs up 72%, none 28% [-] | place corridor 93%, bathroom 4% [corridor] | close ahead - | light bright | FPS 6.1, place every 1.00 s
+16:12:46  status  stairs none 53%, up 47% [-] | place corridor 64%, bathroom 19% [-] | close ahead - | light bright | FPS 7.5, place every 1.00 s
+16:12:48  status  stairs up 80%, none 20% [up] | place corridor 46%, bathroom 31% [-] | close ahead - | light bright | FPS 7.4, place every 1.00 s
+16:12:50  status  stairs up 99%, none 0% [up] | place corridor 84%, elevator 11% [-] | close ahead - | light bright | FPS 7.5, place every 1.00 s
+16:12:52  status  stairs up 100%, down 0% [up] | place - [-] | close ahead - | light bright | FPS 8.1, place every 1.00 s
+16:12:54  status  stairs up 100%, none 0% [up] | place corridor 98%, bathroom 1% [corridor] | close ahead - | light bright | FPS 7.8, place every 1.00 s
+16:12:56  status  stairs up 81%, none 19% [up] | place corridor 45%, elevator 27% [-] | close ahead - | light bright | FPS 8.1, place every 1.00 s
+16:12:59  status  stairs none 91%, up 8% [-] | place corridor 54%, elevator 34% [-] | close ahead person 43% | light dim | FPS 8.1, place every 1.00 s
+16:13:01  status  stairs none 50%, up 42% [-] | place elevator 60%, bathroom 28% [-] | close ahead person 18% | light bright | FPS 7.5, place every 1.00 s
+16:13:03  status  stairs up 74%, none 26% [-] | place other 55%, elevator 23% [-] | close ahead - | light bright | FPS 7.4, place every 1.00 s
+16:13:05  status  stairs none 90%, up 9% [-] | place other 43%, corridor 40% [-] | close ahead car 8% | light bright | FPS 7.6, place every 1.00 s
+16:13:07  status  stairs up 86%, none 14% [up] | place corridor 86%, elevator 10% [-] | close ahead - | light bright | FPS 8.4, place every 1.00 s
+16:13:09  status  stairs up 51%, none 48% [-] | place corridor 74%, other 15% [-] | close ahead - | light bright | FPS 7.9, place every 1.00 s
+16:13:11  status  stairs none 100%, up 0% [-] | place elevator 75%, corridor 24% [-] | close ahead - | light bright | FPS 8.2, place every 1.00 s
+16:13:13  status  stairs none 100%, up 0% [-] | place other 92%, corridor 7% [-] | close ahead - | light bright | FPS 7.5, place every 1.00 s
+16:13:15  status  stairs none 100%, up 0% [-] | place other 99%, corridor 0% [-] | close ahead - | light bright | FPS 7.4, place every 1.00 s
+16:13:17  status  stairs none 100%, up 0% [-] | place other 94%, corridor 4% [-] | close ahead - | light bright | FPS 7.5, place every 1.00 s
+16:13:19  SAID  person ahead
+16:13:19  status  stairs none 98%, up 2% [-] | place office 30%, classroom 29% [-] | close ahead person 65% | light bright | FPS 7.1, place every 1.00 s
+16:13:21  status  stairs none 70%, up 25% [-] | place office 27%, classroom 25% [-] | close ahead person 58% | light bright | FPS 6.5, place every 1.00 s
+16:13:22  SAID  stairs going up
+16:13:23  status  stairs up 67%, none 33% [-] | place other 30%, bathroom 25% [-] | close ahead - | light bright | FPS 6.7, place every 1.00 s
+16:13:26  status  stairs none 50%, up 34% [-] | place corridor 40%, other 22% [-] | close ahead - | light bright | FPS 6.0, place every 1.00 s
+16:13:28  status  stairs none 64%, up 36% [-] | place - [-] | close ahead - | light bright | FPS 5.2, place every 1.00 s
+16:13:30  SAID  stairs going down
+16:13:30  status  stairs down 99%, up 1% [down] | place corridor 98%, elevator 2% [corridor] | close ahead - | light bright | FPS 4.8, place every 1.00 s
+16:13:32  status  stairs down 98%, up 2% [down] | place corridor 99%, bathroom 0% [corridor] | close ahead - | light bright | FPS 5.5, place every 1.00 s
+16:13:34  status  stairs down 99%, up 1% [down] | place corridor 99%, other 0% [corridor] | close ahead - | light bright | FPS 6.3, place every 1.00 s
+16:13:36  status  stairs down 66%, up 28% [-] | place corridor 75%, elevator 19% [-] | close ahead - | light bright | FPS 6.3, place every 1.00 s
+16:13:38  status  stairs down 37%, up 36% [-] | place corridor 84%, elevator 9% [-] | close ahead - | light bright | FPS 5.9, place every 1.00 s
+16:13:40  status  stairs up 54%, down 45% [-] | place corridor 59%, elevator 39% [-] | close ahead - | light bright | FPS 6.1, place every 1.00 s
+16:13:42  status  stairs up 72%, down 27% [-] | place corridor 65%, elevator 32% [-] | close ahead - | light bright | FPS 6.4, place every 1.00 s
+16:13:44  status  stairs up 56%, down 42% [-] | place corridor 94%, elevator 5% [corridor] | close ahead - | light bright | FPS 6.8, place every 1.00 s
+end: 842 frames in 120 s = 7.0 FPS on average
+frames: 70 saved to <temp folder> 40 skipped (a person in view)

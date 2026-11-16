@@ -1,7 +1,8 @@
 # Live app settings (camera, detector, schedule). Change here, not in the code.
 
 # camera: opened by index (0 = first camera). 1280x720 for training photos AND the live app.
-camera_index: 1             # Thronmax Stream Go X1 Pro (0 = the laptop's own camera)
+camera_index: 0             # Thronmax Stream Go Pro (hat); 1 = the laptop's own camera (DirectShow order, checked
+                            # 2026-11-16; the order can change when cameras are plugged in: check before a walk)
 width: 1280
 height: 720
 

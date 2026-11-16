@@ -437,3 +437,43 @@ frame 633 (the 2 s place window still held the corridor photo before it), and th
    on the hat-camera photos the down precision is 0.80, not 0.95. Job 2 retrains the stairs head for this.
 3. The "close" rule for obstacles is computed from the camera geometry, not measured: check it on the next walk
    (a chair at 3 m and at 2 m).
+
+### Walk 3: QU quick (2026-11-16)
+
+One 120 s run with the hat camera, voice on, log `results/uni_walk3_quick.txt`. Models v3 (= the v2 weights),
+the speak thresholds of 2026-11-15, and "stairs going down" skipping the 2 s gap (changed the same day). With
+`--frames-dir` 1 frame per second went to the scratchpad (70 saved, 40 skipped because YOLO saw a person); they
+were looked at after the run to see what was in front, then deleted. A first start used the laptop's own camera
+(`camera_index` was 1, but today index 0 is the hat camera: checked with DirectShow, 1920x1080 only on index 0);
+it was closed after 19 s and its frames (not looked at) and log were deleted. `camera_index` is now 0.
+
+Route (from the frames): elevator lobby, a large open hall, the bottom of a wide staircase going up (stood there
+about 25 s), up the stairs, at the top a flight going down, then a few steps seen close.
+
+| time | in front (from the saved frames) | the hat said | right? |
+|---|---|---|---|
+| 16:11:48 | the first frame after the camera opened: all white (exposure not settled) | stairs going up | **wrong** |
+| 16:11:55 | not saved: a person in view (close ahead, person) | person ahead | probably right (no frame to check) |
+| 16:12:06 | elevator doors with the floor display above (16:12:04 to 16:12:07) | elevator | right |
+| 16:12:21 | large open hall with pillars (16:12:19, 16:12:20) | corridor | right (halls are labelled corridor) |
+| 16:12:27 | not saved (a person in view); from 16:12:30 the bottom of a wide staircase going up | stairs going up | right |
+| 16:12:31 to 16:12:56 | still at the bottom of that staircase (up certain most of the time) | nothing (not repeated) | right |
+| 16:13:19 | not saved: a person in view (close ahead, person 65 %) | person ahead | probably right (no frame to check) |
+| 16:13:22 | motion-blurred ceiling and wall (the camera turning), no stairs | stairs going up | **wrong** |
+| 16:13:30 | the top of a flight going down: the first frame that shows it | stairs going down | right, at once |
+| 16:13:31 to 16:13:34 | the same flight | nothing (not repeated) | right |
+| 16:13:38 to 16:13:45 | a few steps seen close (the direction is not clear from the frames) | nothing (up 54 to 72 %, not certain) | ? |
+
+**Numbers**: 8 messages in 120 s = **4.0 per minute** (walk 2: 102 in 300 s = 20.4 per minute). 4 right (elevator,
+corridor, stairs up, stairs down), 2 wrong (both "stairs going up" without stairs in view), 2 person messages that
+cannot be checked (frames with a person are not saved, on purpose). No staircase was missed: the up staircase was
+said as it came into view, "down" on the first frame that showed the flight. Place: "other" reached 99 % and was
+never said; "bathroom" counted as certain for single moments at 16:12:29, 16:12:36 and 16:12:42 (its threshold
+is low, 0.345) but never for 2 s, so it was never said. FPS 7.0 on average (4.8 to 10.1). This was a quick test:
+no steps before the edge were counted.
+
+**The two wrong messages** came on frames without any detail: the white start frame (sharpness = variance of the
+Laplacian 0, mean brightness 252 of 255) and the blurred ceiling at 16:13:22 (sharpness 9). The frames with the
+stairs in view (16:12:30 to 16:12:34, 16:13:30 to 16:13:34) had 43 to 354. Possible changes, not made yet:
+ignore the first 2 s after the camera opens; skip the heads on frames that are too blurred (own Laplacian or
+Sobel filter from src/scratch/, the threshold chosen on the saved frames of a planned walk, not on this one only).
