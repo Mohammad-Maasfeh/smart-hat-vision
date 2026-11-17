@@ -20,6 +20,8 @@ Run: python app.py                     the hat webcam (camera_index in config/ap
      --frames-dir <folder>             walking tests: also save one camera frame every frames_every_s (1 s) to this
                                        folder, OUTSIDE the project (never in git), skipping every frame in which
                                        YOLO sees a person; the file name is the time, like the --log lines
+     --device cpu                      where the networks run for this run: auto / cpu / gpu (default: device in
+                                       config/app.yaml; the GPU needs Windows and onnxruntime-directml)
      q or closing the window quits
 """
 import sys
@@ -43,6 +45,7 @@ import numpy as np                                  # noqa: E402
 from PIL import Image, ImageTk                      # noqa: E402
 from src.app.config import load_config              # noqa: E402
 from src.app.decide import decide, hat_speed, new_state  # noqa: E402
+from src.app.onnx_models import choose_device       # noqa: E402
 from src.app.pipeline import load_models, process   # noqa: E402
 from src.app.source import frames                   # noqa: E402
 from src.app.speech import start_speaker            # noqa: E402
@@ -106,17 +109,14 @@ def build_app(args, cfg):
     Start-up checks 2 to 4 (no silent failures): every model loads and runs once (else the app stops with a clear
     message); the camera is the hat camera (else "wrong camera" on the screen and by voice); the voice starts
     (else "VOICE FAILED" on the screen and a beep). When all is fine the voice says "hat ready"."""
-    try:
-        models, loaded = load_models(cfg)
-    except RuntimeError as e:
-        stop_with([str(e)])
+    warnings = {}                                    # short name on the video -> the whole text in the side panel
+    models, loaded = load_on_device(cfg, args.device or cfg["device"], warnings)
     if args.video:
         kind, value = "video", args.video
     elif args.images:
         kind, value = "images", args.images
     else:
         kind, value = "camera", cfg["camera_index"]
-    warnings = {}                                    # short name on the video -> the whole text in the side panel
     if kind == "camera":
         problem, warning, camera_text = check_camera(value, cfg)
         if problem:
@@ -187,6 +187,33 @@ def build_app(args, cfg):
     # of a run takes 0.9 s to start, the next ones 0.06 s)
     say_and_log(ui, "wrong camera" if "WRONG CAMERA" in warnings else "hat ready", "start")
     return ui
+
+
+def load_on_device(cfg, setting, warnings):
+    """The models on the GPU or the CPU (device auto / cpu / gpu, src/app/onnx_models.py). A GPU that fails at the
+    start: the CPU is used and "GPU FAILED" is shown (not said: the hat still works, only slower). A model that
+    fails on the CPU too: the app stops with a clear message."""
+    device, warning = choose_device(setting)
+    if warning:
+        warnings["NO GPU"] = f"NO GPU: {warning}"
+    try:
+        return load_models(cfg, device)
+    except RuntimeError as e:
+        if device == "cpu":
+            stop_with([str(e)])
+        warnings["GPU FAILED"] = f"GPU FAILED, the CPU is used (slower): {e}"
+        print("WARNING: " + warnings["GPU FAILED"])
+    try:
+        return load_models(cfg, "cpu")
+    except RuntimeError as e:
+        stop_with([str(e)])
+
+
+def gpu_failed(ui, error):
+    """The GPU failed while running (for example a driver reset): go on with the models on the CPU, shown and logged."""
+    ui["warnings"]["GPU FAILED"] = f"GPU FAILED while running, now on the CPU (slower): {error}"
+    write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  {ui['warnings']['GPU FAILED']}")
+    ui["models"], _ = load_on_device(ui["cfg"], "cpu", ui["warnings"])
 
 
 def frames_folder(folder):
@@ -320,7 +347,13 @@ def step(ui):
     switches = {k: v.get() for k, v in ui["switch"].items()}
 
     now = time.time()
-    result = process(frame, ui["models"], cfg, switches)
+    try:
+        result = process(frame, ui["models"], cfg, switches)
+    except Exception as e:
+        if ui["models"]["device"] != "gpu":
+            raise
+        gpu_failed(ui, e)                            # automatic fallback: the next frame runs on the CPU
+        return True
     ui["n"] += 1
     save_test_frame(ui, frame, result)
     message, view = decide(ui["state"], result, now, cfg)
@@ -398,6 +431,8 @@ if __name__ == "__main__":
                         help="the hat webcam, camera_index in config/app.yaml (the default)")
     source.add_argument("--video", help="a video file")
     source.add_argument("--images", help="a folder of photos")
+    parser.add_argument("--device", choices=["auto", "cpu", "gpu"],
+                        help="where the networks run, for this run only (default: device in config/app.yaml)")
     parser.add_argument("--log", help="text file for the spoken messages, status lines and FPS")
     parser.add_argument("--seconds", type=float, help="close by itself after this many seconds")
     parser.add_argument("--frames-dir", help="walking tests: save 1 frame per second (no persons) to this folder, "

@@ -79,13 +79,14 @@ def svm_file(head, model):
     return MODELS / f"{head}_{SVM_FILES[model]}.joblib"
 
 
-def load_heads():
-    """The two heads of the live app. Returns (backbone session, {head: predict}, lines for the startup print).
+def load_heads(device="cpu", gpu_index=0):
+    """The two heads of the live app; DINOv2 on the CPU or the GPU (device, see src/app/onnx_models.py), the SVMs
+    always on the CPU (about 1 ms). Returns (backbone session, {head: predict}, lines for the startup print).
     predict(features) -> the probability of every class (in the order of HEAD_CLASSES[head]): the softmax of the
     SVM's decision scores (a relative score, not a calibrated probability; the same as svm_probs in training).
     What is SAID is decided in src/app/decide.py: the probabilities averaged over a time window against
     speak_min_prob in config/app.yaml. Raises RuntimeError when 22 kept another model than the app runs."""
-    session = open_model(backbone.ONNX_PATH)
+    session = open_model(backbone.ONNX_PATH, device, gpu_index)
     limits = load_config("app")["speak_min_prob"]
     heads, lines = {}, [f"backbone: {backbone.NAME}, {file_date(backbone.ONNX_PATH).replace('trained', 'exported')}"]
     for head in ("stairs", "place"):

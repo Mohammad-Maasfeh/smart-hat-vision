@@ -11,13 +11,15 @@ from src.scratch.color import light_level
 from src.scratch.geometry import angle_to_zone, pixel_to_angle
 
 
-def load_models(cfg):
-    """YOLO11n and the two heads. Returns (models, lines saying what was loaded).
-    Every model also runs once on a grey test frame, so a model that does not load or run (missing file, or a file
-    blocked by Windows) stops the app at the start with a clear message (RuntimeError) instead of failing later."""
+def load_models(cfg, device="cpu"):
+    """YOLO11n and the two heads, the networks on device "cpu" or "gpu" (DirectML GPU number gpu_index in
+    config/app.yaml). Returns (models, lines saying what was loaded).
+    Every model also runs once on a grey test frame, so a model that does not load or run (missing file, a file
+    blocked by Windows, a GPU that fails) raises a RuntimeError with a clear message at the start, not later."""
     test = np.full((cfg["height"], cfg["width"], 3), 128, np.uint8)
+    gpu_index = cfg["gpu_index"]
     try:
-        yolo = load_yolo(ROOT / cfg["yolo_onnx"])
+        yolo = load_yolo(ROOT / cfg["yolo_onnx"], device, gpu_index)
         name_to_id = {name: i for i, name in yolo["names"].items()}
         keep_ids = [name_to_id[name] for name in cfg["keep_classes"]]   # KeyError = typo in config
         detect(yolo, test, cfg["yolo_conf"], keep_ids, cfg["yolo_iou"])
@@ -25,17 +27,18 @@ def load_models(cfg):
         missing = "" if (ROOT / cfg["yolo_onnx"]).exists() else " (missing: run python scripts/19_export_models.py)"
         raise RuntimeError(f"the obstacle model {cfg['yolo_onnx']} does not work{missing}: {why(e)}")
     try:
-        session, heads, head_lines = load_heads()
+        session, heads, head_lines = load_heads(device, gpu_index)
         features = backbone.features(session, test)
         for predict in heads.values():
             predict(features)
     except Exception as e:
         missing = "" if backbone.ONNX_PATH.exists() else " (missing: run python scripts/19_export_models.py)"
         raise RuntimeError(f"the stairs / place heads do not work{missing}: {why(e)}")
-    models = {"yolo": yolo, "keep_ids": keep_ids, "backbone": session, **heads}
+    models = {"yolo": yolo, "keep_ids": keep_ids, "backbone": session, "device": device, **heads}
     yolo_text = (f"obstacles: YOLO11n {cfg['yolo_onnx']} (COCO, input {yolo['size'][0]} x {yolo['size'][1]}, "
                  f"{len(keep_ids)} classes kept)")
-    return models, [yolo_text] + head_lines
+    where = f"networks on: {'the GPU (DirectML device ' + str(gpu_index) + ')' if device == 'gpu' else 'the CPU'}"
+    return models, [where, yolo_text] + head_lines
 
 
 def process(frame, models, cfg, switches):

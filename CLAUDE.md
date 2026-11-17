@@ -93,6 +93,9 @@ scripts/19_export_models.py); the live app needs no PyTorch.
   torch (`torch.cuda.is_available()` is False). Step 3 follows the training rule in docs/gpu_options.md
   (this overrides "Run on the GPU" in prompts/03_train_heads.md). How to switch to the GPU later:
   docs/gpu_options.md.
+- **Live app on the GPU (2026-11-17), optional**: onnxruntime-directml on Windows (works with Smart App
+  Control on), `device: auto / cpu / gpu` and `gpu_index` (1 = NVIDIA) in config/app.yaml, automatic fallback
+  to the CPU. The CPU path stays the default everywhere else (Linux, Pi). No CUDA, TensorRT or GStreamer.
 - Camera: a generic USB (UVC) webcam (Ikon IK-WC002 or Philips SPL6406BM, decided at purchase),
   1280x720 for BOTH the training photos and the live app. Index set in config/app.yaml.
 - Later option: Raspberry Pi 5 runs the trained models (CPU only); training always on the laptop.

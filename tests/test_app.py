@@ -11,6 +11,7 @@ Each check prints PASS or FAIL and what it measured; every row must say PASS.
            the Smart App Control hint
   camera   check_camera on camera_index: prints whether it is the hat camera (reads the picture size, saves nothing)
   heads    the live app's heads (DINOv2 + SVM) give the same probabilities as the training / evaluation path
+  device   the GPU (DirectML) gives the same answers as the CPU, its speed, and the fallback to the CPU
 Uses the test photos only to run the models, never to choose anything.
 
 Run: python tests/test_app.py [yolo speed ...]     (no names = every check)
@@ -242,8 +243,49 @@ def check_heads():
            f"{same} of {total} test photos the same answer; largest probability difference {worst:.1e}")
 
 
+def check_device():
+    """The GPU (DirectML, if there is one) gives the same answers as the CPU on 60 test photos, and is timed; a GPU
+    that does not work (a GPU number that does not exist) falls back to the CPU with a "GPU FAILED" warning."""
+    from src.app.onnx_models import gpu_available
+    from src.app.pipeline import load_models, process
+    if not gpu_available():
+        report("device", True, "no GPU in this onnxruntime (Linux / no DirectML): the CPU is used, nothing to compare")
+        return
+    on = {"obstacles": True, "stairs": True, "place": True}
+    frames = [cv2.resize(f, (CFG["width"], CFG["height"])) for f in test_photos()]
+    results, speed = {}, {}
+    for device in ("cpu", "gpu"):
+        models, _ = load_models(CFG, device)
+        for f in frames[:5]:
+            process(f, models, CFG, on)
+        times, results[device] = [], []
+        for f in frames:
+            t0 = time.perf_counter()
+            results[device].append(process(f, models, CFG, on))
+            times.append((time.perf_counter() - t0) * 1000)
+        speed[device] = np.median(times)
+    worst, same, objects = 0.0, 0, 0
+    for a, b in zip(results["cpu"], results["gpu"]):
+        heads = ["stairs"] + (["place"] if a["place"] is not None else [])     # no place head on dark photos
+        worst = max([worst] + [float(np.abs(a[h] - b[h]).max()) for h in heads])
+        same += int(all(a[h].argmax() == b[h].argmax() for h in heads))
+        objects += int([o["name"] for o in a["objects"]] == [o["name"] for o in b["objects"]])
+    # a GPU that fails: app.load_on_device falls back to the CPU and warns
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("app", ROOT / "app.py")
+    app = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(app)                     # only the functions: the app's main part is not run
+    warnings = {}
+    models, _ = app.load_on_device({**CFG, "gpu_index": 9}, "gpu", warnings)
+    fell_back = models["device"] == "cpu" and "GPU FAILED" in warnings
+    report("device", same == len(frames) and objects == len(frames) and worst < 1e-3 and fell_back,
+           f"GPU vs CPU: the same stairs and place answers on {same} of {len(frames)} photos, the same objects on "
+           f"{objects}; largest probability difference {worst:.1e}; ms per frame (light + YOLO + DINOv2 + SVMs): "
+           f"CPU {speed['cpu']:.1f}, GPU {speed['gpu']:.1f}; a GPU that fails -> the CPU and a warning: {fell_back}")
+
+
 CHECKS = {"yolo": check_yolo, "speed": check_speed, "voice": check_voice, "slow": check_slow,
-          "startup": check_startup, "camera": check_camera_size, "heads": check_heads}
+          "startup": check_startup, "camera": check_camera_size, "heads": check_heads, "device": check_device}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or CHECKS:

@@ -8,7 +8,17 @@ blocked (`OSError: [WinError 4551] An Application Control policy has blocked thi
 torch 2.14.1+cu126 and 2.7.1+cu126. The GPU and driver (546.30, CUDA 12.3) are fine. Smart App
 Control has no "allow this file" list, so it is all or nothing. Details: results/benchmark.md.
 
-## The 3 options
+**The live app on the GPU (2026-11-17), optional: DirectML.** The app runs its networks (YOLO11n, DINOv2) with
+onnxruntime. On Windows `requirements.txt` installs `onnxruntime-directml`, which can use any DirectX 12 GPU and
+works with Smart App Control ON (Microsoft-signed files; no CUDA, no PyTorch). `device` in `config/app.yaml`:
+`auto` (the GPU when there is one, else the CPU), `cpu`, or `gpu`; `gpu_index: 1` = the NVIDIA RTX 3050 Ti
+(0 = the AMD graphics inside the CPU, about 4 times slower). Measured (`tests/test_app.py device`, charger):
+YOLO + DINOv2 + both SVMs 94 ms per frame on the CPU, 19 ms on the GPU, the same answers (difference 5e-7). A GPU
+that fails at the start or while running: the app goes on with the CPU and shows "GPU FAILED". Linux and the
+Raspberry Pi get the normal `onnxruntime` (CPU only). Training stays on the CPU (PyTorch CUDA is still blocked).
+Microsoft keeps DirectML in maintenance only (1.24.4 is the last release); the CPU path always works.
+
+## The 3 options (for training)
 
 | Option | What it means | For | Against |
 |---|---|---|---|

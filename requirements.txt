@@ -20,7 +20,13 @@ matplotlib==3.11.2
 tqdm==4.70.1
 pyttsx3==2.99               # text-to-speech: SAPI on Windows, espeak on Linux
 onnx==1.23.2
-onnxruntime==1.31.1
+# onnxruntime runs every network of the live app. Both packages below install the same "onnxruntime" module, so a
+# .venv must have only ONE of them (an old .venv with onnxruntime on Windows: first pip uninstall onnxruntime).
+# Windows: the DirectML build = the CPU and, optional, the GPU (device in config/app.yaml); it works with Smart App
+# Control on. 1.24.4 is its last release (Microsoft keeps DirectML in maintenance only).
+onnxruntime-directml==1.24.4 ; sys_platform == "win32"
+# Linux / Raspberry Pi: the normal build, CPU only (the app then simply uses the CPU)
+onnxruntime==1.31.1 ; sys_platform != "win32"
 huggingface_hub==2.4.0      # MIT Indoor 67 download
 psutil==7.2.2               # CPU load in scripts/00_setup_check.py
 ml_dtypes==0.5.4            # needed by onnx; 0.6.0 is blocked by Smart App Control (too new to be trusted)

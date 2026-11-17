@@ -1,5 +1,12 @@
 # Live app settings (camera, detector, schedule). Change here, not in the code.
 
+# where the networks (YOLO, DINOv2) run: auto = the GPU when there is one (Windows: onnxruntime-directml), else the
+# CPU; cpu = always the CPU; gpu = the GPU, with a warning when there is none. A GPU that fails at the start or while
+# running: the app goes on with the CPU (shown on the screen). Linux / the Raspberry Pi: always the CPU.
+device: auto
+gpu_index: 1              # DirectML's number of the GPU: on our laptop 0 = the AMD graphics inside the Ryzen CPU
+                          # (DINOv2 32 ms), 1 = the NVIDIA RTX 3050 Ti (DINOv2 8 ms) (checked 2026-11-17 with nvidia-smi)
+
 # camera: opened by index (0 = first camera). 1280x720 for training photos AND the live app.
 camera_index: 0             # Thronmax Stream Go Pro (hat); 1 = the laptop's own camera (DirectShow order, checked
                             # 2026-11-16; the order can change when cameras are plugged in: check before a walk)
