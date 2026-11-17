@@ -1,6 +1,7 @@
 """
-Step 3: evaluate BOTH models of one head (SVM baseline and fine-tuned ResNet-18), SEPARATELY on the
-public test set, on the QU test set (only when there are QU photos) and on both together ("combined test").
+Step 3: evaluate the THREE models of one head (ResNet-18 SVM, fine-tuned ResNet-18 and DINOv2 SVM, the model of
+the live app since 2026-11-17), SEPARATELY on the public test set, on the QU test set (only when there are QU
+photos) and on both together ("combined test").
 Also what the voice of the live app does per photo: the kept model says its top class only when the
 probability reaches that class's speak_min_prob (config/app.yaml, chosen by 22_choose_model.py on the
 held-out folds), else nothing; per test set and true class: spoken right / spoken as another class / silent,
@@ -9,8 +10,8 @@ short time window; here every photo is one check.)
   - accuracy, per-class precision / recall / F1, confusion matrix -> results/<head>_metrics.json,
                                                                      results/<head>_confusion.png
   - 12 example mistakes of the model the app uses, on the public test set -> results/<head>_mistakes.jpg
-  - CPU time per photo, one photo at a time like the live app (GPU: blocked, see docs/gpu_options.md)
-  - suspects: per class the 15 photos (all splits) where the fine-tuned model most disagrees with the
+  - CPU time per photo, one photo at a time like the live app (the DINOv2 SVM as in the app: onnxruntime)
+  - suspects: per class the 15 photos (all splits) where the kept model most disagrees with the
     label (lowest probability for the labelled class), to find wrong labels -> results/<head>_suspects.jpg
     and results/<head>_suspects.csv (same photos with their paths)
 The kept model is the one chosen by 5-fold cross-validation on train + val (22_choose_model.py,
@@ -36,10 +37,11 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv, random_key  # noqa: E402
-from src.models.features import (EVAL_TRANSFORM, cached_features, feature_extractor,  # noqa: E402
-                                 load_finetuned, open_photo)
-from src.models.heads import read_choice            # noqa: E402  (the live app reads the same choice)
-from src.models.train import SILENT, spoken, svm_probs  # noqa: E402
+from src.app.onnx_models import open_model         # noqa: E402
+from src.models import backbone                     # noqa: E402
+from src.models.features import EVAL_TRANSFORM, feature_extractor, load_finetuned, open_photo  # noqa: E402
+from src.models.heads import SVM_FILES, read_choice, svm_file  # noqa: E402  (the live app reads the same choice)
+from src.models.train import SILENT, SVM_FEATURES, spoken, svm_probs  # noqa: E402
 
 RESULTS = ROOT / "results"
 
@@ -129,22 +131,24 @@ if __name__ == "__main__":
     paths = [r["path"] for r in manifest]
     labels = np.array([r["label"] for r in manifest])
 
-    # predictions of both models for EVERY photo (the suspects need all splits)
-    svm = joblib.load(ROOT / "models" / f"{head}_svm.joblib")["model"]
-    svm_p = svm_probs(svm, cached_features(head, paths), classes)
+    # predictions of the three models for EVERY photo (the suspects need all splits)
+    probs, svms = {}, {}
+    for model in load_config("train")["svm_models"]:
+        svms[model] = joblib.load(svm_file(head, model))["model"]
+        probs[model] = svm_probs(svms[model], SVM_FEATURES[model](head, paths), classes)
     net = load_finetuned(head, len(classes))
     print(f"fine-tuned model on all {len(paths)} photos ...")
-    probs = net_probabilities(net, paths)
-    net_pred = np.array(classes)[probs.argmax(1)]
-    preds = {"SVM": np.array(classes)[svm_p.argmax(1)], "fine-tuned": net_pred}
+    probs["fine-tuned"] = net_probabilities(net, paths)
+    preds = {m: np.array(classes)[p.argmax(1)] for m, p in probs.items()}
     used = kept
     # what the voice says for each photo: the kept model with the speak thresholds of config/app.yaml
     limits = {c: t for c, t in load_config("app")["speak_min_prob"].items() if c in classes}
-    said = spoken(svm_p if kept == "SVM" else probs, classes, limits)
+    said = spoken(probs[kept], classes, limits)
 
     # val accuracy of the final training runs (for the report; the choice was made above)
-    val_acc = {"SVM": json.loads((RESULTS / f"{head}_svm.json").read_text())["best"]["val_accuracy"],
-               "fine-tuned": json.loads((RESULTS / f"{head}_finetune.json").read_text())["val_accuracy"]}
+    val_acc = {m: json.loads((RESULTS / f"{head}_{SVM_FILES[m]}.json").read_text())["best"]["val_accuracy"]
+               for m in svms}
+    val_acc["fine-tuned"] = json.loads((RESULTS / f"{head}_finetune.json").read_text())["val_accuracy"]
 
     # scores on each test set, separately
     test_sets = {"public test": [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] != "qu"],
@@ -173,20 +177,25 @@ if __name__ == "__main__":
     photo_grid([(paths[i], [f"true {labels[i]}", f"{kept}: {preds[used][i]}"]) for i in wrong[:12]],
                6, RESULTS / f"{head}_mistakes.jpg")
 
-    # suspects: per class, the 15 photos with the lowest fine-tuned probability for their own label
+    # suspects: per class, the 15 photos with the lowest probability of the kept model for their own label
     # (grid to look at + CSV with the paths, same order, to find them for the review tool)
     cells, rows = [], []
+    p_kept, pred_kept = probs[kept], preds[kept]
     for c, name in enumerate(classes):
-        idx = sorted(np.nonzero(labels == name)[0], key=lambda i: probs[i, c])[:15]
-        cells += [(paths[i], [f"{name} p={probs[i, c]:.2f}", f"says {net_pred[i]} ({manifest[i]['split']})"]) for i in idx]
-        rows += [{"label": name, "rank": k + 1, "p_label": round(float(probs[i, c]), 3), "model_says": net_pred[i],
+        idx = sorted(np.nonzero(labels == name)[0], key=lambda i: p_kept[i, c])[:15]
+        cells += [(paths[i], [f"{name} p={p_kept[i, c]:.2f}", f"says {pred_kept[i]} ({manifest[i]['split']})"])
+                  for i in idx]
+        rows += [{"label": name, "rank": k + 1, "p_label": round(float(p_kept[i, c]), 3), "model_says": pred_kept[i],
                   "split": manifest[i]["split"], "path": paths[i]} for k, i in enumerate(idx)]
     photo_grid(cells, 15, RESULTS / f"{head}_suspects.jpg", cell_w=150, cell_h=112)
     write_csv(RESULTS / f"{head}_suspects.csv", rows, ["label", "rank", "p_label", "model_says", "split", "path"])
 
-    # CPU time per photo, one at a time (both need one ResNet-18 pass)
-    backbone = feature_extractor()
-    timing = {"SVM": ms_per_photo(lambda im: svm.predict(backbone(EVAL_TRANSFORM(im)[None]).numpy()), paths),
+    # CPU time per photo, one at a time: one network pass each (DINOv2 with onnxruntime, as in the live app)
+    resnet, dino = feature_extractor(), open_model(backbone.ONNX_PATH)
+    timing = {"ResNet-18 SVM": ms_per_photo(lambda im: svms["ResNet-18 SVM"].predict(
+                  resnet(EVAL_TRANSFORM(im)[None]).numpy()), paths),
+              "DINOv2 SVM": ms_per_photo(lambda im: svms["DINOv2 SVM"].predict(
+                  backbone.features(dino, np.ascontiguousarray(np.asarray(im)[:, :, ::-1]))[None]), paths),
               "fine-tuned": ms_per_photo(lambda im: net(EVAL_TRANSFORM(im)[None]), paths)}
 
     (RESULTS / f"{head}_metrics.json").write_text(json.dumps(
@@ -206,4 +215,4 @@ if __name__ == "__main__":
     for s_name, per_class in voice.items():
         print(f"  {s_name}: " + "; ".join(f"{c} {v['spoken_right']}/{v['spoken_as_other_class']}/{v['silent']} of "
                                           f"{v['photos']}, precision {v['precision']}" for c, v in per_class.items()))
-    print(f"wrote results/{head}_metrics.json, _confusion.png, _mistakes.jpg, _suspects.jpg")
+    print(f"wrote results/{head}_metrics.json, _confusion.png, _mistakes.jpg, _suspects.jpg, _suspects.csv")

@@ -20,7 +20,8 @@ Ready models (not trained by us):
 | Model | Used for | Source | Licence |
 |---|---|---|---|
 | YOLO11n (COCO) | obstacles | Ultralytics | AGPL-3.0 |
-| ResNet-18 (ImageNet) | features for both heads | torchvision | BSD-3-Clause (torchvision) |
+| DINOv2 ViT-S/14 (frozen, 384 features) | features for both heads, the model of the live app since 2026-11-17 (an SVM per head on top) | Meta, https://github.com/facebookresearch/dinov2 (code via torch.hub, weights https://dl.fbaipublicfiles.com/dinov2/dinov2_vits14/dinov2_vits14_pretrain.pth), downloaded 2026-11-17 by `scripts/19_export_models.py`; paper: Oquab et al., "DINOv2: Learning Robust Visual Features without Supervision", arXiv:2304.07193 (2023) | Apache-2.0, code and weights. Checked 2026-11-17: the README says "DINOv2 code and model weights are released under the Apache License 2.0"; the repository's LICENSE file is the Apache License 2.0; MODEL_CARD.md and the Hugging Face card (facebook/dinov2-small) say Apache 2.0. (The non-commercial licences on that page are for other models: Cell-DINO, XRay-DINO.) |
+| ResNet-18 (ImageNet) | the comparison models: SVM on its frozen features and the fine-tuned ResNet-18 (the live app's model until 2026-11-16) | torchvision | BSD-3-Clause (torchvision) |
 
 Labels we added ourselves: **AI-assisted labelling, human-verified.** Claude (Anthropic's AI assistant)
 looked at every photo of the stairs labelling pool (322 Roboflow "Stairs" without direction, 155 MIT

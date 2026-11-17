@@ -1,14 +1,16 @@
 {
+  "model": "ResNet-18 SVM",
+  "qu_weight": 3,
   "best": {
     "kernel": "rbf",
     "C": 1,
-    "val_accuracy": 0.9348
+    "val_accuracy": 0.9457
   },
   "tried": [
     {
       "kernel": "linear",
       "C": 0.01,
-      "val_accuracy": 0.9022
+      "val_accuracy": 0.913
     },
     {
       "kernel": "linear",
@@ -33,7 +35,7 @@
     {
       "kernel": "rbf",
       "C": 0.01,
-      "val_accuracy": 0.1413
+      "val_accuracy": 0.4348
     },
     {
       "kernel": "rbf",
@@ -43,17 +45,17 @@
     {
       "kernel": "rbf",
       "C": 1,
-      "val_accuracy": 0.9348
+      "val_accuracy": 0.9457
     },
     {
       "kernel": "rbf",
       "C": 10,
-      "val_accuracy": 0.9022
+      "val_accuracy": 0.9457
     },
     {
       "kernel": "rbf",
       "C": 100,
-      "val_accuracy": 0.9022
+      "val_accuracy": 0.9457
     }
   ]
 }

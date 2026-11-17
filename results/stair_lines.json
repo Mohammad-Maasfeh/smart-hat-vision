@@ -1,10 +1,13 @@
 {
   "used": {
-    "date": "2026-11-15 19:53",
+    "date": "2026-11-17 11:43",
     "split": "public test split of data/processed/stairs_manifest.csv, 102 photos (up 43, down 15, none 44); train + val fingerprint 8baf27ab2776",
-    "svm": "`models/stairs_svm.joblib` (trained 2026-11-15 19:35)",
-    "fine_tuned": "`models/stairs_resnet18.pt` (trained 2026-11-15 19:42)",
-    "kept_stairs_model": "fine-tuned",
+    "models": {
+      "ResNet-18 SVM": "`models/stairs_svm.joblib` (trained 2026-11-17 11:40)",
+      "DINOv2 SVM": "`models/stairs_svm_dinov2.joblib` (trained 2026-11-17 11:40)",
+      "fine-tuned": "`models/stairs_resnet18.pt` (trained 2026-11-15 19:42)"
+    },
+    "kept_stairs_model": "DINOv2 SVM",
     "detector_settings": {
       "work_width": 320,
       "blur_size": 5,
@@ -20,7 +23,7 @@
       "spacing_ratio": 3.0,
       "min_lines": 4
     },
-    "detector_ms_per_photo": 11.3
+    "detector_ms_per_photo": 18.4
   },
   "results": {
     "public test": {
@@ -43,7 +46,7 @@
           ]
         ]
       },
-      "SVM, up + down merged": {
+      "ResNet-18 SVM, up + down merged": {
         "photos": 102,
         "accuracy": 0.9804,
         "stairs_recall": 0.9655,
@@ -81,22 +84,41 @@
           ]
         ]
       },
-      "fine-tuned, as the voice speaks (silent = none), up + down merged": {
+      "DINOv2 SVM, up + down merged": {
         "photos": 102,
-        "accuracy": 0.9608,
-        "stairs_recall": 0.931,
-        "stairs_precision": 1.0,
-        "none_recall": 1.0,
-        "up_found": "41 / 43",
-        "down_found": "13 / 15",
+        "accuracy": 0.9902,
+        "stairs_recall": 1.0,
+        "stairs_precision": 0.9831,
+        "none_recall": 0.9773,
+        "up_found": "43 / 43",
+        "down_found": "15 / 15",
         "confusion": [
           [
-            54,
-            4
+            58,
+            0
           ],
           [
-            0,
-            44
+            1,
+            43
+          ]
+        ]
+      },
+      "DINOv2 SVM, as the voice speaks (silent = none), up + down merged": {
+        "photos": 102,
+        "accuracy": 0.9902,
+        "stairs_recall": 1.0,
+        "stairs_precision": 0.9831,
+        "none_recall": 0.9773,
+        "up_found": "43 / 43",
+        "down_found": "15 / 15",
+        "confusion": [
+          [
+            58,
+            0
+          ],
+          [
+            1,
+            43
           ]
         ]
       }
@@ -121,7 +143,7 @@
           ]
         ]
       },
-      "SVM, up + down merged": {
+      "ResNet-18 SVM, up + down merged": {
         "photos": 119,
         "accuracy": 0.9748,
         "stairs_recall": 0.9333,
@@ -159,18 +181,37 @@
           ]
         ]
       },
-      "fine-tuned, as the voice speaks (silent = none), up + down merged": {
+      "DINOv2 SVM, up + down merged": {
         "photos": 119,
-        "accuracy": 0.9076,
-        "stairs_recall": 0.7556,
+        "accuracy": 0.9832,
+        "stairs_recall": 0.9556,
         "stairs_precision": 1.0,
         "none_recall": 1.0,
-        "up_found": "21 / 22",
-        "down_found": "13 / 23",
+        "up_found": "22 / 22",
+        "down_found": "21 / 23",
         "confusion": [
           [
-            34,
-            11
+            43,
+            2
+          ],
+          [
+            0,
+            74
+          ]
+        ]
+      },
+      "DINOv2 SVM, as the voice speaks (silent = none), up + down merged": {
+        "photos": 119,
+        "accuracy": 0.9832,
+        "stairs_recall": 0.9556,
+        "stairs_precision": 1.0,
+        "none_recall": 1.0,
+        "up_found": "22 / 22",
+        "down_found": "21 / 23",
+        "confusion": [
+          [
+            43,
+            2
           ],
           [
             0,

@@ -1,12 +1,14 @@
 """
-Step 4: the classic stair-line detector (src/scratch/stair_lines.py, no deep learning) against BOTH trained
-stairs models (SVM and fine-tuned ResNet-18), all merged to 2 classes (up + down -> stairs, none), on the
+Step 4: the classic stair-line detector (src/scratch/stair_lines.py, no deep learning) against the THREE trained
+stairs models (ResNet-18 SVM, fine-tuned ResNet-18, DINOv2 SVM = the live app's model since 2026-11-17), all
+merged to 2 classes (up + down -> stairs, none), on the
 SAME photos: the public test split of data/processed/stairs_manifest.csv, and the QU test photos separately
 when there are any.
   -> results/stair_lines.json, results/stair_lines_confusion.png, and the section between the
      "stair_lines" markers in results/from_scratch.md: date, which model files, which split, the numbers
 Re-runnable: run it again after every retrain (after 23_evaluate.py); it always takes the current
-models/stairs_svm.joblib, models/stairs_resnet18.pt and manifest, and writes which ones it used.
+models/stairs_svm.joblib, models/stairs_svm_dinov2.joblib, models/stairs_resnet18.pt and manifest, and writes
+which ones it used.
 The detector settings (stair_lines in config/app.yaml) were chosen on the VAL split, never on test:
   python scripts/30_eval_stair_lines.py --split val      (prints the table, writes nothing)
 
@@ -29,9 +31,9 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.config import load_config              # noqa: E402
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, train_val_id  # noqa: E402
-from src.models.features import EVAL_TRANSFORM, cached_features, load_finetuned, open_photo  # noqa: E402
-from src.models.heads import chosen_model           # noqa: E402
-from src.models.train import SILENT, spoken, svm_probs  # noqa: E402
+from src.models.features import EVAL_TRANSFORM, load_finetuned, open_photo  # noqa: E402
+from src.models.heads import chosen_model, svm_file  # noqa: E402
+from src.models.train import SILENT, SVM_FEATURES, spoken, svm_probs  # noqa: E402
 from src.scratch.stair_lines import detect_stairs  # noqa: E402
 
 RESULTS = ROOT / "results"
@@ -62,7 +64,7 @@ def scores(rows, pred):
 
 
 def table(results, set_name):
-    """Markdown table of the three models on one photo set."""
+    """Markdown table of the detector and the models on one photo set."""
     lines = [f"| model, {set_name} ({next(iter(results.values()))['photos']} photos) | accuracy | stairs recall | "
              "stairs precision | none recall | up found | down found |", "|---|---|---|---|---|---|---|"]
     for name, r in results.items():
@@ -86,7 +88,7 @@ def confusion_figure(all_results):
                 ax.text(j, i, cm[i, j], ha="center", va="center", color="white" if cm[i, j] > middle else "black")
         ax.set_xticks(range(2), CLASSES)
         ax.set_yticks(range(2), CLASSES)
-        short = model_name.split(",")[0]            # "SVM, up + down merged" -> "SVM"
+        short = model_name.split(",")[0]            # "DINOv2 SVM, up + down merged" -> "DINOv2 SVM"
         ax.set(xlabel="predicted", ylabel="true", title=f"{short}\n{set_name}, accuracy {r['accuracy']:.3f}")
     fig.tight_layout()
     fig.savefig(RESULTS / "stair_lines_confusion.png", dpi=100)
@@ -132,24 +134,27 @@ if __name__ == "__main__":
         detector[i] = detect_stairs(np.array(open_photo(manifest[i]["path"])), settings)[0]
     ms_per_photo = (time.perf_counter() - t0) * 1000 / len(every)
 
-    # 2. the two trained models, merged to stairs / none
-    svm_file, net_file = ROOT / "models" / "stairs_svm.joblib", ROOT / "models" / "stairs_resnet18.pt"
-    feats = cached_features("stairs", [r["path"] for r in manifest])
-    svm_p = svm_probs(joblib.load(svm_file)["model"], feats[every], classes)
+    # 2. the trained models, merged to stairs / none
+    files, probs = {}, {}
+    for model in load_config("train")["svm_models"]:
+        files[model] = svm_file("stairs", model)
+        feats = SVM_FEATURES[model]("stairs", [r["path"] for r in manifest])
+        probs[model] = svm_probs(joblib.load(files[model])["model"], feats[every], classes)
+    files["fine-tuned"] = ROOT / "models" / "stairs_resnet18.pt"
     net = load_finetuned("stairs", len(classes))
     with torch.no_grad():
         out = [torch.softmax(net(torch.stack([EVAL_TRANSFORM(open_photo(manifest[i]["path"]))
                                               for i in every[k:k + 32]])), 1) for k in range(0, len(every), 32)]
-    net_p = torch.cat(out).numpy()
-    svm = dict(zip(every, np.array(classes)[svm_p.argmax(1)]))
-    net = dict(zip(every, np.array(classes)[net_p.argmax(1)]))
+    probs["fine-tuned"] = torch.cat(out).numpy()
 
     # 3. scores per photo set (the same photos for all); also the kept model as the voice of the app speaks
     #    (only when sure, speak_min_prob in config/app.yaml; silent = "none")
-    names = {"stair-line detector (from scratch)": detector, "SVM, up + down merged": svm,
-             "fine-tuned ResNet-18, up + down merged": net}
+    names = {"stair-line detector (from scratch)": detector}
+    for model in ("ResNet-18 SVM", "fine-tuned", "DINOv2 SVM"):
+        label = "fine-tuned ResNet-18" if model == "fine-tuned" else model
+        names[f"{label}, up + down merged"] = dict(zip(every, np.array(classes)[probs[model].argmax(1)]))
     kept = chosen_model("stairs")[0]
-    voice = spoken(svm_p if kept == "SVM" else net_p, classes, load_config("app")["speak_min_prob"])
+    voice = spoken(probs[kept], classes, load_config("app")["speak_min_prob"])
     voice[voice == SILENT] = "none"
     names[f"{kept}, as the voice speaks (silent = none), up + down merged"] = dict(zip(every, voice))
     results = {s: {name: scores([manifest[i] for i in idx], [merge(p[i]) for i in idx]) for name, p in names.items()}
@@ -170,14 +175,15 @@ if __name__ == "__main__":
             "split": f"public {split} split of data/processed/stairs_manifest.csv, {len(public)} photos "
                      f"({', '.join(f'{c} {n}' for c, n in count.items())}); "
                      f"train + val fingerprint {train_val_id(manifest)}",
-            "svm": model_file(svm_file), "fine_tuned": model_file(net_file), "kept_stairs_model": kept,
+            "models": {m: model_file(path) for m, path in files.items()}, "kept_stairs_model": kept,
             "detector_settings": settings, "detector_ms_per_photo": round(ms_per_photo, 1)}
     (RESULTS / "stair_lines.json").write_text(json.dumps({"used": used, "results": results}, indent=2))
     confusion_figure(results)
     text = [f"Run: {used['date']}, `python scripts/30_eval_stair_lines.py`.",
-            "", f"- **Photos**: the {used['split']}. The same photos for all three.",
-            f"- **Models**: SVM {used['svm']}; fine-tuned ResNet-18 {used['fine_tuned']}. Kept stairs model "
-            f"(23_evaluate.py): {kept}. Both models predict up / down / none; up and down are merged to \"stairs\".",
+            "", f"- **Photos**: the {used['split']}. The same photos for all.",
+            f"- **Models**: " + "; ".join(f"{m} {f}" for m, f in used["models"].items()) + f". Kept stairs model "
+            f"(22_choose_model.py): {kept}. The models predict up / down / none; up and down are merged to "
+            f"\"stairs\".",
             f"- **Detector**: settings `stair_lines` in config/app.yaml (chosen on the val split); "
             f"{ms_per_photo:.0f} ms per photo on the CPU.", ""]
     for s in results:

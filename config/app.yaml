@@ -32,11 +32,8 @@ keep_classes:
   - stop sign
   - fire hydrant
 
-# schedule (no fixed frame intervals): YOLO and the stairs head on EVERY frame; the place head as often as the
-# CPU allows: more often while the app is faster than min_fps, less often when slower, but at least once per
-# place_max_interval_s. On a faster computer it simply runs more often.
-min_fps: 8
-place_max_interval_s: 1.0
+# schedule: YOLO and both heads on every frame (one DINOv2 pass feeds both SVMs, so the place head costs about
+# 1 ms; the place head is skipped in the dark only)
 
 # voice: speaks ONLY when almost certain (2026-11-15). The probabilities of each head are AVERAGED over its time
 # window; a class is spoken when it is the top class and its average reaches its speak_min_prob. The screen still
@@ -47,15 +44,18 @@ obstacle_window_s: 0.6    # YOLO runs on every frame, like the stairs head
 light_window_s: 1.0       # "dark" when it holds the majority of the light checks of the last second
 min_checks: 2             # a window needs at least this many checks (right after start, or after a pause)
 speak_min_prob:           # chosen by scripts/22_choose_model.py --head stairs / place: per class the smallest
-                          # probability at which a spoken message is right on >= 95 % of the held-out photos of the
-                          # 5-fold cross-validation (never the test set). Stairs "none" and place "other" are never said.
-  up: 0.758               # stairs head v2 (fine-tuned, QU weight 3), 2026-11-15
-  down: 0.96
-  corridor: 0.893         # place head v2 (fine-tuned, QU weight 1), 2026-11-15
-  elevator: 0.886
-  classroom: 0.805
-  office: 0.974
-  bathroom: 0.345         # low: the place head is very rarely wrong when it says bathroom
+                          # probability at which a spoken message is right on >= 90 % (stairs down: 85 %) of the
+                          # held-out photos of the 5-fold cross-validation (never the test set). Stairs "none" and
+                          # place "other" are never said. 0 = the top class is said: with DINOv2 + SVM (2026-11-17,
+                          # QU weight 1 for both heads) a spoken top class is already right on >= 92 % of the held-out
+                          # photos (down 92 %, up 97 %, office 92 %, the other places 95 to 99.6 %)
+  up: 0.0
+  down: 0.0
+  corridor: 0.0
+  elevator: 0.0
+  classroom: 0.0
+  office: 0.0
+  bathroom: 0.0
 stairs_again_after_s: 5   # a stairs message is said once; the same one again only when it was gone > 5 s
 stairs_flip_hold_s: 1.5   # "stairs going up" right after "stairs going down" (same staircase): only when "up" has held
 stairs_flip_gap_s: 4      # 1.5 s and comes 4 s after the "down" message. Never the other way: "down" is never held back

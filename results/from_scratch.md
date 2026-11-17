@@ -80,25 +80,27 @@ look smaller). Up vs down is not attempted.
 ## 3. Detector against the trained stairs models
 
 <!-- stair_lines: start (written by scripts/30_eval_stair_lines.py, do not edit by hand) -->
-Run: 2026-11-15 19:53, `python scripts/30_eval_stair_lines.py`.
+Run: 2026-11-17 11:43, `python scripts/30_eval_stair_lines.py`.
 
-- **Photos**: the public test split of data/processed/stairs_manifest.csv, 102 photos (up 43, down 15, none 44); train + val fingerprint 8baf27ab2776. The same photos for all three.
-- **Models**: SVM `models/stairs_svm.joblib` (trained 2026-11-15 19:35); fine-tuned ResNet-18 `models/stairs_resnet18.pt` (trained 2026-11-15 19:42). Kept stairs model (23_evaluate.py): fine-tuned. Both models predict up / down / none; up and down are merged to "stairs".
-- **Detector**: settings `stair_lines` in config/app.yaml (chosen on the val split); 11 ms per photo on the CPU.
+- **Photos**: the public test split of data/processed/stairs_manifest.csv, 102 photos (up 43, down 15, none 44); train + val fingerprint 8baf27ab2776. The same photos for all.
+- **Models**: ResNet-18 SVM `models/stairs_svm.joblib` (trained 2026-11-17 11:40); DINOv2 SVM `models/stairs_svm_dinov2.joblib` (trained 2026-11-17 11:40); fine-tuned `models/stairs_resnet18.pt` (trained 2026-11-15 19:42). Kept stairs model (22_choose_model.py): DINOv2 SVM. The models predict up / down / none; up and down are merged to "stairs".
+- **Detector**: settings `stair_lines` in config/app.yaml (chosen on the val split); 18 ms per photo on the CPU.
 
 | model, public test (102 photos) | accuracy | stairs recall | stairs precision | none recall | up found | down found |
 |---|---|---|---|---|---|---|
 | stair-line detector (from scratch) | 0.578 | 0.552 | 0.653 | 0.614 | 30 / 43 | 2 / 15 |
-| SVM, up + down merged | 0.980 | 0.966 | 1.000 | 1.000 | 41 / 43 | 15 / 15 |
+| ResNet-18 SVM, up + down merged | 0.980 | 0.966 | 1.000 | 1.000 | 41 / 43 | 15 / 15 |
 | fine-tuned ResNet-18, up + down merged | 0.980 | 0.983 | 0.983 | 0.977 | 42 / 43 | 15 / 15 |
-| fine-tuned, as the voice speaks (silent = none), up + down merged | 0.961 | 0.931 | 1.000 | 1.000 | 41 / 43 | 13 / 15 |
+| DINOv2 SVM, up + down merged | 0.990 | 1.000 | 0.983 | 0.977 | 43 / 43 | 15 / 15 |
+| DINOv2 SVM, as the voice speaks (silent = none), up + down merged | 0.990 | 1.000 | 0.983 | 0.977 | 43 / 43 | 15 / 15 |
 
 | model, QU test (119 photos) | accuracy | stairs recall | stairs precision | none recall | up found | down found |
 |---|---|---|---|---|---|---|
 | stair-line detector (from scratch) | 0.529 | 0.378 | 0.378 | 0.622 | 7 / 22 | 10 / 23 |
-| SVM, up + down merged | 0.975 | 0.933 | 1.000 | 1.000 | 22 / 22 | 20 / 23 |
+| ResNet-18 SVM, up + down merged | 0.975 | 0.933 | 1.000 | 1.000 | 22 / 22 | 20 / 23 |
 | fine-tuned ResNet-18, up + down merged | 0.975 | 0.933 | 1.000 | 1.000 | 22 / 22 | 20 / 23 |
-| fine-tuned, as the voice speaks (silent = none), up + down merged | 0.908 | 0.756 | 1.000 | 1.000 | 21 / 22 | 13 / 23 |
+| DINOv2 SVM, up + down merged | 0.983 | 0.956 | 1.000 | 1.000 | 22 / 22 | 21 / 23 |
+| DINOv2 SVM, as the voice speaks (silent = none), up + down merged | 0.983 | 0.956 | 1.000 | 1.000 | 22 / 22 | 21 / 23 |
 
 Confusion matrices (rows = true, columns = predicted):
 

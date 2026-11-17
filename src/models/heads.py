@@ -1,22 +1,22 @@
-"""Which model each head uses (the same choice for 23_evaluate.py and the live app), and the heads for the
-live app. The app runs every network with onnxruntime: on our CPU it is about twice as fast as PyTorch
-(measured 2026-11-08: 12.7 ms against 27.4 ms per photo for ResNet-18)."""
+"""Which model each head uses (the same choice for 20, 21, 23, 25, 30 and the live app), and the two heads of the
+live app: ONE pass of the frozen DINOv2 network per frame (src/models/backbone.py, onnxruntime) gives 384 features,
+then one SVM per head (stairs, place) turns them into the probability of each class. No PyTorch in the app."""
 import json
 import datetime
 from pathlib import Path
 import numpy as np
 import joblib
-import torch
 
 from src.app.config import load_config
 from src.app.onnx_models import open_model
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, train_val_id
-from src.models.features import EVAL_TRANSFORM, feature_extractor
+from src.models import backbone
 
 ROOT = Path(__file__).resolve().parents[2]          # project folder
 MODELS = ROOT / "models"
 RESULTS = ROOT / "results"
-BACKBONE_ONNX = MODELS / "resnet18_features.onnx"   # the frozen ImageNet ResNet-18 (features for the SVM heads)
+SVM_FILES = {"ResNet-18 SVM": "svm", "DINOv2 SVM": "svm_dinov2"}   # model -> models/<head>_<name>.joblib (20)
+APP_MODEL = "DINOv2 SVM"                             # the model the live app runs (chosen by 22, 2026-11-17)
 
 
 def read_choice(head):
@@ -74,49 +74,35 @@ def file_date(path):
     return f"{path.relative_to(ROOT).as_posix()} (trained {t:%Y-%m-%d %H:%M})"
 
 
-def export_backbone():
-    """Save the frozen ImageNet ResNet-18 (photo -> 512 features) as ONNX once, for the SVM heads."""
-    torch.onnx.export(feature_extractor(), torch.randn(1, 3, 224, 224), str(BACKBONE_ONNX), input_names=["image"],
-                      output_names=["features"], dynamic_axes={"image": {0: "batch"}, "features": {0: "batch"}},
-                      dynamo=False)
+def svm_file(head, model):
+    """models/<head>_svm.joblib (ResNet-18 SVM) or models/<head>_svm_dinov2.joblib (DINOv2 SVM), made by 20."""
+    return MODELS / f"{head}_{SVM_FILES[model]}.joblib"
 
 
-def softmax(x):
-    e = np.exp(x - x.max())
-    return e / e.sum()
-
-
-def load_head(head):
-    """The chosen model of one head, ready for the live app. Returns (predict, text for the startup print).
-    predict(image) -> the probability of every class (in the order of HEAD_CLASSES[head]), image = the
-    ImageNet-normalised 1 x 3 x 224 x 224 array. Fine-tuned: softmax probabilities. SVM: softmax of its decision
-    scores (a relative score, not a calibrated probability). What is SAID is decided in src/app/decide.py: the
-    probabilities averaged over a time window against speak_min_prob in config/app.yaml."""
-    classes = HEAD_CLASSES[head]
-    kept, source = chosen_model(head)
-    if kept == "fine-tuned":
-        path = MODELS / f"{head}_resnet18.onnx"
-        session = open_model(path)
-
-        def predict(image):
-            return softmax(session.run(None, {"image": image})[0][0])
-    else:
-        path = MODELS / f"{head}_svm.joblib"
-        svm = joblib.load(path)["model"]
-        if not BACKBONE_ONNX.exists():
-            export_backbone()
-        backbone = open_model(BACKBONE_ONNX)
-        order = [list(svm.classes_).index(c) for c in classes]     # SVM classes are alphabetical
-
-        def predict(image):
-            return softmax(svm.decision_function(backbone.run(None, {"image": image})[0])[0])[order]
+def load_heads():
+    """The two heads of the live app. Returns (backbone session, {head: predict}, lines for the startup print).
+    predict(features) -> the probability of every class (in the order of HEAD_CLASSES[head]): the softmax of the
+    SVM's decision scores (a relative score, not a calibrated probability; the same as svm_probs in training).
+    What is SAID is decided in src/app/decide.py: the probabilities averaged over a time window against
+    speak_min_prob in config/app.yaml. Raises RuntimeError when 22 kept another model than the app runs."""
+    session = open_model(backbone.ONNX_PATH)
     limits = load_config("app")["speak_min_prob"]
-    said = ", ".join(f"{c} >= {limits[c]}" for c in classes if c in limits)
-    text = f"{head} head: {kept}, {file_date(path)}; chosen by {source}; speaks {said}"
-    warning = speak_check(head)
-    return predict, text + ("\n  " + warning if warning else "")
+    heads, lines = {}, [f"backbone: {backbone.NAME}, {file_date(backbone.ONNX_PATH).replace('trained', 'exported')}"]
+    for head in ("stairs", "place"):
+        kept, source = chosen_model(head)
+        if kept != APP_MODEL:
+            raise RuntimeError(f"22_choose_model.py kept '{kept}' for the {head} head, the app runs '{APP_MODEL}'")
+        path = svm_file(head, kept)
+        svm = joblib.load(path)["model"]
+        order = [list(svm.classes_).index(c) for c in HEAD_CLASSES[head]]   # the SVM keeps its classes alphabetical
 
-
-def to_input(rgb_image):
-    """PIL RGB photo -> the 1 x 3 x 224 x 224 float array the networks expect (same as in training)."""
-    return EVAL_TRANSFORM(rgb_image)[None].numpy()
+        def predict(features, svm=svm, order=order):
+            scores = svm.decision_function(features[None])[0][order]
+            e = np.exp(scores - scores.max())
+            return e / e.sum()
+        heads[head] = predict
+        said = ", ".join(f"{c} >= {limits[c]}" for c in HEAD_CLASSES[head] if c in limits)
+        warning = speak_check(head)
+        lines.append(f"{head} head: {kept}, {file_date(path)}; chosen by {source}; speaks {said}"
+                     + ("\n  " + warning if warning else ""))
+    return session, heads, lines

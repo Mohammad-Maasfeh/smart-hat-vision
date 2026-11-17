@@ -133,7 +133,7 @@ def build_app(args, cfg):
           "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
           "writer": None, "image": None, "log": [], "ended": False,
           "log_file": open(args.log, "w", encoding="utf-8") if args.log else None, "t_status": 0.0,
-          "place_interval": cfg["place_max_interval_s"], "t_place": 0.0, "lost_said": False,
+          "lost_said": False,
           "frames_dir": frames_folder(args.frames_dir), "t_frame": 0.0, "frames_saved": 0, "frames_skipped": 0}
     # the voice: its errors go to the console and the --log file; a start-up problem counts as the first error
     ui["say"], ui["voice"] = start_speaker(log=lambda line: (print(line), write_log(ui, line)))
@@ -319,11 +319,8 @@ def step(ui):
     cfg = ui["cfg"]
     switches = {k: v.get() for k, v in ui["switch"].items()}
 
-    # the place head runs when its interval has passed (the interval adapts to the speed, see below)
     now = time.time()
-    result = process(frame, ui["models"], cfg, switches, now - ui["t_place"] >= ui["place_interval"])
-    if result["place"] is not None:
-        ui["t_place"] = now
+    result = process(frame, ui["models"], cfg, switches)
     ui["n"] += 1
     save_test_frame(ui, frame, result)
     message, view = decide(ui["state"], result, now, cfg)
@@ -359,20 +356,14 @@ def step(ui):
     t = time.time()
     ui["fps"] = 0.9 * ui["fps"] + 0.1 / max(t - ui["t_prev"], 1e-6)   # smoothed, so the number is readable
     ui["t_prev"] = t
-    # the place head: more often while the app is faster than min_fps, less often when slower,
-    # but at least once per place_max_interval_s (a faster computer runs it more often by itself)
-    if ui["fps"] > cfg["min_fps"] * 1.1:
-        ui["place_interval"] = max(0.0, ui["place_interval"] - 0.02)
-    elif ui["fps"] < cfg["min_fps"]:
-        ui["place_interval"] = min(cfg["place_max_interval_s"], ui["place_interval"] + 0.1)
-    ui["info"]["FPS"].configure(text=f"{ui['fps']:.1f}  (place head every {ui['place_interval']:.2f} s)")
+    ui["info"]["FPS"].configure(text=f"{ui['fps']:.1f}")
     if t - ui["t_status"] >= 2:                      # status line in the log every 2 s: the averaged answers
         ui["t_status"] = t
         close = f"{view['obstacle'][0]} {view['obstacle'][1]:.0%}" if view["obstacle"] else "-"
         write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  status  stairs {percents(view['stairs'], 'stairs', 2)} "
                       f"[{view['stairs_certain'] or '-'}] | place {percents(view['place'], 'place', 2)} "
                       f"[{view['place_certain'] or '-'}] | close ahead {close} | light {result['light'][0]} | "
-                      f"FPS {ui['fps']:.1f}, place every {ui['place_interval']:.2f} s")
+                      f"FPS {ui['fps']:.1f}")
     return True
 
 

@@ -4,8 +4,8 @@ Step 3, QU photos: the worst mistakes of the kept models on the QU test photos (
 heads together. For each one: what the voice would do with it (speak_min_prob in config/app.yaml): say the wrong
 class ("voice: said ...") or stay silent (a mistake the wearer does not hear).
   -> results/qu_mistakes.jpg (grid) and results/qu_mistakes.csv (the same photos with the numbers)
-Confidence: fine-tuned = softmax probability; SVM = softmax of its decision scores (a relative score, not a
-calibrated probability), as in the live app. Predictions are made the same way as in 23_evaluate.py.
+Confidence: fine-tuned = softmax probability; SVM (ResNet-18 or DINOv2) = softmax of its decision scores (a
+relative score, not a calibrated probability), as in the live app. Predictions as in 23_evaluate.py.
 
 Run after 23_evaluate.py: python scripts/25_qu_mistakes.py          (or --n 10, the default)
 """
@@ -20,10 +20,10 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, write_csv  # noqa: E402
-from src.models.features import EVAL_TRANSFORM, cached_features, load_finetuned, open_photo  # noqa: E402
-from src.models.heads import read_choice            # noqa: E402
+from src.models.features import EVAL_TRANSFORM, load_finetuned, open_photo  # noqa: E402
+from src.models.heads import read_choice, svm_file  # noqa: E402
 from src.app.config import load_config              # noqa: E402
-from src.models.train import SILENT, spoken, svm_probs  # noqa: E402
+from src.models.train import SILENT, SVM_FEATURES, spoken, svm_probs  # noqa: E402
 
 RESULTS = ROOT / "results"
 CELL_W, CELL_H, TEXT_H, COLS = 320, 180, 36, 5
@@ -38,9 +38,9 @@ def qu_test_mistakes(head):
     classes = HEAD_CLASSES[head]
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
     idx = [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] == "qu"]
-    if kept == "SVM":
-        svm = joblib.load(ROOT / "models" / f"{head}_svm.joblib")["model"]
-        probs = svm_probs(svm, cached_features(head, [r["path"] for r in manifest])[idx], classes)
+    if kept in SVM_FEATURES:
+        svm = joblib.load(svm_file(head, kept))["model"]
+        probs = svm_probs(svm, SVM_FEATURES[kept](head, [r["path"] for r in manifest])[idx], classes)
     else:
         net = load_finetuned(head, len(classes))
         with torch.no_grad():

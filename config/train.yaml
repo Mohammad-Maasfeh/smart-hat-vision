@@ -1,6 +1,8 @@
 # Training settings for step 3 (scripts 20 to 24). We train on the CPU: see docs/gpu_options.md.
 
-# SVM baseline on frozen ResNet-18 features: every kernel x C is tried, the best on VAL is kept
+# SVMs on frozen features: every kernel x C is tried, the best on VAL is kept. 22 compares an SVM on the frozen
+# ImageNet ResNet-18 (512 features) and one on the frozen DINOv2 ViT-S/14 (384 features, kept since 2026-11-17)
+svm_models: [ResNet-18 SVM, DINOv2 SVM]
 svm_kernels: [linear, rbf]
 svm_C: [0.01, 0.1, 1, 10, 100]
 
@@ -38,6 +40,8 @@ choose_by:                   # held-out scores, compared in this order (the next
   place: [macro_f1]          # every class counts the same, so the small elevator class counts
 
 qu_weights: [1, 3]           # QU train photos counted once or 3 times (oversampling); 22 keeps the better one
-speak_min_precision: 0.95     # the voice speaks a class only when the model is this sure: 22 finds, per class, the
-                              # smallest probability for which a spoken message is right on >= 95 % of the held-out
-                              # photos (-> speak_min_prob in config/app.yaml)
+speak_min_precision:          # the voice speaks a class only when the model is this sure: 22 finds, per class, the
+  default: 0.90               # smallest probability for which a spoken message is right on >= 90 % of the held-out
+  down: 0.85                  # photos, 85 % for stairs down: missing a down staircase is the dangerous mistake
+                              # (decided 2026-11-17; 0.95 before) (-> speak_min_prob in config/app.yaml)
+speak_table_targets: [0.85, 0.90, 0.95]   # 22 also prints the thresholds at these targets (the report's table)

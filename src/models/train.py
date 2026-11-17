@@ -10,7 +10,12 @@ from sklearn.svm import SVC
 from PIL import Image
 from torchvision.transforms import v2 as T
 
-from src.models.features import EVAL_TRANSFORM, MEAN, STD, load_resnet18, open_photo
+from src.models import backbone
+from src.models.features import EVAL_TRANSFORM, MEAN, STD, cached_features, load_resnet18, open_photo
+
+# the SVM models and their frozen features: model -> function (head, photo paths) -> one row of features per photo
+SVM_FEATURES = {"ResNet-18 SVM": cached_features,          # ImageNet ResNet-18, 512 features (PyTorch)
+                "DINOv2 SVM": backbone.cached_features}     # DINOv2 ViT-S/14, 384 features (ONNX, as in the app)
 
 
 def motion_blur(img, p=0.3, longest=11):

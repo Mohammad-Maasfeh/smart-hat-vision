@@ -6,9 +6,11 @@ This page is about the camera. All the words below are exactly what the hat says
 
 **The hat speaks only when it is almost certain** (since 2026-11-15, after the first walk test at QU, where it
 talked far too much). Each model gives a probability; the hat averages it over a short moment and speaks only
-when it reaches a limit chosen so that a spoken message was right at least 95 times out of 100 on photos the
-model had not been trained on. It says a thing once when it appears, not again while it stays. The price: some
-real stairs and rooms are not announced (numbers below); the vibration ring works as before.
+when it reaches a limit chosen so that a spoken message was right at least 90 times out of 100 (stairs going
+down: 85, because missing it is the dangerous mistake) on photos the model had not been trained on. Since
+2026-11-17 the stairs and room models are much better (a new image network, DINOv2), so their best answer already
+reaches those limits: the hat says the most likely answer, averaged over a short moment. It says a thing once
+when it appears, not again while it stays. The vibration ring works as before.
 
 ## 1. Obstacles (ready-made detector: YOLO11n)
 
@@ -45,7 +47,9 @@ needs to know about:
 ## 2. Stairs (trained by us)
 
 A model we trained on about 1 250 stair and non-stair photos, including our own hat-camera photos taken at
-Qatar University. It looks at every camera picture and gives the probability of three answers:
+Qatar University: a ready-made image network (DINOv2 by Meta) turns each camera picture into 384 numbers, and our
+own small classifier (an SVM) learnt from those numbers which pictures show stairs going up, going down or no
+stairs. It looks at every camera picture and gives the probability of three answers:
 
 | answer | what the hat says |
 |---|---|
@@ -53,12 +57,14 @@ Qatar University. It looks at every camera picture and gives the probability of 
 | down: stairs going down in front | "stairs going down" |
 | none: no stairs in front | (nothing) |
 
-- The hat speaks only when the answer, averaged over the last 0.6 s, is at least **76 % sure for "up"** and
-  **96 % sure for "down"**. These limits were chosen on training photos held out in turn (never on the
-  test photos) so that a spoken stairs message was right at least 95 times in 100.
-- **What this costs**: on those held-out photos, about 4 of 10 pictures of stairs going down and 2 of 10 of
-  stairs going up were not announced (on our own hat-camera pictures about half), and about 1 spoken stairs
-  message in 20 was wrong.
+- The hat says the most likely answer, averaged over the last 0.6 s (no extra limit: on training photos held
+  out in turn, never on the test photos, a spoken "up" was right 97 times in 100 and a spoken "down" 92 times in
+  100, above the limits of 90 and 85).
+- **On those held-out photos**: 9 of 10 pictures of stairs going down and 96 of 100 of stairs going up were
+  announced; on our own hat-camera pictures all of them (32 down, 37 up), with no wrong stairs message. On the
+  test photos of QU staircases the model had never seen: 21 of 23 down pictures said "stairs going down" (the
+  other 2 silent, none said "up"; the old model said "up" for 12 of them), and 1 of 22 up pictures was said
+  "stairs going down".
 - Said **once** when the stairs appear; said again only when the stairs were gone for more than 5 seconds and
   come back (a new staircase).
 - "stairs going down" is never held back. Only "stairs going up" right after "stairs going down" (the same
@@ -68,21 +74,24 @@ Qatar University. It looks at every camera picture and gives the probability of 
 
 ## 3. Where am I (trained by us)
 
-A second model we trained (on public photo collections of rooms and our own hat-camera photos) names the kind
-of place. It says the place only when the wearer **enters a new one** and the model has been sure of it for at
-least 2 seconds (on average over the last 2 seconds; in practice about 4 seconds after entering):
+A second small classifier we trained (on the same 384 numbers of DINOv2, from public photo collections of rooms
+and our own hat-camera photos) names the kind of place. It says the place only when the wearer **enters a new
+one** and it has been the most likely answer for at least 2 seconds (on average over the last 2 seconds; in
+practice about 4 seconds after entering):
 
-| place | what the hat says | sure at least |
+| place | what the hat says | announced on held-out photos (a spoken one right) |
 |---|---|---|
-| corridor | "corridor" | 89 % |
-| elevator (the doors, the inside, the lobby) | "elevator" | 89 % |
-| classroom (also lecture rooms) | "classroom" | 81 % |
-| office | "office" | 97 % |
-| bathroom | "bathroom" | 35 % (when the model's top answer is bathroom, it is almost never wrong) |
+| corridor | "corridor" | 96 % (95 %) |
+| elevator (the doors, the inside, the lobby) | "elevator" | 92 % (96 %) |
+| classroom (also lecture rooms) | "classroom" | 96 % (96 %) |
+| office | "office" | 92 % (92 %) |
+| bathroom | "bathroom" | 99 % (99.6 %) |
 | any other place (library, lobby, gym, ...) | (nothing: "other" is never said) | |
 
-The price: on photos the model had not been trained on, 83 % of the corridors, 69 % of the elevators, 74 % of
-the classrooms, only 36 % of the offices and 91 % of the bathrooms were announced; the others stay silent.
+Known weak spots (we have hat-camera photos of only one elevator and one restroom at QU, none of offices): on
+those QU photos the restroom was called "corridor" or "elevator" 5 times in 16 and the elevator "corridor" twice,
+and in the training check 6 of 24 QU classroom photos were called "office". More QU videos of elevators and
+restrooms will fix this.
 
 ## 4. Light check (our own code)
 
@@ -94,12 +103,22 @@ obstacles.
 
 - **"camera lost"**: the camera stopped sending pictures (for example a loose cable); said once, and the hat
   keeps trying to reconnect by itself.
+- **"hat ready"**: said at the start when everything loaded (the models, the voice, the hat camera).
+- **"hat not ready"**: something failed at the start (a model file, a library blocked by Windows, no camera);
+  the laptop shows what failed, and the hat does not start. Usually starting it again helps.
+- **"wrong camera"**: at the start, the camera is probably the laptop's own camera, not the hat camera (the hat
+  camera gives bigger pictures). The laptop screen says how to fix it.
+- **"hat slow"**: the laptop is too slow for the stairs check (fewer than about 3 stairs answers per second, for
+  example when another heavy program runs or the battery saves power), so stairs may be missed. Said once when it
+  starts (at most once a minute); the screen shows "HAT SLOW" as long as it lasts.
+- When the voice itself fails, the laptop beeps once and shows "VOICE FAILED"; the hat keeps trying to speak.
 
 ## 6. Order and amount of messages
 
 At most **one message every 2 seconds**, the most important first: stairs, obstacle ahead, "too dark", a new
 room. A message that has to wait is said a moment later if it is still true. Only "stairs going down" never
-waits: it is said at once, even right after another message (safety first). The screen of the laptop always
+waits: it is said at once, even right after another message, and it cuts off a message that is being spoken
+(at its next word; safety first). The screen of the laptop always
 shows everything the models think, with their probabilities, also when the hat is quiet.
 
 ## 7. Which model does what
@@ -107,8 +126,8 @@ shows everything the models think, with their probabilities, also when the hat i
 | part | what it is | made by |
 |---|---|---|
 | obstacles | YOLO11n (80 kinds of objects, 15 kept) | ready-made (Ultralytics, public COCO photos) |
-| stairs: up / down / none | ResNet-18 network, retrained for stairs | trained by us |
-| place: 6 kinds of rooms | ResNet-18 network, retrained for rooms | trained by us |
+| stairs: up / down / none | DINOv2 network (ready-made, Meta) + our classifier (SVM) for stairs | the classifier trained by us |
+| place: 6 kinds of rooms | the same DINOv2 numbers + our classifier (SVM) for rooms | the classifier trained by us |
 | light check, left / ahead / right | simple image calculations | written by us |
 
 Everything runs on the laptop the camera is connected to; no picture is sent anywhere or stored.

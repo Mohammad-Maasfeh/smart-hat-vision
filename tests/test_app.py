@@ -10,6 +10,7 @@ Each check prints PASS or FAIL and what it measured; every row must say PASS.
   startup  the start-up checks (src/app/checks.py): libraries, voice, a missing model file gives a clear message,
            the Smart App Control hint
   camera   check_camera on camera_index: prints whether it is the hat camera (reads the picture size, saves nothing)
+  heads    the live app's heads (DINOv2 + SVM) give the same probabilities as the training / evaluation path
 Uses the test photos only to run the models, never to choose anything.
 
 Run: python tests/test_app.py [yolo speed ...]     (no names = every check)
@@ -78,11 +79,11 @@ def check_speed():
     on = {"obstacles": True, "stairs": True, "place": True}
     frames = [cv2.resize(f, (CFG["width"], CFG["height"])) for f in test_photos()]   # like camera frames
     for f in frames[:5]:
-        process(f, models, CFG, on, True)
+        process(f, models, CFG, on)
     times = []
     for f in frames:
         t0 = time.perf_counter()
-        process(f, models, CFG, on, True)
+        process(f, models, CFG, on)
         times.append((time.perf_counter() - t0) * 1000)
     report("speed", True, f"{np.median(times):.1f} ms per frame (median; 90 % below {np.percentile(times, 90):.1f})")
 
@@ -215,8 +216,34 @@ def check_camera_size():
     report("camera", True, f"{problem or warning or text} ({time.time() - t0:.1f} s)")
 
 
+def check_heads():
+    """The live app's heads (src/models/heads.py: one DINOv2 pass, then each SVM) give the same probabilities as
+    the training / evaluation path (cached DINOv2 features + svm_probs, as 22 / 23) on 40 test photos per head."""
+    import joblib
+    from src.dataset import HEAD_CLASSES
+    from src.models import backbone
+    from src.models.heads import load_heads, svm_file
+    from src.models.train import svm_probs
+    session, heads, _ = load_heads()
+    worst, same, total = 0.0, 0, 0
+    for head in ("stairs", "place"):
+        manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
+        rows = [r for r in manifest if r["split"] == "test"][::5][:40]
+        all_feats = backbone.cached_features(head, [r["path"] for r in manifest])
+        index = {r["path"]: i for i, r in enumerate(manifest)}
+        svm = joblib.load(svm_file(head, "DINOv2 SVM"))["model"]
+        for r in rows:
+            live = heads[head](backbone.features(session, cv2.imread(str(ROOT / r["path"]))))
+            train = svm_probs(svm, all_feats[index[r["path"]]][None], HEAD_CLASSES[head])[0]
+            worst = max(worst, float(np.abs(live - train).max()))
+            same += int(live.argmax() == train.argmax())
+            total += 1
+    report("heads", worst < 1e-4 and same == total,
+           f"{same} of {total} test photos the same answer; largest probability difference {worst:.1e}")
+
+
 CHECKS = {"yolo": check_yolo, "speed": check_speed, "voice": check_voice, "slow": check_slow,
-          "startup": check_startup, "camera": check_camera_size}
+          "startup": check_startup, "camera": check_camera_size, "heads": check_heads}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or CHECKS:

@@ -9,8 +9,7 @@ import importlib
 import sys
 
 LIBRARIES = {"numpy": "NumPy", "cv2": "OpenCV", "onnxruntime": "ONNX Runtime", "sklearn.svm": "scikit-learn",
-             "joblib": "joblib", "PIL.ImageTk": "Pillow (the window)", "yaml": "PyYAML", "torch": "PyTorch",
-             "torchvision": "torchvision"}
+             "joblib": "joblib", "PIL.ImageTk": "Pillow (the window)", "yaml": "PyYAML"}
 
 
 def why(error):

@@ -1,0 +1,61 @@
+{
+  "model": "DINOv2 SVM",
+  "qu_weight": 1,
+  "best": {
+    "kernel": "linear",
+    "C": 0.01,
+    "val_accuracy": 0.9783
+  },
+  "tried": [
+    {
+      "kernel": "linear",
+      "C": 0.01,
+      "val_accuracy": 0.9783
+    },
+    {
+      "kernel": "linear",
+      "C": 0.1,
+      "val_accuracy": 0.9674
+    },
+    {
+      "kernel": "linear",
+      "C": 1,
+      "val_accuracy": 0.9674
+    },
+    {
+      "kernel": "linear",
+      "C": 10,
+      "val_accuracy": 0.9674
+    },
+    {
+      "kernel": "linear",
+      "C": 100,
+      "val_accuracy": 0.9674
+    },
+    {
+      "kernel": "rbf",
+      "C": 0.01,
+      "val_accuracy": 0.2283
+    },
+    {
+      "kernel": "rbf",
+      "C": 0.1,
+      "val_accuracy": 0.9565
+    },
+    {
+      "kernel": "rbf",
+      "C": 1,
+      "val_accuracy": 0.9783
+    },
+    {
+      "kernel": "rbf",
+      "C": 10,
+      "val_accuracy": 0.9783
+    },
+    {
+      "kernel": "rbf",
+      "C": 100,
+      "val_accuracy": 0.9783
+    }
+  ]
+}

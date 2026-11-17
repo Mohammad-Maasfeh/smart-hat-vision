@@ -5,7 +5,11 @@ Step 5 prep: export the ready networks of the live app to ONNX, once. The app ru
     1280 x 720 frames shrink to 416 x 234 (+ grey bars). Measured 2026-11-16 (results/benchmark_v2.md): 52-58 ms
     per frame with PyTorch at 640 -> 19 ms; close obstacles are found as well (COCO, the app's 15 classes: AP of
     large objects 0.601 -> 0.595), small far-away ones less (the voice ignores those anyway).
+  - DINOv2 ViT-S/14 (Meta, Apache-2.0), the frozen network of both heads -> models/dinov2_vits14.onnx: photo
+    224 x 224 -> 384 features (src/models/backbone.py). torch.hub downloads Meta's code and weights once into
+    models/ (github.com/facebookresearch/dinov2). Checked: the ONNX file gives the same features as PyTorch.
 Run again after an Ultralytics update. Ultralytics may not install packages by itself (YOLO_AUTOINSTALL off).
+Run BEFORE 22_choose_model.py (it needs the DINOv2 features).
 
 Run: python scripts/19_export_models.py
 """
@@ -31,5 +35,34 @@ def export_yolo(cfg):
     print(f"saved {cfg['yolo_onnx']} (input {width} x {height})")
 
 
+def export_dinov2():
+    """DINOv2 ViT-S/14 -> ONNX (input 1 x 3 x 224 x 224, output 384 features), checked against PyTorch."""
+    import numpy as np
+    import torch
+    from src.app.onnx_models import open_model
+    from src.models.backbone import ONNX_PATH
+    torch.hub.set_dir(str(ROOT / "models"))           # code + weights are downloaded into models/ once
+    net = torch.hub.load("facebookresearch/dinov2", "dinov2_vits14").eval()
+
+    class ImageOnly(torch.nn.Module):                  # DINOv2's forward(x, masks=None): export it with the image only
+        def __init__(self, model):
+            super().__init__()
+            self.model = model
+
+        def forward(self, x):
+            return self.model(x)                       # the class token after the last norm: 384 numbers
+    torch.onnx.export(ImageOnly(net).eval(), torch.randn(1, 3, 224, 224), str(ONNX_PATH), input_names=["image"],
+                      output_names=["features"], dynamo=False, opset_version=17)
+    # check: the same features from the ONNX file as from PyTorch, on 3 random inputs
+    session, worst = open_model(ONNX_PATH), 0.0
+    for seed in range(3):
+        x = torch.randn(1, 3, 224, 224, generator=torch.Generator().manual_seed(seed))
+        with torch.no_grad():
+            a = net(x).numpy()
+        worst = max(worst, float(np.abs(a - session.run(None, {"image": x.numpy()})[0]).max()))
+    print(f"saved {ONNX_PATH.relative_to(ROOT).as_posix()}; largest difference to PyTorch {worst:.1e}")
+
+
 if __name__ == "__main__":
     export_yolo(load_config("app"))
+    export_dinov2()

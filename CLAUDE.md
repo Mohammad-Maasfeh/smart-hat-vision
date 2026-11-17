@@ -16,18 +16,18 @@ Final language: **Python** (approved by the course instructor).
 ## Features (final)
 1. **Obstacles**: ready Ultralytics YOLO11n (COCO), filtered to objects useful to a walker,
    with position from the box centre: "chair ahead", "person front-left".
-2. **Stairs head** (our trained model): `up`, `down`, `none`.
-3. **Where am I head** (our trained model): `corridor`, `elevator`, `classroom`, `office`,
-   `bathroom`, `other`.
+2. **Stairs head** (our trained SVM on frozen DINOv2 features): `up`, `down`, `none`.
+3. **Where am I head** (our trained SVM on the same DINOv2 features): `corridor`, `elevator`, `classroom`,
+   `office`, `bathroom`, `other`.
 
 ## Architecture
 ```
 webcam frame (1280x720)
   -> our pre-processing (from-scratch lecture functions, NumPy)
-  -> YOLO11n (ready, COCO, filtered)                 every frame      -> obstacles + left/ahead/right
-  -> ResNet-18 (ImageNet) -> 512 features
-        -> stairs head (up / down / none)             every frame
-        -> place head  (corridor / ... / other)       as often as the CPU allows (>= 8 FPS), at least 1x per s
+  -> YOLO11n (ready, COCO, filtered; ONNX 416 x 256)  every frame      -> obstacles + left/ahead/right
+  -> DINOv2 ViT-S/14 (frozen, ONNX) -> 384 features   one pass per frame for both heads
+        -> stairs SVM (up / down / none)              every frame
+        -> place SVM  (corridor / ... / other)        every frame (not in the dark)
   -> decision (src/app/decide.py, config/app.yaml): the voice speaks ONLY when almost certain: probabilities
      averaged over a time window (stairs 0.6 s, place 2 s) must reach the class's speak_min_prob; only on a
      change (stairs again only after > 5 s away, a place when new and certain for 2 s, never "other");
@@ -36,15 +36,20 @@ webcam frame (1280x720)
      held back, "down" never
   -> voice (non-blocking) + text overlay in the GUI (every answer with its %, also when the voice is quiet)
 ```
-Heads: first an SVM on frozen ResNet-18 features (baseline), then fine-tuned ResNet-18 on the GPU.
-Report both and keep the better one, chosen by 5-fold cross-validation on train + val (22_choose_model.py),
-never by the test set: per model the best version on the held-out QU photos (QU photos counted 1 or 3 times;
-stairs fine-tuning options from config/train.yaml, one change at a time, then the better ones together), then
-SVM or fine-tuned on all held-out photos. Stairs ranked by the real down photos the voice says "down", then down
+Heads (since 2026-11-17, v4): an SVM per head on the frozen features of DINOv2 ViT-S/14 (kept), compared with
+an SVM on frozen ResNet-18 features, the fine-tuned ResNet-18 (the model until v3) and, for stairs, the classic
+stair-line detector (results/accuracy.md: classic vs ResNet vs DINOv2). Chosen by 5-fold cross-validation on
+train + val (22_choose_model.py), never by the test set: per model the best version on the held-out QU photos (QU
+photos counted 1 or 3 times; stairs fine-tuning options from config/train.yaml, one change at a time, then the
+better ones together; --reuse-finetuned scores the saved fine-tuned versions again instead of retraining them),
+then the best model on all held-out photos. Stairs ranked by the real down photos the voice says "down", then down
 recall, then accuracy (since 2026-11-15); place by macro F1. Speak thresholds from the same
-cross-validation: per class the smallest probability at which a spoken message is right on >= 95 % of the
-held-out photos (results/<head>_choice.json -> speak_min_prob in config/app.yaml). Stairs messages are only
+cross-validation: per class the smallest probability at which a spoken message is right on >= 90 % of the
+held-out photos, >= 85 % for stairs down (since 2026-11-17; results/<head>_choice.json -> speak_min_prob in
+config/app.yaml; with DINOv2 all are 0 = the top class is said). Stairs messages are only
 "stairs going up" / "stairs going down" (no "stairs ahead, careful" since 2026-11-15).
+DINOv2 runs as ONNX with the same preprocessing for training and live (src/models/backbone.py, made by
+scripts/19_export_models.py); the live app needs no PyTorch.
 
 ## Course requirements (still apply with Python)
 - At least one **from-scratch algorithm**, and use of the **lecture topics** (table below).
@@ -73,9 +78,11 @@ held-out photos (results/<head>_choice.json -> speak_min_prob in config/app.yaml
 - All settings (camera index, resolution, thresholds, intervals) live in `config/app.yaml`, not in code.
 - **Runs on Windows AND Linux** (a Raspberry Pi 5 may replace the laptop later): no Windows-only
   libraries in the live app; text-to-speech via pyttsx3 (SAPI on Windows, espeak on Linux); camera
-  opened by index from config; trained heads saved as PyTorch state_dict AND ONNX.
-- Models allowed: Ultralytics YOLO11n, torchvision ResNet-18, scikit-learn. Ultralytics is AGPL-3.0
-  (fine for a university project; say so in the report).
+  opened by index from config; every network of the live app runs as ONNX with onnxruntime (fine-tuned
+  networks also saved as PyTorch state_dict), the SVMs as joblib files.
+- Models allowed: Ultralytics YOLO11n, torchvision ResNet-18, DINOv2 ViT-S/14 (Meta, Apache-2.0, frozen
+  feature extractor; added 2026-11-17, the team tells the instructor), scikit-learn. Ultralytics is
+  AGPL-3.0 (fine for a university project; say so in the report).
 
 ## Hardware
 - Laptop: Lenovo Legion 5 15ACH6, AMD Ryzen 7 5800H (8 cores), 16 GB RAM,

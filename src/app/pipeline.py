@@ -1,19 +1,18 @@
-"""Step 5: the work on one frame: our from-scratch light check, YOLO11n obstacles every frame, and the two
-heads on their schedule. Settings: config/app.yaml."""
-import cv2
+"""Step 5: the work on one frame: our from-scratch light check, YOLO11n obstacles, and the two heads (one DINOv2
+pass gives the features for both SVMs, so both heads run on every frame). Settings: config/app.yaml."""
 import numpy as np
-from PIL import Image
 
 from src.app.checks import why
 from src.app.config import ROOT
 from src.app.yolo import detect, load_yolo
-from src.models.heads import load_head, to_input
+from src.models import backbone
+from src.models.heads import load_heads
 from src.scratch.color import light_level
 from src.scratch.geometry import angle_to_zone, pixel_to_angle
 
 
 def load_models(cfg):
-    """YOLO11n and the chosen model of each head. Returns (models, lines saying what was loaded).
+    """YOLO11n and the two heads. Returns (models, lines saying what was loaded).
     Every model also runs once on a grey test frame, so a model that does not load or run (missing file, or a file
     blocked by Windows) stops the app at the start with a clear message (RuntimeError) instead of failing later."""
     test = np.full((cfg["height"], cfg["width"], 3), 128, np.uint8)
@@ -25,24 +24,22 @@ def load_models(cfg):
     except Exception as e:
         missing = "" if (ROOT / cfg["yolo_onnx"]).exists() else " (missing: run python scripts/19_export_models.py)"
         raise RuntimeError(f"the obstacle model {cfg['yolo_onnx']} does not work{missing}: {why(e)}")
-    heads = {}
-    for head in ("stairs", "place"):
-        try:
-            predict, text = load_head(head)
-            predict(to_input(Image.fromarray(test)))
-            heads[head] = (predict, text)
-        except Exception as e:
-            raise RuntimeError(f"the {head} head does not work: {why(e)}")
-    (stairs, stairs_text), (place, place_text) = heads["stairs"], heads["place"]
-    models = {"yolo": yolo, "keep_ids": keep_ids, "stairs": stairs, "place": place}
+    try:
+        session, heads, head_lines = load_heads()
+        features = backbone.features(session, test)
+        for predict in heads.values():
+            predict(features)
+    except Exception as e:
+        missing = "" if backbone.ONNX_PATH.exists() else " (missing: run python scripts/19_export_models.py)"
+        raise RuntimeError(f"the stairs / place heads do not work{missing}: {why(e)}")
+    models = {"yolo": yolo, "keep_ids": keep_ids, "backbone": session, **heads}
     yolo_text = (f"obstacles: YOLO11n {cfg['yolo_onnx']} (COCO, input {yolo['size'][0]} x {yolo['size'][1]}, "
                  f"{len(keep_ids)} classes kept)")
-    return models, [yolo_text, stairs_text, place_text]
+    return models, [yolo_text] + head_lines
 
 
-def process(frame, models, cfg, switches, run_place):
-    """Everything we find in one frame (a BGR image). switches = which parts are on (GUI toggles);
-    run_place = whether the place head runs on this frame (app.py decides, from the measured speed).
+def process(frame, models, cfg, switches):
+    """Everything we find in one frame (a BGR image). switches = which parts are on (GUI toggles).
     Returns a dict:
       light:   (level, mean V) from our from-scratch light_level, on every 8th pixel (fast)
       objects: [{name, conf, box (x1, y1, x2, y2), bottom, angle, zone}], the biggest box (= nearest) first;
@@ -54,7 +51,7 @@ def process(frame, models, cfg, switches, run_place):
     out = {"light": light_level(frame[::8, ::8, ::-1], cfg["light_dark_below"], cfg["light_dim_below"]),
            "objects": [], "stairs": None, "place": None}
 
-    # obstacles: YOLO on every frame; left / ahead / right from the box centre (our pinhole camera model)
+    # obstacles: YOLO; left / ahead / right from the box centre (our pinhole camera model)
     if switches["obstacles"]:
         found = detect(models["yolo"], frame, cfg["yolo_conf"], models["keep_ids"], cfg["yolo_iou"])
         for x1, y1, x2, y2, conf, name in found:
@@ -64,13 +61,13 @@ def process(frame, models, cfg, switches, run_place):
                                    "angle": angle, "zone": angle_to_zone(angle, cfg["ahead_half_angle_deg"])})
         out["objects"].sort(key=lambda o: -(o["box"][2] - o["box"][0]) * (o["box"][3] - o["box"][1]))
 
-    # the heads: stairs on every frame, place only when asked and not in the dark (it would only guess)
+    # the heads: one DINOv2 pass, then an SVM per head; place not in the dark (it would only guess)
     run_stairs = switches["stairs"]
-    run_place = run_place and switches["place"] and out["light"][0] != "dark"
+    run_place = switches["place"] and out["light"][0] != "dark"
     if run_stairs or run_place:
-        image = to_input(Image.fromarray(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)))
+        features = backbone.features(models["backbone"], frame)
         if run_stairs:
-            out["stairs"] = models["stairs"](image)
+            out["stairs"] = models["stairs"](features)
         if run_place:
-            out["place"] = models["place"](image)
+            out["place"] = models["place"](features)
     return out

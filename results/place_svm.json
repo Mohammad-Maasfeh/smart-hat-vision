@@ -1,4 +1,6 @@
 {
+  "model": "ResNet-18 SVM",
+  "qu_weight": 1,
   "best": {
     "kernel": "rbf",
     "C": 1,
