@@ -5,6 +5,7 @@ Step 5: the live app (the demo). Frames from the hat webcam (or a video / a fold
 Window: the video with boxes; a side panel with stairs / place / nearest obstacle / light / FPS; switches
 for voice, obstacles, stairs and place; the log of spoken messages; "Save frame" and "Record"
 (results/snapshots/). Settings: config/app.yaml. Tkinter is part of Python: runs on Windows and Linux.
+Once before the first run: python scripts/19_export_models.py (YOLO11n as ONNX, see there).
 
 Run: python app.py                     the hat webcam (camera_index in config/app.yaml); same as --camera
      python app.py --video walk.mp4    a video file, every frame once

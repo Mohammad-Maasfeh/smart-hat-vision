@@ -7,7 +7,10 @@ width: 1280
 height: 720
 
 # ready detector: Ultralytics YOLO11n trained on COCO (downloaded into models/ on first run)
-yolo_model: models/yolo11n.pt
+yolo_model: models/yolo11n.pt       # PyTorch weights: the tools (02, 10, 11) and the export use them
+yolo_onnx: models/yolo11n_416.onnx  # the live app's copy, made by scripts/19_export_models.py (3 times faster)
+yolo_onnx_size: [416, 256]          # its input, width x height: a 1280 x 720 frame -> 416 x 234 + grey bars
+yolo_iou: 0.7             # boxes of one class that overlap more than this are one object (Ultralytics' default)
 yolo_conf: 0.25           # boxes shown on the screen (and checked for persons by --frames-dir); the voice needs
                           # obstacle_min_conf, see below
 

@@ -6,10 +6,10 @@ import datetime
 from pathlib import Path
 import numpy as np
 import joblib
-import onnxruntime as ort
 import torch
 
 from src.app.config import load_config
+from src.app.onnx_models import open_model
 from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, train_val_id
 from src.models.features import EVAL_TRANSFORM, feature_extractor
 
@@ -96,7 +96,7 @@ def load_head(head):
     kept, source = chosen_model(head)
     if kept == "fine-tuned":
         path = MODELS / f"{head}_resnet18.onnx"
-        session = ort.InferenceSession(str(path))
+        session = open_model(path)
 
         def predict(image):
             return softmax(session.run(None, {"image": image})[0][0])
@@ -105,7 +105,7 @@ def load_head(head):
         svm = joblib.load(path)["model"]
         if not BACKBONE_ONNX.exists():
             export_backbone()
-        backbone = ort.InferenceSession(str(BACKBONE_ONNX))
+        backbone = open_model(BACKBONE_ONNX)
         order = [list(svm.classes_).index(c) for c in classes]     # SVM classes are alphabetical
 
         def predict(image):
