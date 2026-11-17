@@ -1,5 +1,7 @@
 # big or machine-specific files stay out of git
 .venv/
+# investigation (2026-11-16): the test environment, its downloads and test data; deleted at cleanup
+.venv_bench/
 models/*
 !models/.gitkeep
 data/raw/*
