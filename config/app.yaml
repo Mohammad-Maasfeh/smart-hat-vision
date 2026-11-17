@@ -41,7 +41,10 @@ keep_classes:
 
 # schedule (app.py: the model loop works on the newest camera frame, again and again): both heads on every frame
 # it works on (one DINOv2 pass feeds both SVMs, so the place head costs about 1 ms; skipped in the dark only) ...
-yolo_every: 1             # ... and YOLO on every yolo_every-th of those frames (1 = every frame)
+yolo_every: 2             # ... and YOLO on every 2nd of those frames (1 = every frame). Measured 2026-11-17 (CPU,
+                          # test video as a 30 FPS camera, 4 alternating rounds): stairs answers 11.4-11.6 per s
+                          # with YOLO on every frame, 12.8-13.4 with every 2nd (YOLO still about 6.5 per s: the
+                          # 0.6 s obstacle window needs 3.3); the same messages. On the GPU the camera is the limit.
 
 # voice: speaks ONLY when almost certain (2026-11-15). The probabilities of each head are AVERAGED over its time
 # window; a class is spoken when it is the top class and its average reaches its speak_min_prob. The screen still
