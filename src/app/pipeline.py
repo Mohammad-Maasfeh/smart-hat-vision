@@ -1,8 +1,10 @@
 """Step 5: the work on one frame: our from-scratch light check, YOLO11n obstacles every frame, and the two
 heads on their schedule. Settings: config/app.yaml."""
 import cv2
+import numpy as np
 from PIL import Image
 
+from src.app.checks import why
 from src.app.config import ROOT
 from src.app.yolo import detect, load_yolo
 from src.models.heads import load_head, to_input
@@ -11,12 +13,27 @@ from src.scratch.geometry import angle_to_zone, pixel_to_angle
 
 
 def load_models(cfg):
-    """YOLO11n and the chosen model of each head. Returns (models, lines saying what was loaded)."""
-    yolo = load_yolo(ROOT / cfg["yolo_onnx"])
-    name_to_id = {name: i for i, name in yolo["names"].items()}
-    keep_ids = [name_to_id[name] for name in cfg["keep_classes"]]       # KeyError = typo in config
-    stairs, stairs_text = load_head("stairs")
-    place, place_text = load_head("place")
+    """YOLO11n and the chosen model of each head. Returns (models, lines saying what was loaded).
+    Every model also runs once on a grey test frame, so a model that does not load or run (missing file, or a file
+    blocked by Windows) stops the app at the start with a clear message (RuntimeError) instead of failing later."""
+    test = np.full((cfg["height"], cfg["width"], 3), 128, np.uint8)
+    try:
+        yolo = load_yolo(ROOT / cfg["yolo_onnx"])
+        name_to_id = {name: i for i, name in yolo["names"].items()}
+        keep_ids = [name_to_id[name] for name in cfg["keep_classes"]]   # KeyError = typo in config
+        detect(yolo, test, cfg["yolo_conf"], keep_ids, cfg["yolo_iou"])
+    except Exception as e:
+        missing = "" if (ROOT / cfg["yolo_onnx"]).exists() else " (missing: run python scripts/19_export_models.py)"
+        raise RuntimeError(f"the obstacle model {cfg['yolo_onnx']} does not work{missing}: {why(e)}")
+    heads = {}
+    for head in ("stairs", "place"):
+        try:
+            predict, text = load_head(head)
+            predict(to_input(Image.fromarray(test)))
+            heads[head] = (predict, text)
+        except Exception as e:
+            raise RuntimeError(f"the {head} head does not work: {why(e)}")
+    (stairs, stairs_text), (place, place_text) = heads["stairs"], heads["place"]
     models = {"yolo": yolo, "keep_ids": keep_ids, "stairs": stairs, "place": place}
     yolo_text = (f"obstacles: YOLO11n {cfg['yolo_onnx']} (COCO, input {yolo['size'][0]} x {yolo['size'][1]}, "
                  f"{len(keep_ids)} classes kept)")

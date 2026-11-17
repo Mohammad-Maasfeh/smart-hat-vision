@@ -31,7 +31,11 @@ def new_state():
             "stairs_said": None, "stairs_said_t": -1e9,   # the last stairs direction said, and when
             "stairs_seen_t": -1e9,                   # last time that direction was certain (= same staircase)
             "stairs_now": None, "stairs_since": 0.0,  # the certain stairs answer now, and since when
-            "place_said": None, "place_now": None, "place_since": 0.0}
+            "place_said": None, "place_now": None, "place_since": 0.0,
+            "stairs_times": collections.deque(),     # when the stairs head answered (hat_speed)
+            "first_t": None,                         # the first frame (hat_speed waits until speed_window_s is full)
+            "slow_said_t": -1e9, "was_slow": False,  # when "hat slow" was said; whether the hat was slow
+            "slow_said": False}                      # "hat slow" said during this slow spell
 
 
 def recent(history, now, window):
@@ -131,3 +135,28 @@ def decide(state, result, now, cfg):
     else:
         state["place_said"] = place
     return message, view
+
+
+def hat_speed(state, stairs_ran, now, cfg):
+    """No silent failures (2026-11-17): is the hat fast enough for the stairs answer? Call it once per frame
+    (stairs_ran = the stairs head answered on this frame). The stairs answer needs min_checks answers inside
+    stairs_window_s (2 in 0.6 s). Below min_checks / stairs_window_s answers per second (3.3) the window does not
+    always hold 2 of them, so the stairs answer comes and goes; below about 1.7 per second it never comes (walk 3,
+    2026-11-16: no message in 2 minutes). Returns (answers per second over the last speed_window_s, slow,
+    "hat slow" when it should be said now: once per slow spell, at most once per hat_slow_repeat_s; a spell that
+    starts sooner is said when that time is over, if it still lasts)."""
+    times, window = state["stairs_times"], cfg["speed_window_s"]
+    state["first_t"] = state["first_t"] or now
+    if stairs_ran:
+        times.append(now)
+    while times and times[0] < now - window:
+        times.popleft()
+    rate = len(times) / window
+    slow = now - state["first_t"] >= window and rate < cfg["min_checks"] / cfg["stairs_window_s"]
+    if slow and not state["was_slow"]:
+        state["slow_said"] = False                   # a new slow spell starts
+    message = None
+    if slow and not state["slow_said"] and now - state["slow_said_t"] >= cfg["hat_slow_repeat_s"]:
+        message, state["slow_said"], state["slow_said_t"] = "hat slow", True, now
+    state["was_slow"] = slow
+    return rate, slow, message

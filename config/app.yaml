@@ -69,6 +69,13 @@ min_gap_s: 2              # at most one message every 2 s (most important first:
 too_dark_repeat_s: 60     # "too dark" at most once a minute; in the dark only the place head is skipped
 camera_retry_s: 3         # a lost camera: try again (and reopen it) for this long, then show / say "camera lost"
 
+# no silent failures (2026-11-17)
+hat_camera_size: [1920, 1080]  # at the start: the camera must give this size when asked for it (the hat camera
+                          # does, the laptop's own camera stops at 1280 x 720), else "wrong camera" (screen + voice)
+speed_window_s: 2         # "hat slow": the stairs answers per second, counted over the last 2 s, are below
+                          # min_checks / stairs_window_s (3.3 per s: then the stairs answer comes and goes) ...
+hat_slow_repeat_s: 60     # ... it is shown on the screen while it lasts, and said when it starts, at most once a minute
+
 # live app (app.py): screen, recording, and the --images test source
 display_width: 960        # the video in the window (and in recordings / saved frames), black bars if needed
 display_height: 540

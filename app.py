@@ -6,6 +6,10 @@ Window: the video with boxes; a side panel with stairs / place / nearest obstacl
 for voice, obstacles, stairs and place; the log of spoken messages; "Save frame" and "Record"
 (results/snapshots/). Settings: config/app.yaml. Tkinter is part of Python: runs on Windows and Linux.
 Once before the first run: python scripts/19_export_models.py (YOLO11n as ONNX, see there).
+No silent failures (2026-11-17): at the start every library, model and the voice must load (else a clear message
+and "hat not ready"), and the camera must be the hat camera (else "wrong camera"); "hat ready" when all is fine.
+While running: "HAT SLOW" on the screen and "hat slow" said when the stairs answers come too rarely, "VOICE FAILED"
+and a beep when the voice has an error (it keeps trying), "stairs going down" stops a message being spoken.
 
 Run: python app.py                     the hat webcam (camera_index in config/app.yaml); same as --camera
      python app.py --video walk.mp4    a video file, every frame once
@@ -22,16 +26,23 @@ import sys
 import time
 import datetime
 import argparse
+import threading
 from pathlib import Path
 import tkinter as tk
-import cv2
-import numpy as np
-from PIL import Image, ImageTk
 
 ROOT = Path(__file__).resolve().parent              # project folder
 sys.path.insert(0, str(ROOT))
+from src.app.checks import check_camera, check_libraries, check_voice, stop_with  # noqa: E402 (standard library)
+
+# start-up check 1: every library loads (Windows Smart App Control can block a file: then say so clearly)
+LIBRARY_PROBLEMS = check_libraries()
+if LIBRARY_PROBLEMS:
+    stop_with(LIBRARY_PROBLEMS)
+import cv2                                          # noqa: E402
+import numpy as np                                  # noqa: E402
+from PIL import Image, ImageTk                      # noqa: E402
 from src.app.config import load_config              # noqa: E402
-from src.app.decide import decide, new_state        # noqa: E402
+from src.app.decide import decide, hat_speed, new_state  # noqa: E402
 from src.app.pipeline import load_models, process   # noqa: E402
 from src.app.source import frames                   # noqa: E402
 from src.app.speech import start_speaker            # noqa: E402
@@ -52,11 +63,11 @@ def letterbox(frame, width, height):
     return out, scale, ox, oy
 
 
-def text(img, words, x, y, size=0.6):
-    """White text on a black box: readable on any background (x, y = bottom-left of the text)."""
+def text(img, words, x, y, size=0.6, colour=(255, 255, 255)):
+    """White (or `colour`) text on a black box: readable on any background (x, y = bottom-left of the text)."""
     (w, h), base = cv2.getTextSize(words, cv2.FONT_HERSHEY_SIMPLEX, size, 1)
     cv2.rectangle(img, (x - 2, y - h - 3), (x + w + 2, y + base), (0, 0, 0), -1)
-    cv2.putText(img, words, (x, y), cv2.FONT_HERSHEY_SIMPLEX, size, (255, 255, 255), 1, cv2.LINE_AA)
+    cv2.putText(img, words, (x, y), cv2.FONT_HERSHEY_SIMPLEX, size, colour, 1, cv2.LINE_AA)
 
 
 def percents(probs, head, n=3):
@@ -67,10 +78,11 @@ def percents(probs, head, n=3):
     return ", ".join(f"{classes[i]} {probs[i]:.0%}" for i in np.argsort(probs)[::-1][:n])
 
 
-def draw(frame, result, view, message, cfg):
+def draw(frame, result, view, message, cfg, warnings=()):
     """The picture for the screen and the recordings: boxes with name, confidence and zone (grey = too weak for
     the voice, red = ahead and close); the averaged stairs / place answers at the top (* = certain, the voice
-    may say it); the message just spoken at the bottom."""
+    may say it); the warnings in red (WRONG CAMERA, VOICE FAILED, HAT SLOW); the message just spoken at the
+    bottom."""
     img, scale, ox, oy = letterbox(frame, cfg["display_width"], cfg["display_height"])
     for o in result["objects"]:
         x1, y1, x2, y2 = (int(v * scale) for v in o["box"])
@@ -82,29 +94,53 @@ def draw(frame, result, view, message, cfg):
     text(img, f"stairs: {percents(view['stairs'], 'stairs', 2)}{' *' if view['stairs_certain'] else ''}", 10, 25)
     text(img, f"place: {percents(view['place'], 'place', 2)}{' *' if view['place_certain'] else ''}   "
               f"light: {view['light'] or '-'}", 10, 50)
+    for i, warning in enumerate(warnings):
+        text(img, warning, 10, 80 + 30 * i, 0.8, (0, 0, 255))
     if message:
         text(img, f"said: {message}", 10, cfg["display_height"] - 15, 0.8)
     return img
 
 
 def build_app(args, cfg):
-    """Load the models, open the frame source and build the window. Returns the ui dict that step() uses."""
-    models, loaded = load_models(cfg)
+    """Load the models, open the frame source and build the window. Returns the ui dict that step() uses.
+    Start-up checks 2 to 4 (no silent failures): every model loads and runs once (else the app stops with a clear
+    message); the camera is the hat camera (else "wrong camera" on the screen and by voice); the voice starts
+    (else "VOICE FAILED" on the screen and a beep). When all is fine the voice says "hat ready"."""
+    try:
+        models, loaded = load_models(cfg)
+    except RuntimeError as e:
+        stop_with([str(e)])
     if args.video:
         kind, value = "video", args.video
     elif args.images:
         kind, value = "images", args.images
     else:
         kind, value = "camera", cfg["camera_index"]
+    warnings = {}                                    # short name on the video -> the whole text in the side panel
+    if kind == "camera":
+        problem, warning, camera_text = check_camera(value, cfg)
+        if problem:
+            stop_with([problem])
+        loaded.append(camera_text)
+        if warning:
+            warnings["WRONG CAMERA"] = warning
+    voice_problem = check_voice()
     print("loaded:\n  " + "\n  ".join(loaded) + f"\nsource: {kind} {value}")
+    for warning in warnings.values():
+        print("WARNING: " + warning)
     ui = {"cfg": cfg, "models": models, "source": frames(kind, value, cfg), "state": new_state(),
-          "say": start_speaker(), "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
+          "warnings": warnings, "log_lock": threading.Lock(), "voice_failed": False,
+          "n": 0, "fps": 0.0, "t_prev": time.time(), "t_start": time.time(),
           "writer": None, "image": None, "log": [], "ended": False,
           "log_file": open(args.log, "w", encoding="utf-8") if args.log else None, "t_status": 0.0,
           "place_interval": cfg["place_max_interval_s"], "t_place": 0.0, "lost_said": False,
           "frames_dir": frames_folder(args.frames_dir), "t_frame": 0.0, "frames_saved": 0, "frames_skipped": 0}
+    # the voice: its errors go to the console and the --log file; a start-up problem counts as the first error
+    ui["say"], ui["voice"] = start_speaker(log=lambda line: (print(line), write_log(ui, line)))
+    if voice_problem:
+        ui["voice"]["error"] = voice_problem
     write_log(ui, f"source: {kind} {value}")
-    for line in loaded:
+    for line in loaded + [f"WARNING: {w}" for w in warnings.values()]:
         write_log(ui, line)
 
     root = tk.Tk()
@@ -123,6 +159,8 @@ def build_app(args, cfg):
         tk.Label(row, text=name + ":", width=15, anchor="w", font=BOLD).pack(side="left")
         ui["info"][name] = tk.Label(row, text="-", anchor="w", font=FONT)
         ui["info"][name].pack(side="left")
+    ui["warning_label"] = tk.Label(panel, text="", fg="red", justify="left", anchor="w", font=BOLD, wraplength=380)
+    ui["warning_label"].pack(anchor="w")
 
     # switches: voice, and each part of the pipeline
     ui["switch"] = {}
@@ -145,6 +183,9 @@ def build_app(args, cfg):
 
     root.protocol("WM_DELETE_WINDOW", lambda: close(ui))
     root.bind("q", lambda event: close(ui))
+    # the start-up result for the user: "wrong camera", or "hat ready" (also warms the voice up: the first message
+    # of a run takes 0.9 s to start, the next ones 0.06 s)
+    say_and_log(ui, "wrong camera" if "WRONG CAMERA" in warnings else "hat ready", "start")
     return ui
 
 
@@ -176,15 +217,20 @@ def save_test_frame(ui, frame, result):
 
 
 def write_log(ui, line):
-    """One line in the --log file (if there is one), written at once."""
-    if ui["log_file"]:
-        print(line, file=ui["log_file"], flush=True)
+    """One line in the --log file (if there is one), written at once. The lock: the speech thread writes too."""
+    with ui["log_lock"]:
+        if ui["log_file"]:
+            print(line, file=ui["log_file"], flush=True)
 
 
 def switched(ui, name):
     """A switch was turned off: forget that part's old checks, so nothing stale is spoken later."""
     if not ui["switch"][name].get() and name != "voice":
         ui["state"]["obstacle" if name == "obstacles" else name].clear()
+    if name == "stairs":                             # the stairs speed check starts again (hat_speed)
+        ui["state"]["stairs_times"].clear()
+        ui["state"]["first_t"] = None
+        ui["warnings"].pop("HAT SLOW", None)
 
 
 def save_frame(ui):
@@ -215,14 +261,29 @@ def record(ui):
 
 
 def say_and_log(ui, message, name):
-    """A message: into the list on screen, the voice (if on) and the --log file."""
+    """A message: into the list on screen, the voice (if on) and the --log file. "stairs going down" is urgent: it
+    stops the message being spoken (safety first)."""
     stamp = f"{datetime.datetime.now():%H:%M:%S}"
     ui["log"].append((stamp, message, name, time.time()))
     ui["log_box"].insert(0, f"{stamp}  {message}")
     ui["log_box"].delete(200, "end")                 # keep the newest 200 lines
     if ui["switch"]["voice"].get():
-        ui["say"](message)
+        ui["say"](message, urgent=message == "stairs going down")
     write_log(ui, f"{stamp}  SAID  {message}")
+
+
+def voice_check(ui):
+    """No silent failures: while the voice has an error, "VOICE FAILED" on the screen; a beep when it starts (the
+    laptop's beep does not need the voice engine); logged. The speech thread keeps trying with a fresh engine."""
+    error = ui["voice"]["error"]
+    if error and not ui["voice_failed"]:
+        ui["root"].bell()
+        write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  VOICE FAILED: {error}")
+    if error:
+        ui["warnings"]["VOICE FAILED"] = f"VOICE FAILED: {error}"
+    else:
+        ui["warnings"].pop("VOICE FAILED", None)
+    ui["voice_failed"] = bool(error)
 
 
 def show(ui, image):
@@ -266,9 +327,21 @@ def step(ui):
     ui["n"] += 1
     save_test_frame(ui, frame, result)
     message, view = decide(ui["state"], result, now, cfg)
+    if switches["stairs"]:                           # no silent failures: too few stairs answers -> "hat slow"
+        rate, slow, slow_message = hat_speed(ui["state"], result["stairs"] is not None, now, cfg)
+        need = cfg["min_checks"] / cfg["stairs_window_s"]
+        if slow:
+            ui["warnings"]["HAT SLOW"] = (f"HAT SLOW: {rate:.1f} stairs answers per second, needs {need:.1f}: stairs "
+                                          f"may be missed (close other programs, plug in the charger)")
+        else:
+            ui["warnings"].pop("HAT SLOW", None)
+        if slow_message:
+            say_and_log(ui, slow_message, name)
     if message:
         say_and_log(ui, message, name)
-    show(ui, draw(frame, result, view, message, cfg))
+    voice_check(ui)
+    show(ui, draw(frame, result, view, message, cfg, list(ui["warnings"])))
+    ui["warning_label"].configure(text="\n".join(ui["warnings"].values()))
 
     # the side panel: every answer with its % (averaged over its time window), also when the voice is quiet;
     # "-> certain" = sure enough for the voice (it still speaks only on a change, see src/app/decide.py)

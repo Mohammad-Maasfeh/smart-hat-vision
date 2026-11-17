@@ -4,6 +4,12 @@ Each check prints PASS or FAIL and what it measured; every row must say PASS.
   yolo     our YOLO11n runner (src/app/yolo.py) against Ultralytics with the same ONNX file, on 60 test photos
            (public + QU test splits of the place head: rooms with chairs, tables, people): the same objects
   speed    one frame through the app's pipeline (src/app/pipeline.py), ms per frame on 60 test photos
+  voice    the speech thread (src/app/speech.py), at volume 0: an error is logged and the message tried again with
+           a fresh engine; a dead thread is started again; "stairs going down" (urgent) stops a long message
+  slow     "hat slow" (hat_speed in src/app/decide.py) on made-up answer times: fast, slow, said once a minute
+  startup  the start-up checks (src/app/checks.py): libraries, voice, a missing model file gives a clear message,
+           the Smart App Control hint
+  camera   check_camera on camera_index: prints whether it is the hat camera (reads the picture size, saves nothing)
 Uses the test photos only to run the models, never to choose anything.
 
 Run: python tests/test_app.py [yolo speed ...]     (no names = every check)
@@ -81,7 +87,136 @@ def check_speed():
     report("speed", True, f"{np.median(times):.1f} ms per frame (median; 90 % below {np.percentile(times, 90):.1f})")
 
 
-CHECKS = {"yolo": check_yolo, "speed": check_speed}
+def quiet_voice():
+    """pyttsx3 at volume 0 (the tests must not talk), with the real engine and timing."""
+    import pyttsx3
+    if getattr(pyttsx3.init, "quiet", False):
+        return
+    real_init = pyttsx3.init
+
+    def init(*args, **kwargs):
+        engine = real_init(*args, **kwargs)
+        engine.setProperty("volume", 0.0)
+        return engine
+    init.quiet = True
+    pyttsx3.init = init
+
+
+def check_voice():
+    """Errors are logged and retried, a dead thread restarts, an urgent message stops a long one."""
+    import threading
+    from src.app import speech
+    quiet_voice()
+    real_speak, lines, spoken = speech.speak_once, [], []
+
+    def wait_until(condition, seconds):
+        t0 = time.time()
+        while not condition() and time.time() - t0 < seconds:
+            time.sleep(0.02)
+        return condition()
+
+    # 1. the first try fails (like a DLL blocked by Windows), the second works
+    fails = {"left": 1}
+
+    def flaky(text, stop_now=None):
+        if fails["left"]:
+            fails["left"] -= 1
+            raise OSError("[WinError 4551] An Application Control policy has blocked this file")
+        spoken.append(text)
+        real_speak(text, stop_now)
+    speech.speak_once = flaky
+    say, voice = speech.start_speaker(log=lines.append)
+    say("corridor")
+    retried = wait_until(lambda: spoken == ["corridor"] and voice["error"] is None and len(lines) == 1, 10)
+    # 2. both tries fail: the error stays visible (voice["error"]) until a message works again
+    fails["left"] = 2
+    say("classroom")
+    failed = wait_until(lambda: voice["error"] is not None and len(lines) == 3, 10)
+    say("office")
+    recovered = wait_until(lambda: spoken[-1:] == ["office"] and voice["error"] is None, 10)
+    # 3. the thread dies (an error that is not an Exception): the next say() starts a new thread
+    def dies(text, stop_now=None):
+        raise SystemExit("thread killed")
+    speech.speak_once = dies
+    say("bathroom")
+    dead = wait_until(lambda: not voice["thread"].is_alive(), 5)
+    speech.speak_once = flaky
+    say("elevator")
+    restarted = wait_until(lambda: spoken[-1:] == ["elevator"], 10) and any("started again" in x for x in lines)
+    # 4. urgent: a long message is stopped by "stairs going down" (real engine, volume 0)
+    starts = {}
+
+    def timed(text, stop_now=None):
+        starts[text] = time.perf_counter()
+        real_speak(text, stop_now)
+        starts[text + " end"] = time.perf_counter()
+    speech.speak_once = timed
+    long_text = "person ahead, this is a long message that takes about four seconds to say"
+    say(long_text)
+    wait_until(lambda: long_text in starts, 5)
+    time.sleep(0.6)
+    t_urgent = time.perf_counter()
+    say("stairs going down", urgent=True)
+    wait_until(lambda: "stairs going down end" in starts, 10)
+    speech.speak_once = real_speak
+    delay = starts.get("stairs going down", 1e9) - t_urgent
+    long_took = starts.get(long_text + " end", 1e9) - starts.get(long_text, 0)
+    report("voice", retried and failed and recovered and dead and restarted and delay < 1.0,
+           f"error retried with a fresh engine: {retried}; error shown while both tries fail: {failed}; cleared "
+           f"when a message works again: {recovered}; dead thread started again: {dead and restarted}; "
+           f"'stairs going down' started {delay:.2f} s after it was asked for (the long message stopped after "
+           f"{long_took:.2f} s, alone it takes about 4 s)")
+    threading.Event().wait(0.2)
+
+
+def check_slow():
+    """hat_speed() on made-up answer times (config/app.yaml: needs min_checks / stairs_window_s per second)."""
+    from src.app.decide import hat_speed, new_state
+    state, said, slow_at = new_state(), [], []
+    t = 0.0
+    # 10 answers per second for 5 s, then 2 per second for 10 s, then 10 again for 5 s, then 2 for 70 s
+    for rate, seconds in ((10, 5), (2, 10), (10, 5), (2, 70)):
+        for _ in range(int(rate * seconds)):
+            t += 1 / rate
+            _, slow, message = hat_speed(state, True, t, CFG)
+            if message:
+                said.append(round(t, 1))
+            if slow and (not slow_at or slow_at[-1][1] is not None):
+                slow_at.append([round(t, 1), None])
+            if not slow and slow_at and slow_at[-1][1] is None:
+                slow_at[-1][1] = round(t, 1)
+    # slow from about 6 s, fast again at about 15.5 s, slow again at about 21 s: "hat slow" at 6 s and at 66 s
+    ok = len(said) == 2 and 5 < said[0] < 7.5 and 65 < said[1] < 68
+    report("slow", ok, f"slow (start, end): {slow_at}; 'hat slow' said at {said} s "
+                       f"(needs {CFG['min_checks'] / CFG['stairs_window_s']:.1f} answers per second)")
+
+
+def check_startup():
+    """The start-up checks: everything loads here; a missing model gives a clear message; the Windows hint."""
+    from src.app.checks import check_libraries, check_voice as voice_starts, why
+    from src.app.pipeline import load_models
+    libraries, voice = check_libraries(), voice_starts()
+    try:
+        load_models({**CFG, "yolo_onnx": "models/missing.onnx"})
+        missing = "no error"
+    except RuntimeError as e:
+        missing = str(e)
+    hint = why(OSError("[WinError 4551] An Application Control policy has blocked this file"))
+    ok = not libraries and voice is None and "19_export_models.py" in missing and "start the app again" in hint
+    report("startup", ok, f"libraries: {libraries or 'all load'}; voice: {voice or 'starts'}; missing model -> "
+                          f"'{missing[:110]}...'; blocked file -> '...{hint[-75:]}'")
+
+
+def check_camera_size():
+    """Which camera is camera_index? (no FAIL: it depends on what is plugged in)."""
+    from src.app.checks import check_camera
+    t0 = time.time()
+    problem, warning, text = check_camera(CFG["camera_index"], CFG)
+    report("camera", True, f"{problem or warning or text} ({time.time() - t0:.1f} s)")
+
+
+CHECKS = {"yolo": check_yolo, "speed": check_speed, "voice": check_voice, "slow": check_slow,
+          "startup": check_startup, "camera": check_camera_size}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or CHECKS:

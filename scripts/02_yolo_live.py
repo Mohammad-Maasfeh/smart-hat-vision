@@ -51,7 +51,7 @@ if not ok:
     sys.exit(f"camera {cfg['camera_index']} does not open: change camera_index in config/app.yaml")
 model(frame, device=device, verbose=False)          # warm-up: the first call is slow (loading, CUDA setup)
 
-say = start_speaker()
+say, _ = start_speaker()                            # (the second value: the voice status)
 last_spoken = {}                                     # message -> time it was last spoken
 infer_ms = []                                        # inference time of the first 100 frames
 fps, t_prev = 0.0, time.time()
