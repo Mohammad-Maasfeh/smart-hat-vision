@@ -1,6 +1,13 @@
 # Improvement plan: speed, reliability and accuracy (investigation 2026-11-16 / 17)
 
-**Nothing is implemented yet.** Everything below was measured with test scripts (`scripts/bench/`) in a separate
+**Status 2026-11-17: decided and implemented** (one commit per step, each tested): step 1 free speed (YOLO ONNX
+416, spinning off), step 2 no silent failures, step 3 DINOv2 + 2 SVMs with speak thresholds at precision 0.90 /
+down 0.85, step 4 optional DirectML GPU with fallback to the CPU, step 5 (plan step 4) threaded pipeline, YOLO on
+every 2nd frame. Not done (decided: later): the stairs window 0.3 s + blur check (to test on the team's walking
+videos first), the QU videos, the camera tests. Results: `results/accuracy.md` (v4), `results/live_test.md`
+("Final version before the camera test"). The text below is the plan as written before the decisions.
+
+**At the time of writing nothing was implemented.** Everything below was measured with test scripts (`scripts/bench/`) in a separate
 test environment (`.venv_bench`); the app, the models, config/ and the data are unchanged. All raw numbers, the
 conditions of every run and how to repeat them: `results/benchmark_v2.md`. Goal: a hat a blind user can trust
 (reliable, fast, says what matters), as close to 30 FPS as is realistic, and simple enough to explain and change

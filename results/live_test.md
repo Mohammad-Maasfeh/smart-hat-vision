@@ -7,8 +7,9 @@ check that the laptop camera path opens**. The walking test is the last section,
 
 ```
 python app.py                      the hat webcam (camera_index in config/app.yaml), same as --camera
-python app.py --video walk.mp4     a video file, every frame once
+python app.py --video walk.mp4     a video file, every frame once (since 2026-11-17: played in real time)
 python app.py --images <folder>    photos, each held image_hold_frames (40) frames, so "3 of the last 5" can work
+                                   (since 2026-11-17: each photo image_hold_s = 2 s at 30 frames per second)
 ```
 
 ![the app window during the photo run](live_gui.png)
@@ -516,3 +517,62 @@ per second whenever the app is slow (in run 1 too), and in the same simulation a
 
 **What to improve** (no changes for now): plug the laptop in and close heavy programs before a test; the app
 could warn on the screen, and once by voice, when it is too slow for the stairs answer.
+
+### Final version before the camera test (2026-11-17): speed, no silent failures, DINOv2
+
+The team's decisions on `results/improvement_plan.md` were implemented one step at a time, each tested and
+committed: step 1 YOLO11n as ONNX at 416 x 256 and onnxruntime spinning off (30a5dd6); step 2 no silent failures
+(1d225fa); step 3 DINOv2 + an SVM per head, speak thresholds at precision 0.90 / down 0.85 (32353e6,
+`results/accuracy.md`); step 4 optional GPU with DirectML (ddff9ab); step 6 the threaded app (a4e6919); step 5
+YOLO on every 2nd frame (413dcbf). The stairs window stays 0.6 s; a shorter window and a blur check will be tested
+on the team's walking videos first.
+
+**How it was measured.** The test video (72 s, 24 test photos of 3 s each, 10 FPS) was turned into a 30 FPS
+video (every frame 3 times) and played by the app in real time, like a 30 FPS camera (`python app.py --video ...`;
+frames the models are too slow for are skipped, as with the camera). Voice at volume 0 (people around), the
+whole video, 2 runs per setting, other programs open as usual (CPU load before each run 7 to 17 %). Charger runs
+12:19 to 12:23, battery runs 12:26 to 12:30 (battery 100 % -> 94 %). "Answers" = stairs answers per second (the
+model loop's frames; the place head runs on the same frames, YOLO on every 2nd).
+
+| | CPU, charger | GPU (DirectML), charger | CPU, battery | GPU (DirectML), battery |
+|---|---|---|---|---|
+| camera FPS | 29.9 / 29.9 | 29.9 / 29.9 | 29.8 / 29.9 | 29.9 / 29.9 |
+| screen FPS | 29.9 / 29.9 | 29.9 / 29.9 | 29.5 / 29.8 | 29.8 / 29.9 |
+| stairs answers per s (whole run) | 13.3 / 13.2 | 29.9 / 29.9 (every frame) | 11.4 / 11.7 | 29.8 / 29.9 (every frame) |
+| lowest 2 s status line | 10.9 / 11.7 | 29.4 / 29.5 | 8.9 / 11.0 | 29.4 / 29.0 |
+| reaction to the down staircase at 63 s | 0.46 / 0.39 s | 0.32 / 0.32 s | 0.36 / 0.32 s | 0.30 / 0.31 s |
+| before (2026-11-16, the app of then, `improvement_plan.md`) | 10.3 FPS screen, 10.3 answers, 0.66 s | - | 6.6 FPS screen, 6.6 answers, 1.01 s | - |
+
+- The screen now shows every camera frame (about 30 FPS) on the CPU and the GPU, also on battery.
+- On the GPU the models answer on every camera frame: **the camera is the limit** (the hat camera gave 15.2 FPS in
+  good light and 8.9 FPS in dim light on walk 2; the laptop camera gave 10 FPS in the room today). On the CPU the
+  DINOv2 network (about 65 ms) is the slow part: 11 to 13 answers per second, far above the 3.3 the stairs rule
+  needs ("hat slow" below that).
+- All 8 runs said the same 17 messages at almost the same moments: corridor, elevator, corridor, **stairs going
+  down** (18.3 s), classroom, person ahead, office, chair ahead, corridor, **stairs going up** (about 38.3 s),
+  bathroom, elevator (57 s), office, corridor, **stairs going down** (63.3 s), person ahead, elevator (in one run
+  "stairs going up" came first, at 36.4 s, and "corridor" after it). No wrong stairs message.
+  The app of 2026-11-16 said "stairs going up" at the first down staircase.
+- **The first down staircase (15 to 21 s) is said at 18.3 s**: its first photo (15 to 18 s) is not recognised as
+  down, the second one is (at once, 0.3 s after it appears).
+- **"stairs going up" came 2 s late in 7 of 8 runs**: "corridor" was said 0.2 to 0.35 s after the up staircase
+  appeared (it had been certain for 2 s from the photo before), and every message except "stairs going down" waits
+  `min_gap_s` (2 s) after the last one. Not changed (no rule changes were asked for); for later: let "stairs going
+  up" skip the gap too, or not say a place while the stairs answer is rising.
+- "elevator" at 57 s is said on a "no stairs" test photo: a close-up of a wooden wall panel with a metal rail;
+  whether it is an elevator cannot be told from the photo.
+
+**No silent failures, checked** (`tests/test_app.py`, every check PASS, and end to end with the app):
+
+| what | how it was checked | result |
+|---|---|---|
+| wrong camera | app on camera 0 = the laptop camera (the hat camera was not plugged in) | "WRONG CAMERA? camera 0 gives at most 1280 x 720 ..." on the screen and in the log, "wrong camera" said |
+| hat slow | test video, every frame made 0.4 s slower after 10 s | "hat slow" said 1 to 2 s later, "HAT SLOW" on the screen while it lasted |
+| voice error | the speech engine failing once, twice, the thread dying (made-up errors) | logged; retried with a fresh engine; "VOICE FAILED" while it fails; a dead thread started again |
+| "stairs going down" interrupts | a 4 s message, then "stairs going down" | the long message stopped, "down" started 0.89 s after it was asked for (at the next word) |
+| start-up | every library, the voice, a missing model file, the Windows "blocked" error text | clear messages ("run python scripts/19_export_models.py", "start the app again") |
+| GPU fails | a GPU number that does not exist | the models on the CPU, "GPU FAILED" shown |
+| GPU = CPU | 60 test photos | the same answers, probabilities within 5e-7 |
+
+Still to do: **the camera test with the hat camera** (camera FPS in good and dim light, the camera check with the
+Thronmax, a planned walk).

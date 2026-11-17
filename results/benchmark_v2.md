@@ -1,5 +1,7 @@
 # Benchmark v2: raw measurements of the investigation (2026-11-16 / 17)
 
+**Note (2026-11-17):** the scripts in `scripts/bench/` use the app code of the investigation (commit d424088: e.g. `src.models.heads.to_input`, the ResNet-18 heads); to repeat a measurement, check out that commit. The implemented version is measured in `results/live_test.md`.
+
 The numbers behind `results/improvement_plan.md`. **Nothing in the app, the models, config/ or the data was
 changed**: everything ran from `scripts/bench/` in a separate test environment (`.venv_bench`, git-ignored) and
 reads the app's own code and models. Step 1's benchmark (`results/benchmark.md`, 2026-11-03) stays as it was.
