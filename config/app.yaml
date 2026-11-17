@@ -39,8 +39,9 @@ keep_classes:
   - stop sign
   - fire hydrant
 
-# schedule: YOLO and both heads on every frame (one DINOv2 pass feeds both SVMs, so the place head costs about
-# 1 ms; the place head is skipped in the dark only)
+# schedule (app.py: the model loop works on the newest camera frame, again and again): both heads on every frame
+# it works on (one DINOv2 pass feeds both SVMs, so the place head costs about 1 ms; skipped in the dark only) ...
+yolo_every: 1             # ... and YOLO on every yolo_every-th of those frames (1 = every frame)
 
 # voice: speaks ONLY when almost certain (2026-11-15). The probabilities of each head are AVERAGED over its time
 # window; a class is spoken when it is the top class and its average reaches its speak_min_prob. The screen still
@@ -86,8 +87,9 @@ hat_slow_repeat_s: 60     # ... it is shown on the screen while it lasts, and sa
 # live app (app.py): screen, recording, and the --images test source
 display_width: 960        # the video in the window (and in recordings / saved frames), black bars if needed
 display_height: 540
-record_fps: 10            # frames per second written by "Record" (about the app's real speed on the CPU)
-image_hold_frames: 40     # --images: every photo is given this many frames in a row (the stable rule needs several)
+record_fps: 15            # pictures per second written by "Record" (the window's picture at that moment: real time)
+image_hold_s: 2           # --images: every photo is in front of the "camera" for 2 s ...
+images_fps: 30            # ... 30 times per second, like a camera (the time windows of the decision need several)
 frames_every_s: 1         # app.py --frames-dir (walking tests): one camera frame per second, never one with a person
 
 # QU photo tool (scripts/10_capture_qu.py): one photo every this many seconds while recording

@@ -130,7 +130,7 @@ def check_configs():
                     "obstacle_close_bottom", "obstacle_repeat_s", "min_gap_s", "too_dark_repeat_s", "camera_retry_s",
                     "qu_save_every_s", "camera_hfov_deg", "ahead_half_angle_deg", "light_dark_below",
                     "light_dim_below", "stair_lines", "display_width", "display_height", "record_fps",
-                    "image_hold_frames", "frames_every_s"],
+                    "image_hold_s", "images_fps", "frames_every_s"],
             "data": ["cap_stairs", "cap_place", "long_side_px", "jpeg_quality", "min_short_side_px",
                      "phash_max_distance", "near_copy_min_cosine", "near_pair_check_cosine", "qu_video_frames_per_s",
                      "count_claude_suggested",

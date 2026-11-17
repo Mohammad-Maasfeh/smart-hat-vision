@@ -76,7 +76,8 @@ def decide(state, result, now, cfg):
     limits = cfg["speak_min_prob"]
     # 1. remember this frame (the heads only when they ran on it)
     state["light"].append((now, result["light"][0]))
-    state["obstacle"].append((now, close_ahead(result["objects"], cfg)))
+    if result["objects"] is not None:                # None = YOLO did not run on this frame (yolo_every)
+        state["obstacle"].append((now, close_ahead(result["objects"], cfg)))
     for head in ("stairs", "place"):
         if result[head] is not None:
             state[head].append((now, result[head]))

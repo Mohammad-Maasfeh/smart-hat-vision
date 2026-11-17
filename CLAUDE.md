@@ -22,9 +22,12 @@ Final language: **Python** (approved by the course instructor).
 
 ## Architecture
 ```
+three loops at the same time (app.py, 2026-11-17): a camera thread keeps only the NEWEST frame; a model thread
+works on the newest frame again and again (frames that come while it is busy are skipped); the Tk window shows
+every camera frame with the newest answers. They share one dict guarded by one threading.Lock.
 webcam frame (1280x720)
   -> our pre-processing (from-scratch lecture functions, NumPy)
-  -> YOLO11n (ready, COCO, filtered; ONNX 416 x 256)  every frame      -> obstacles + left/ahead/right
+  -> YOLO11n (ready, COCO, filtered; ONNX 416 x 256)  every yolo_every-th frame -> obstacles + left/ahead/right
   -> DINOv2 ViT-S/14 (frozen, ONNX) -> 384 features   one pass per frame for both heads
         -> stairs SVM (up / down / none)              every frame
         -> place SVM  (corridor / ... / other)        every frame (not in the dark)

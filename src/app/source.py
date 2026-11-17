@@ -1,5 +1,6 @@
 """Where the live app's frames come from: the hat webcam (the real use), a video file, or a folder of photos
-(for testing without a camera). Every source gives BGR frames like cv2.VideoCapture."""
+(for testing without a camera). Every source gives BGR frames like cv2.VideoCapture, and in real time like a
+camera (a video plays at its own speed; frames the models are too slow for are skipped by app.py)."""
 import time
 from pathlib import Path
 import cv2
@@ -14,9 +15,9 @@ def frames(kind, value, cfg):
                    does not end the app: it is tried again (the camera is reopened after 0.5 s); meanwhile
                    (None, "camera: trying again") is given, after camera_retry_s (None, "camera lost"),
                    and it keeps trying until the camera is back
-    kind "video":  value = a video file, every frame once
-    kind "images": value = a folder; every photo (sorted by name) is given image_hold_frames times in a row,
-                   like a camera that looks at it for a while, so the time windows of the decision can work"""
+    kind "video":  value = a video file, played in real time (frame n comes n / fps seconds after the start)
+    kind "images": value = a folder; every photo (sorted by name) is in front of the "camera" for image_hold_s
+                   seconds, images_fps times per second, so the time windows of the decision can work"""
     if kind == "camera":
         cap = open_camera(value, cfg["width"], cfg["height"])
         if not cap.isOpened():
@@ -45,6 +46,7 @@ def frames(kind, value, cfg):
         cap = cv2.VideoCapture(str(value))
         if not cap.isOpened():
             raise SystemExit(f"cannot open the video {value}")
+        fps, t0 = cap.get(cv2.CAP_PROP_FPS) or 30.0, time.time()
         try:
             n = 0
             while True:
@@ -52,6 +54,9 @@ def frames(kind, value, cfg):
                 if not ok:
                     return                           # end of the video
                 n += 1
+                wait = t0 + n / fps - time.time()    # real time: wait until this frame is due
+                if wait > 0:
+                    time.sleep(wait)
                 yield frame, f"{Path(value).name} frame {n}"
         finally:
             cap.release()
@@ -65,5 +70,6 @@ def frames(kind, value, cfg):
             if frame is None:
                 print(f"cannot read {path.name}, skipped")
                 continue
-            for _ in range(cfg["image_hold_frames"]):
+            for _ in range(int(cfg["image_hold_s"] * cfg["images_fps"])):
+                time.sleep(1 / cfg["images_fps"])
                 yield frame, path.name

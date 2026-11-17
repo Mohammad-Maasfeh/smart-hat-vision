@@ -41,13 +41,15 @@ def load_models(cfg, device="cpu"):
     return models, [where, yolo_text] + head_lines
 
 
-def process(frame, models, cfg, switches):
-    """Everything we find in one frame (a BGR image). switches = which parts are on (GUI toggles).
+def process(frame, models, cfg, switches, run_yolo=True):
+    """Everything we find in one frame (a BGR image). switches = which parts are on (GUI toggles);
+    run_yolo = whether YOLO runs on this frame (app.py: every yolo_every-th frame).
     Returns a dict:
       light:   (level, mean V) from our from-scratch light_level, on every 8th pixel (fast)
       objects: [{name, conf, box (x1, y1, x2, y2), bottom, angle, zone}], the biggest box (= nearest) first;
                bottom = bottom of the box / frame height (near 1 = the object stands close: the camera looks
-               a little down, so the nearer a thing on the floor is, the lower it is in the picture)
+               a little down, so the nearer a thing on the floor is, the lower it is in the picture);
+               None when YOLO did not run on this frame (not checked: nothing is counted for the voice)
       stairs, place: the probability of every class (HEAD_CLASSES order), or None when that head did not run
     The stairs head runs on every frame, also in the dark (stairwells are often dim); in the dark only the
     place head is skipped."""
@@ -55,7 +57,9 @@ def process(frame, models, cfg, switches):
            "objects": [], "stairs": None, "place": None}
 
     # obstacles: YOLO; left / ahead / right from the box centre (our pinhole camera model)
-    if switches["obstacles"]:
+    if switches["obstacles"] and not run_yolo:
+        out["objects"] = None
+    elif switches["obstacles"]:
         found = detect(models["yolo"], frame, cfg["yolo_conf"], models["keep_ids"], cfg["yolo_iou"])
         for x1, y1, x2, y2, conf, name in found:
             angle = float(pixel_to_angle((x1 + x2) / 2, frame.shape[1], cfg["camera_hfov_deg"]))
