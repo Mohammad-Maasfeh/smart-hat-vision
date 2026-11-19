@@ -3,6 +3,8 @@ Step 4: check every from-scratch lecture function (src/scratch/) against OpenCV 
 photos: an up and a down staircase (Mendeley), a corridor (MIT), a bathroom (Places365) and a frame from
 our webcam (1280x720, results/camera_test.jpg). Every function gets the SAME input as the library.
 Prints a markdown table (copied into results/from_scratch.md); every row must say PASS.
+Version C's hand-made features (2026-11-19): HOG against scikit-image's hog (given the same gradients), the HSV
+histograms against cv2.calcHist, the line features against known answers (drawn lines; no library has them).
 
 Run: python tests/test_scratch.py
 """
@@ -11,15 +13,21 @@ from pathlib import Path
 import cv2
 import numpy as np
 from PIL import Image
+from skimage.feature import hog as skimage_hog
 from skimage.transform import hough_line
 
 ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
+from src.app.config import load_config  # noqa: E402
 from src.scratch.binary import closing, dilate, erode, opening, otsu_threshold  # noqa: E402
 from src.scratch.color import light_level, rgb_to_hsv, to_gray  # noqa: E402
 from src.scratch.filters import conv2d, gaussian_blur, gaussian_kernel, median_filter, sobel  # noqa: E402
 from src.scratch.geometry import angle_to_zone, normalize_brightness, pixel_to_angle, rotate  # noqa: E402
+from src.scratch.histograms import histogram  # noqa: E402
+from src.scratch.hog import hog  # noqa: E402
 from src.scratch.hough import hough_lines  # noqa: E402
+from src.scratch.line_features import line_features, main_lines  # noqa: E402
+from src.scratch.stair_lines import detect_stairs, line_y  # noqa: E402
 
 PHOTOS = ["data/raw/stairs_mendeley/Staircase Dataset/021e768d7d819b45_output.jpg",   # up
           "data/raw/stairs_mendeley/Staircase Dataset/058d115cc296b82c_output.jpg",   # down
@@ -95,6 +103,28 @@ def check_photo(rgb):
     hh, ww = gray8.shape
     matrix = cv2.getRotationMatrix2D(((ww - 1) / 2, (hh - 1) / 2), 15, 1)
     out["rotate"] = share_different(rotate(gray8, 15), cv2.warpAffine(gray8, matrix, (ww, hh), flags=cv2.INTER_NEAREST))
+
+    # Version C: HOG with the same gradients as scikit-image (central differences, 0 on the border); in Version C
+    # the gradients come from our Sobel, which has no exact library twin
+    gy, gx = np.zeros_like(gray), np.zeros_like(gray)
+    gy[1:-1, :], gx[:, 1:-1] = gray[2:, :] - gray[:-2, :], gray[:, 2:] - gray[:, :-2]
+    ours = hog(np.hypot(gx, gy), np.degrees(np.arctan2(gy, gx)), 16, 9, 2)
+    theirs = skimage_hog(gray, orientations=9, pixels_per_cell=(16, 16), cells_per_block=(2, 2),
+                         block_norm="L2-Hys", feature_vector=False)
+    out["hog"] = float(np.abs(ours - theirs.reshape(ours.shape)).max())
+
+    # Version C: the HSV histograms (16 bins) against cv2.calcHist, both given OUR H, S, V values (32-bit, what
+    # calcHist reads) and the same hue mask; rgb_to_hsv itself is checked above. OpenCV leaves out a value equal to
+    # the top of the range, our histogram puts it in the last bin, so those pixels are added to OpenCV's last bin.
+    n = rgb.shape[0] * rgb.shape[1]
+    mask = s >= 0.1                                  # the hue counts only coloured pixels
+    moved = 0.0
+    for values, top, m in ((h, 360, mask), (s, 1.0, None), (v, 1.0, None)):
+        values = values.astype(np.float32)
+        theirs = cv2.calcHist([values], [0], None if m is None else m.astype(np.uint8), [16], [0, top]).ravel()
+        theirs[-1] += np.sum((values == top) & (True if m is None else m))
+        moved += np.abs(histogram(values.astype(np.float64), 16, top, m) - theirs / n).sum() / 2
+    out["hsv_histograms"] = float(moved / 3)
     return out
 
 
@@ -119,6 +149,8 @@ ROWS = {
     "hough_lines strongest": ("skimage hough_line", "strongest line has other votes (0 / 1)", 0),
     "normalize_brightness": ("cv2.convertScaleAbs", "mean abs. difference (0-255)", 0.01),
     "rotate": ("cv2.warpAffine, nearest", "share of pixels different", 0.01),
+    "hog": ("skimage.feature.hog, same gradients", "largest abs. difference", 1e-4),   # skimage: 32-bit sums
+    "hsv_histograms": ("cv2.calcHist, same H, S, V", "share of pixels in another bin", 1e-4),
 }
 
 
@@ -133,6 +165,35 @@ def check_geometry():
     return error, zones_ok
 
 
+def check_line_features():
+    """line_features: no library has these numbers, so known answers. (1) Exact horizontal lines at known heights:
+    count, mean gap and trend (least squares worked out by hand, not with np.polyfit). (2) A drawn "staircase"
+    (7 bands of alternating brightness, the bands thinner toward the top, like steps going up seen from below)
+    through our whole chain (detect_stairs: blur, Sobel, Otsu, opening, Hough) and main_lines: 6 lines, the right
+    mean gap, and the gaps shrink toward the top (trend > 0). Returns (largest error of (1), errors of (2), text)."""
+    ys = np.array([60.0, 100.0, 130.0, 150.0, 162.0])            # line heights in a 240 px tall picture
+    lines = [(y, 90.0, 100) for y in ys]                          # rho = y for a horizontal line (theta 90)
+    gaps, middles = np.diff(ys) / 240, (ys[:-1] + ys[1:]) / 2 / 240
+    slope = np.sum((middles - middles.mean()) * (gaps - gaps.mean())) / np.sum((middles - middles.mean()) ** 2)
+    expected = np.array([5, gaps.mean(), slope / gaps.mean()])
+    error = float(np.abs(line_features(lines, 320, 240) - expected).max())
+
+    edges = [50, 62, 78, 100, 130, 170]                           # band borders: gaps 12, 16, 22, 30, 40
+    img = np.full((240, 320, 3), 200, np.uint8)
+    for i, (top, bottom) in enumerate(zip([0] + edges, edges + [240])):
+        img[top:bottom] = 200 if i % 2 == 0 else 60
+    settings = {"work_width": 320, "blur_size": 5, "blur_sigma": 1.0, "open_length": 15, "max_tilt_deg": 20,
+                "max_lines": 40, "min_votes": 0.15, "min_gap_px": 5, "min_angle_gap_deg": 20, "lower_part": 0.667,
+                "parallel_deg": 5, "spacing_ratio": 3.0, "min_lines": 4}
+    _, steps = detect_stairs(img, settings)
+    lines = main_lines(steps["lines"], 320, settings, load_config("train")["version_c"]["line_min_share"])
+    count, mean_gap, trend = line_features(lines, 320, 240)
+    found = sorted(round(line_y(rho, theta, 160)) for rho, theta, _ in lines)
+    wrong = int(count != 6) + int(abs(mean_gap - (170 - 50) / 5 / 240) > 2 / 240) + int(trend <= 0)
+    return error, wrong, (f"{len(steps['lines'])} Hough lines, {count:.0f} main lines at rows {found} (edges at "
+                          f"{edges}), mean gap {mean_gap * 240:.1f} px (true 24), trend {trend:.2f} (> 0)")
+
+
 def test_scratch():
     """All rows of the table must pass (for pytest; also run by the main block)."""
     results = [check_photo(np.array(Image.open(ROOT / p).convert("RGB"))) for p in PHOTOS]
@@ -144,6 +205,11 @@ def test_scratch():
     table.append(("pixel_to_angle", "known angles (pinhole model)", "largest error, degrees",
                   error, 1e-9, error <= 1e-9))
     table.append(("angle_to_zone", "known zones", "all 4 right (0 / 1)", float(not zones_ok), 0, zones_ok))
+    error, wrong, text = check_line_features()
+    print(f"line_features on the drawn staircase: {text}")
+    table.append(("line_features", "known lines (exact heights)", "largest error", error, 1e-9, error <= 1e-9))
+    table.append(("line_features (drawn steps)", "known staircase through detect_stairs",
+                  "wrong: count, gap, trend sign", float(wrong), 0, wrong == 0))
     return table
 
 

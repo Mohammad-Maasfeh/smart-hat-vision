@@ -1,0 +1,271 @@
+"""
+Step 3: overfitting checks (2026-11-19) for Version C (hand-made features + SVM) and DINOv2 + SVM (the app's model),
+both heads. Nothing is changed: the SVMs below are trained again in memory only, with the settings of the final
+models (features, kernel, C, QU weight: results/<head>_svm_dinov2.json, results/<head>_version_c.json).
+  a. three scores side by side: train accuracy (the final SVM on its own train photos), cross-validation accuracy
+     (the held-out folds of 22 / 26: photos it was not trained on) and test accuracy (public, QU, combined);
+     a gap of more than overfit_gap_points (10) between train and a test accuracy is flagged
+  b. learning curve: trained on 25 / 50 / 75 / 100 % of the train split (stratified by class; 3 different random
+     parts each, averaged), the same test sets -> results/learning_curve_<head>.png
+  c. shuffled-labels test: the train labels shuffled, the SVM trained again (100 times): the test accuracy must fall
+     to chance: balanced accuracy (the mean of the per-class accuracies) about 1/3 for stairs, 1/6 for rooms. More
+     than 10 points above chance means that something leaks: the script says so and ends with an error
+  d. leak check: no near-copy group (dup_group), Mendeley WhatsApp series or QU place in train (+ val) AND test
+     (also counted, but not a rule of the data set: phone photo series of the same day, IMG_<date>_<time>);
+     the closest train / test pair per head, by DINOv2 and ResNet-18 feature cosine and by perceptual hash (also
+     mirrored) -> results/closest_pairs.jpg; the near-copy rules of the data set are phash <= 4 or ResNet-18
+     cosine >= 0.95
+  -> results/overfitting.json (all numbers)
+
+Run after 22, 20, 23 and 26: python scripts/27_overfitting.py
+"""
+import re
+import sys
+import json
+from pathlib import Path
+import cv2
+import imagehash
+import joblib
+import numpy as np
+from PIL import Image
+from sklearn.metrics import accuracy_score, recall_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
+from sklearn.svm import SVC
+import matplotlib
+matplotlib.use("Agg")                                # draw to a file, no window
+import matplotlib.pyplot as plt                      # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]          # project folder
+sys.path.insert(0, str(ROOT))
+from src.app.config import load_config              # noqa: E402
+from src.dataset import HEAD_CLASSES, PROCESSED, read_csv, split_group  # noqa: E402
+from src.models import backbone, version_c          # noqa: E402
+from src.models.features import cached_features as resnet_features  # noqa: E402
+from src.models.heads import svm_file               # noqa: E402
+from src.models.train import oversample_qu          # noqa: E402
+
+RESULTS = ROOT / "results"
+PHONE = r"(?:IMG|PXL|DSC)_(\d{8})_\d{6}"          # a phone camera's file name: the day it was taken
+
+
+def svm(kernel, C):
+    """The same SVM as train_svm in src/models/train.py (scaling first, class weights), with a fixed kernel and C."""
+    return make_pipeline(StandardScaler(), SVC(kernel=kernel, C=C, class_weight="balanced"))
+
+
+def the_models(head, manifest):
+    """The two models to check: {name: features of every photo, kernel, C, QU weight, final SVM, CV accuracy}."""
+    paths = [r["path"] for r in manifest]
+    choice = json.loads((RESULTS / f"{head}_choice.json").read_text())
+    dino_cv = choice["scores"][choice["best_version_per_model"]["DINOv2 SVM"]]
+    dino = json.loads((RESULTS / f"{head}_svm_dinov2.json").read_text())
+    vc = json.loads((RESULTS / f"{head}_version_c.json").read_text())
+    vc_cv = vc["cross_validation"][vc["kept_version"]]
+    return {
+        "Version C": {"X": version_c.cached_features(head, paths)[vc["setting"]], "kernel": vc["final_svm"]["kernel"],
+                      "C": vc["final_svm"]["C"], "qu_weight": vc["qu_weight"],
+                      "final": joblib.load(ROOT / "models" / f"{head}_svm_version_c.joblib")["model"],
+                      "cv": vc_cv},
+        "DINOv2 SVM": {"X": backbone.cached_features(head, paths), "kernel": dino["best"]["kernel"],
+                       "C": dino["best"]["C"], "qu_weight": dino["qu_weight"],
+                       "final": joblib.load(svm_file(head, "DINOv2 SVM"))["model"], "cv": dino_cv}}
+
+
+def answers(model, X):
+    """The answer of the SVM for every photo: the class with the highest decision score, the same rule as the app,
+    22, 23 and 26 (svm_probs; SVC.predict votes class against class and can differ on a close photo)."""
+    return model.classes_[model.decision_function(X).argmax(axis=1)]
+
+
+def accuracies(model, X, y, sets):
+    """Accuracy on each photo set {name: row numbers}."""
+    pred = answers(model, X)
+    return {s: round(float(accuracy_score(y[ix], pred[ix])), 4) for s, ix in sets.items()}
+
+
+def stratified_part(rows_idx, y, fraction, rng):
+    """A random part (fraction) of the photos rows_idx, the same fraction of every class."""
+    part = []
+    for c in np.unique(y[rows_idx]):
+        mine = rows_idx[y[rows_idx] == c]
+        part += list(rng.choice(mine, size=max(1, round(fraction * len(mine))), replace=False))
+    return np.array(sorted(part))
+
+
+def with_qu_weight(part, manifest, w):
+    """The row numbers of a training part with every QU photo counted w times (as in training)."""
+    return np.array([r["i"] for r in oversample_qu([manifest[i] for i in part], w)])
+
+
+def phash_both(path):
+    """Perceptual hash of a photo and of its mirror image (the data set's near-copy rule checks both)."""
+    img = Image.open(ROOT / path).convert("RGB")
+    return imagehash.phash(img), imagehash.phash(img.transpose(Image.FLIP_LEFT_RIGHT))
+
+
+def leak_check(head, manifest, train_idx, test_idx):
+    """d. Shared groups between train (+ val) and test, and the closest train / test pair by three measures."""
+    def keys(kind, idx):
+        out = set()
+        for i in idx:
+            r = manifest[i]
+            if kind == "split group":
+                out.add(split_group(r))
+            elif kind == "near-copy group (dup_group)":
+                out.add(r["dup_group"])
+            elif kind == "WhatsApp series" and re.search(r"IMG-(\d{8})-WA\d+", r["path"]):
+                out.add(re.search(r"IMG-(\d{8})-WA\d+", r["path"]).group(1))
+            elif kind == "phone photo series (IMG_<date>_<time>, not a rule)" and re.search(PHONE, r["path"]):
+                out.add(re.search(PHONE, r["path"]).group(1))   # the same day's photos of one phone camera
+            elif kind == "QU place" and r["source"] == "qu":
+                out.add(r["place"])
+        return out
+    shared = {kind: sorted(keys(kind, train_idx) & keys(kind, test_idx))
+              for kind in ("split group", "near-copy group (dup_group)", "WhatsApp series", "QU place",
+                           "phone photo series (IMG_<date>_<time>, not a rule)")}
+
+    paths = [r["path"] for r in manifest]
+    closest = {}
+    for name, X in (("DINOv2 cosine", backbone.cached_features(head, paths)),
+                    ("ResNet-18 cosine", resnet_features(head, paths))):
+        Xn = X / np.linalg.norm(X, axis=1, keepdims=True)
+        sim = Xn[test_idx] @ Xn[train_idx].T          # every test photo against every train photo
+        t, k = np.unravel_index(np.argmax(sim), sim.shape)
+        closest[name] = {"value": round(float(sim[t, k]), 4), "test": paths[test_idx[t]],
+                         "train": paths[train_idx[k]], "test_label": manifest[test_idx[t]]["label"],
+                         "train_label": manifest[train_idx[k]]["label"]}
+        if name == "ResNet-18 cosine":
+            closest[name]["test photos at or above 0.95"] = int((sim.max(axis=1) >= 0.95).sum())
+    hashes = {i: phash_both(paths[i]) for i in list(train_idx) + list(test_idx)}
+    best, near = None, 0
+    for t in test_idx:
+        d = min(min(hashes[t][0] - hashes[k][0], hashes[t][0] - hashes[k][1]) for k in train_idx)
+        near += d <= 4
+        if best is None or d < best[0]:
+            best = (d, t, min(train_idx, key=lambda k: min(hashes[t][0] - hashes[k][0], hashes[t][0] - hashes[k][1])))
+    closest["perceptual hash distance (also mirrored)"] = {
+        "value": int(best[0]), "test": paths[best[1]], "train": paths[best[2]],
+        "test_label": manifest[best[1]]["label"], "train_label": manifest[best[2]]["label"],
+        "test photos at or below 4": int(near)}
+    return {"shared between train + val and test": shared, "closest pairs": closest}
+
+
+if __name__ == "__main__":
+    cfg, seed = load_config("train"), load_config("data")["seed"]
+    out, figures_pairs = {}, []
+    for head in HEAD_CLASSES:
+        classes = HEAD_CLASSES[head]
+        manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
+        for i, r in enumerate(manifest):
+            r["i"] = i
+        y = np.array([r["label"] for r in manifest])
+        split, is_qu = np.array([r["split"] for r in manifest]), np.array([r["source"] == "qu" for r in manifest])
+        train_idx = np.nonzero(split == "train")[0]
+        sets = {"public test": np.nonzero((split == "test") & ~is_qu)[0], "QU test": np.nonzero((split == "test") & is_qu)[0]}
+        sets["combined test"] = np.concatenate([sets["public test"], sets["QU test"]])
+        out[head] = {}
+        for name, m in the_models(head, manifest).items():
+            X = m["X"]
+            # a. train / cross-validation / test accuracy; flag a train - test gap above overfit_gap_points
+            train_acc = accuracies(m["final"], X, y, {"train": train_idx})["train"]
+            test_acc = accuracies(m["final"], X, y, sets)
+            gaps = {s: round(100 * (train_acc - a), 1) for s, a in test_acc.items() if s != "combined test"}
+            a = {"train": train_acc, "cross-validation (all held-out)": m["cv"]["accuracy"],
+                 "cross-validation (QU held-out)": m["cv"]["accuracy_on_qu"], **test_acc,
+                 "gap train - test, points": gaps,
+                 "flag (gap > %d points)" % cfg["overfit_gap_points"]: any(g > cfg["overfit_gap_points"]
+                                                                           for g in gaps.values())}
+            print(f"{head}, {name}: train {train_acc:.3f}, CV {m['cv']['accuracy']:.3f} (QU {m['cv']['accuracy_on_qu']:.3f}), "
+                  f"public test {test_acc['public test']:.3f}, QU test {test_acc['QU test']:.3f}; gaps {gaps}", flush=True)
+
+            # b. learning curve: parts of the train split, same kernel / C / QU weight, the same test sets
+            curve = []
+            for fraction in cfg["learning_curve_fractions"]:
+                runs = []
+                for k in range(cfg["learning_curve_repeats"]):
+                    part = stratified_part(train_idx, y, fraction, np.random.default_rng(seed + k))
+                    model = svm(m["kernel"], m["C"]).fit(X[with_qu_weight(part, manifest, m["qu_weight"])],
+                                                          y[with_qu_weight(part, manifest, m["qu_weight"])])
+                    runs.append({"train": accuracies(model, X, y, {"train": part})["train"],
+                                 **accuracies(model, X, y, sets)})
+                curve.append({"fraction": fraction, "photos": len(part),
+                              **{s: round(float(np.mean([r[s] for r in runs])), 4) for s in runs[0]},
+                              "min": {s: min(r[s] for r in runs) for s in runs[0]},
+                              "max": {s: max(r[s] for r in runs) for s in runs[0]}})
+            print(f"  learning curve: " + "; ".join(f"{c['photos']} photos: train {c['train']:.2f}, public "
+                                                    f"{c['public test']:.2f}, QU {c['QU test']:.2f}" for c in curve))
+
+            # c. shuffled labels: the same SVM on shuffled train labels must fall to chance on the test sets
+            shuffled = []
+            for k in range(cfg["shuffle_repeats"]):
+                y_shuffled = y.copy()
+                y_shuffled[train_idx] = np.random.default_rng(seed + k).permutation(y[train_idx])
+                rows = with_qu_weight(train_idx, manifest, m["qu_weight"])
+                pred = answers(svm(m["kernel"], m["C"]).fit(X[rows], y_shuffled[rows]), X)
+                result = {}
+                for s, ix in sets.items():
+                    true_share = np.array([(y[ix] == c).mean() for c in classes])
+                    said_share = np.array([(pred[ix] == c).mean() for c in classes])
+                    result[s] = {"accuracy": float(accuracy_score(y[ix], pred[ix])),
+                                 "balanced accuracy": float(recall_score(y[ix], pred[ix], labels=sorted(set(y[ix])),
+                                                                         average="macro", zero_division=0)),
+                                 "chance accuracy for its answers": float(true_share @ said_share)}
+                shuffled.append(result)
+            c = {s: {**{k2: round(float(np.mean([r[s][k2] for r in shuffled])), 4) for k2 in shuffled[0][s]},
+                     "balanced accuracy, lowest / highest run": [round(min(r[s]["balanced accuracy"] for r in shuffled), 3),
+                                                                 round(max(r[s]["balanced accuracy"] for r in shuffled), 3)]}
+                 for s in sets}
+            chance = 1 / len(classes)
+            leak = any(v["balanced accuracy"] > chance + 0.10 for v in c.values())
+            print(f"  shuffled labels: " + "; ".join(f"{s} accuracy {v['accuracy']:.2f} (chance for its answers "
+                  f"{v['chance accuracy for its answers']:.2f}), balanced {v['balanced accuracy']:.2f} (chance "
+                  f"{chance:.2f})" for s, v in c.items()) + ("  -> LEAK?" if leak else "  -> chance: no leak"))
+            out[head][name] = {"a. train / cross-validation / test": a, "b. learning curve": curve,
+                               "c. shuffled labels": {**c, "chance (balanced accuracy)": round(chance, 4),
+                                                      "leak": leak},
+                               "settings": {k2: m[k2] for k2 in ("kernel", "C", "qu_weight")}}
+
+        # the learning-curve picture: one panel per model, train and test accuracy against the training photos
+        fig, axes = plt.subplots(1, 2, figsize=(11, 4.2), sharey=True)
+        for ax, (name, r) in zip(axes, out[head].items()):
+            curve = r["b. learning curve"]
+            x = [c["photos"] for c in curve]
+            for s, style in (("train", "o-"), ("public test", "s-"), ("QU test", "^-")):
+                mean = np.array([100 * c[s] for c in curve])
+                err = [mean - [100 * c["min"][s] for c in curve], [100 * c["max"][s] for c in curve] - mean]
+                ax.errorbar(x, mean, yerr=err, fmt=style, capsize=3, label=s)
+            ax.set(title=f"{name}, {head} head", xlabel="training photos (25 / 50 / 75 / 100 % of the train split)",
+                   ylabel="accuracy, %")
+            ax.grid(alpha=0.3)
+            ax.legend()
+        fig.tight_layout()
+        fig.savefig(RESULTS / f"learning_curve_{head}.png", dpi=100)
+        plt.close(fig)
+
+        # d. leak check (train + val against test), and the closest pairs for the picture
+        trainval = np.nonzero(np.isin(split, ["train", "val"]))[0]
+        out[head]["d. leak check"] = leak_check(head, manifest, trainval, sets["combined test"])
+        print(f"  leak check: shared groups {{{', '.join(f'{k}: {len(v)}' for k, v in out[head]['d. leak check']['shared between train + val and test'].items())}}}; "
+              + "; ".join(f"closest by {k}: {v['value']} ({v['test_label']} vs {v['train_label']})"
+                          for k, v in out[head]["d. leak check"]["closest pairs"].items()), flush=True)
+        for k, v in out[head]["d. leak check"]["closest pairs"].items():
+            figures_pairs.append((f"{head}: closest by {k} = {v['value']}", v))
+
+    # the closest pairs picture: test photo left, train photo right, one row per head and measure
+    rows = []
+    for title, v in figures_pairs:
+        pics = []
+        for side in ("test", "train"):
+            img = cv2.imread(str(ROOT / v[side]))
+            img = cv2.resize(img, (300, 225))
+            cv2.putText(img, f"{side}: {v[side + '_label']}", (4, 18), cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 2)
+            pics.append(img)
+        bar = np.full((24, 600, 3), 255, np.uint8)
+        cv2.putText(bar, title, (4, 17), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 1)
+        rows.append(np.vstack([bar, np.hstack(pics)]))
+    cv2.imwrite(str(RESULTS / "closest_pairs.jpg"), np.vstack(rows), [cv2.IMWRITE_JPEG_QUALITY, 85])
+    (RESULTS / "overfitting.json").write_text(json.dumps(out, indent=2, default=str))
+    print("wrote results/overfitting.json, results/learning_curve_<head>.png, results/closest_pairs.jpg")
+    if any(r[n]["c. shuffled labels"]["leak"] for r in out.values() for n in r if n != "d. leak check"):
+        sys.exit("LEAK? the shuffled-labels test is more than 10 points above chance: stop and look")

@@ -1,0 +1,609 @@
+{
+  "stairs": {
+    "Version C": {
+      "a. train / cross-validation / test": {
+        "train": 1.0,
+        "cross-validation (all held-out)": 0.7822,
+        "cross-validation (QU held-out)": 0.7281,
+        "public test": 0.7941,
+        "QU test": 0.7983,
+        "combined test": 0.7964,
+        "gap train - test, points": {
+          "public test": 20.6,
+          "QU test": 20.2
+        },
+        "flag (gap > 10 points)": true
+      },
+      "b. learning curve": [
+        {
+          "fraction": 0.25,
+          "photos": 235,
+          "train": 1.0,
+          "public test": 0.6798,
+          "QU test": 0.7339,
+          "combined test": 0.7089,
+          "min": {
+            "train": 1.0,
+            "public test": 0.6667,
+            "QU test": 0.7143,
+            "combined test": 0.7014
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.6863,
+            "QU test": 0.7563,
+            "combined test": 0.724
+          }
+        },
+        {
+          "fraction": 0.5,
+          "photos": 470,
+          "train": 1.0,
+          "public test": 0.7288,
+          "QU test": 0.7843,
+          "combined test": 0.7587,
+          "min": {
+            "train": 1.0,
+            "public test": 0.7157,
+            "QU test": 0.7815,
+            "combined test": 0.7511
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.7353,
+            "QU test": 0.7899,
+            "combined test": 0.7647
+          }
+        },
+        {
+          "fraction": 0.75,
+          "photos": 706,
+          "train": 1.0,
+          "public test": 0.7451,
+          "QU test": 0.8067,
+          "combined test": 0.7783,
+          "min": {
+            "train": 1.0,
+            "public test": 0.7255,
+            "QU test": 0.7563,
+            "combined test": 0.7511
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.7647,
+            "QU test": 0.8403,
+            "combined test": 0.8054
+          }
+        },
+        {
+          "fraction": 1.0,
+          "photos": 941,
+          "train": 1.0,
+          "public test": 0.7941,
+          "QU test": 0.7983,
+          "combined test": 0.7964,
+          "min": {
+            "train": 1.0,
+            "public test": 0.7941,
+            "QU test": 0.7983,
+            "combined test": 0.7964
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.7941,
+            "QU test": 0.7983,
+            "combined test": 0.7964
+          }
+        }
+      ],
+      "c. shuffled labels": {
+        "public test": {
+          "accuracy": 0.414,
+          "balanced accuracy": 0.3275,
+          "chance accuracy for its answers": 0.4204,
+          "balanced accuracy, lowest / highest run": [
+            0.199,
+            0.399
+          ]
+        },
+        "QU test": {
+          "accuracy": 0.4048,
+          "balanced accuracy": 0.3279,
+          "chance accuracy for its answers": 0.4102,
+          "balanced accuracy, lowest / highest run": [
+            0.181,
+            0.467
+          ]
+        },
+        "combined test": {
+          "accuracy": 0.409,
+          "balanced accuracy": 0.3292,
+          "chance accuracy for its answers": 0.4138,
+          "balanced accuracy, lowest / highest run": [
+            0.234,
+            0.41
+          ]
+        },
+        "chance (balanced accuracy)": 0.3333,
+        "leak": false
+      },
+      "settings": {
+        "kernel": "rbf",
+        "C": 10,
+        "qu_weight": 1
+      }
+    },
+    "DINOv2 SVM": {
+      "a. train / cross-validation / test": {
+        "train": 0.9947,
+        "cross-validation (all held-out)": 0.9652,
+        "cross-validation (QU held-out)": 1.0,
+        "public test": 0.9804,
+        "QU test": 0.9748,
+        "combined test": 0.9774,
+        "gap train - test, points": {
+          "public test": 1.4,
+          "QU test": 2.0
+        },
+        "flag (gap > 10 points)": false
+      },
+      "b. learning curve": [
+        {
+          "fraction": 0.25,
+          "photos": 235,
+          "train": 1.0,
+          "public test": 0.9445,
+          "QU test": 0.9664,
+          "combined test": 0.9563,
+          "min": {
+            "train": 1.0,
+            "public test": 0.9412,
+            "QU test": 0.9664,
+            "combined test": 0.9548
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.951,
+            "QU test": 0.9664,
+            "combined test": 0.9593
+          }
+        },
+        {
+          "fraction": 0.5,
+          "photos": 470,
+          "train": 0.9986,
+          "public test": 0.9608,
+          "QU test": 0.9748,
+          "combined test": 0.9683,
+          "min": {
+            "train": 0.9979,
+            "public test": 0.9412,
+            "QU test": 0.9664,
+            "combined test": 0.9593
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.9902,
+            "QU test": 0.9832,
+            "combined test": 0.9819
+          }
+        },
+        {
+          "fraction": 0.75,
+          "photos": 706,
+          "train": 0.9972,
+          "public test": 0.9771,
+          "QU test": 0.9692,
+          "combined test": 0.9729,
+          "min": {
+            "train": 0.9958,
+            "public test": 0.9706,
+            "QU test": 0.9664,
+            "combined test": 0.9729
+          },
+          "max": {
+            "train": 0.9986,
+            "public test": 0.9804,
+            "QU test": 0.9748,
+            "combined test": 0.9729
+          }
+        },
+        {
+          "fraction": 1.0,
+          "photos": 941,
+          "train": 0.9947,
+          "public test": 0.9804,
+          "QU test": 0.9748,
+          "combined test": 0.9774,
+          "min": {
+            "train": 0.9947,
+            "public test": 0.9804,
+            "QU test": 0.9748,
+            "combined test": 0.9774
+          },
+          "max": {
+            "train": 0.9947,
+            "public test": 0.9804,
+            "QU test": 0.9748,
+            "combined test": 0.9774
+          }
+        }
+      ],
+      "c. shuffled labels": {
+        "public test": {
+          "accuracy": 0.3403,
+          "balanced accuracy": 0.3306,
+          "chance accuracy for its answers": 0.3463,
+          "balanced accuracy, lowest / highest run": [
+            0.122,
+            0.514
+          ]
+        },
+        "QU test": {
+          "accuracy": 0.3411,
+          "balanced accuracy": 0.3241,
+          "chance accuracy for its answers": 0.3462,
+          "balanced accuracy, lowest / highest run": [
+            0.158,
+            0.605
+          ]
+        },
+        "combined test": {
+          "accuracy": 0.3407,
+          "balanced accuracy": 0.3282,
+          "chance accuracy for its answers": 0.3454,
+          "balanced accuracy, lowest / highest run": [
+            0.184,
+            0.522
+          ]
+        },
+        "chance (balanced accuracy)": 0.3333,
+        "leak": false
+      },
+      "settings": {
+        "kernel": "linear",
+        "C": 0.01,
+        "qu_weight": 1
+      }
+    },
+    "d. leak check": {
+      "shared between train + val and test": {
+        "split group": [],
+        "near-copy group (dup_group)": [],
+        "WhatsApp series": [],
+        "QU place": [],
+        "phone photo series (IMG_<date>_<time>, not a rule)": [
+          "20180821",
+          "20210920"
+        ]
+      },
+      "closest pairs": {
+        "DINOv2 cosine": {
+          "value": 0.9053,
+          "test": "data/processed/stairs/none/mit__data_9__Japanese_classroom_32f904.jpg",
+          "train": "data/processed/stairs/none/mit__data_9__salle_classe_59b077.jpg",
+          "test_label": "none",
+          "train_label": "none"
+        },
+        "ResNet-18 cosine": {
+          "value": 0.9291,
+          "test": "data/processed/stairs/none/mit__data_10__room452_b4686c.jpg",
+          "train": "data/processed/stairs/none/mit__data_10__n457055_bbd577.jpg",
+          "test_label": "none",
+          "train_label": "none",
+          "test photos at or above 0.95": 0
+        },
+        "perceptual hash distance (also mirrored)": {
+          "value": 12,
+          "test": "data/processed/stairs/up/mendeley__Staircase_Dataset__2417352234_output_52442f.jpg",
+          "train": "data/processed/stairs/none/mit__data_7__bath17_357e76.jpg",
+          "test_label": "up",
+          "train_label": "none",
+          "test photos at or below 4": 0
+        }
+      }
+    }
+  },
+  "place": {
+    "Version C": {
+      "a. train / cross-validation / test": {
+        "train": 1.0,
+        "cross-validation (all held-out)": 0.5935,
+        "cross-validation (QU held-out)": 0.6667,
+        "public test": 0.6419,
+        "QU test": 0.6829,
+        "combined test": 0.6565,
+        "gap train - test, points": {
+          "public test": 35.8,
+          "QU test": 31.7
+        },
+        "flag (gap > 10 points)": true
+      },
+      "b. learning curve": [
+        {
+          "fraction": 0.25,
+          "photos": 311,
+          "train": 1.0,
+          "public test": 0.5383,
+          "QU test": 0.5813,
+          "combined test": 0.5536,
+          "min": {
+            "train": 1.0,
+            "public test": 0.5068,
+            "QU test": 0.5366,
+            "combined test": 0.5217
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.5676,
+            "QU test": 0.6585,
+            "combined test": 0.6
+          }
+        },
+        {
+          "fraction": 0.5,
+          "photos": 623,
+          "train": 1.0,
+          "public test": 0.6306,
+          "QU test": 0.7073,
+          "combined test": 0.658,
+          "min": {
+            "train": 1.0,
+            "public test": 0.5946,
+            "QU test": 0.6951,
+            "combined test": 0.6435
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.6824,
+            "QU test": 0.7317,
+            "combined test": 0.687
+          }
+        },
+        {
+          "fraction": 0.75,
+          "photos": 931,
+          "train": 1.0,
+          "public test": 0.6509,
+          "QU test": 0.626,
+          "combined test": 0.642,
+          "min": {
+            "train": 1.0,
+            "public test": 0.6284,
+            "QU test": 0.5854,
+            "combined test": 0.6261
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.6757,
+            "QU test": 0.6585,
+            "combined test": 0.6696
+          }
+        },
+        {
+          "fraction": 1.0,
+          "photos": 1242,
+          "train": 1.0,
+          "public test": 0.6419,
+          "QU test": 0.6829,
+          "combined test": 0.6565,
+          "min": {
+            "train": 1.0,
+            "public test": 0.6419,
+            "QU test": 0.6829,
+            "combined test": 0.6565
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.6419,
+            "QU test": 0.6829,
+            "combined test": 0.6565
+          }
+        }
+      ],
+      "c. shuffled labels": {
+        "public test": {
+          "accuracy": 0.1884,
+          "balanced accuracy": 0.1644,
+          "chance accuracy for its answers": 0.191,
+          "balanced accuracy, lowest / highest run": [
+            0.078,
+            0.218
+          ]
+        },
+        "QU test": {
+          "accuracy": 0.1982,
+          "balanced accuracy": 0.1553,
+          "chance accuracy for its answers": 0.2081,
+          "balanced accuracy, lowest / highest run": [
+            0.048,
+            0.302
+          ]
+        },
+        "combined test": {
+          "accuracy": 0.1919,
+          "balanced accuracy": 0.161,
+          "chance accuracy for its answers": 0.1984,
+          "balanced accuracy, lowest / highest run": [
+            0.082,
+            0.221
+          ]
+        },
+        "chance (balanced accuracy)": 0.1667,
+        "leak": false
+      },
+      "settings": {
+        "kernel": "rbf",
+        "C": 10,
+        "qu_weight": 3
+      }
+    },
+    "DINOv2 SVM": {
+      "a. train / cross-validation / test": {
+        "train": 0.9911,
+        "cross-validation (all held-out)": 0.9484,
+        "cross-validation (QU held-out)": 0.8542,
+        "public test": 0.9392,
+        "QU test": 0.9146,
+        "combined test": 0.9304,
+        "gap train - test, points": {
+          "public test": 5.2,
+          "QU test": 7.7
+        },
+        "flag (gap > 10 points)": false
+      },
+      "b. learning curve": [
+        {
+          "fraction": 0.25,
+          "photos": 311,
+          "train": 0.9979,
+          "public test": 0.9234,
+          "QU test": 0.9065,
+          "combined test": 0.9174,
+          "min": {
+            "train": 0.9968,
+            "public test": 0.9122,
+            "QU test": 0.9024,
+            "combined test": 0.913
+          },
+          "max": {
+            "train": 1.0,
+            "public test": 0.9324,
+            "QU test": 0.9146,
+            "combined test": 0.9217
+          }
+        },
+        {
+          "fraction": 0.5,
+          "photos": 623,
+          "train": 0.9915,
+          "public test": 0.9504,
+          "QU test": 0.9227,
+          "combined test": 0.9406,
+          "min": {
+            "train": 0.9904,
+            "public test": 0.9324,
+            "QU test": 0.9146,
+            "combined test": 0.9304
+          },
+          "max": {
+            "train": 0.992,
+            "public test": 0.9662,
+            "QU test": 0.9268,
+            "combined test": 0.9478
+          }
+        },
+        {
+          "fraction": 0.75,
+          "photos": 931,
+          "train": 0.9936,
+          "public test": 0.9437,
+          "QU test": 0.9146,
+          "combined test": 0.9333,
+          "min": {
+            "train": 0.9925,
+            "public test": 0.9324,
+            "QU test": 0.9146,
+            "combined test": 0.9261
+          },
+          "max": {
+            "train": 0.9946,
+            "public test": 0.9527,
+            "QU test": 0.9146,
+            "combined test": 0.9391
+          }
+        },
+        {
+          "fraction": 1.0,
+          "photos": 1242,
+          "train": 0.9911,
+          "public test": 0.9392,
+          "QU test": 0.9146,
+          "combined test": 0.9304,
+          "min": {
+            "train": 0.9911,
+            "public test": 0.9392,
+            "QU test": 0.9146,
+            "combined test": 0.9304
+          },
+          "max": {
+            "train": 0.9911,
+            "public test": 0.9392,
+            "QU test": 0.9146,
+            "combined test": 0.9304
+          }
+        }
+      ],
+      "c. shuffled labels": {
+        "public test": {
+          "accuracy": 0.1871,
+          "balanced accuracy": 0.1684,
+          "chance accuracy for its answers": 0.1825,
+          "balanced accuracy, lowest / highest run": [
+            0.046,
+            0.482
+          ]
+        },
+        "QU test": {
+          "accuracy": 0.1991,
+          "balanced accuracy": 0.1653,
+          "chance accuracy for its answers": 0.1807,
+          "balanced accuracy, lowest / highest run": [
+            0.0,
+            0.608
+          ]
+        },
+        "combined test": {
+          "accuracy": 0.1914,
+          "balanced accuracy": 0.168,
+          "chance accuracy for its answers": 0.1842,
+          "balanced accuracy, lowest / highest run": [
+            0.05,
+            0.427
+          ]
+        },
+        "chance (balanced accuracy)": 0.1667,
+        "leak": false
+      },
+      "settings": {
+        "kernel": "rbf",
+        "C": 1,
+        "qu_weight": 1
+      }
+    },
+    "d. leak check": {
+      "shared between train + val and test": {
+        "split group": [],
+        "near-copy group (dup_group)": [],
+        "WhatsApp series": [],
+        "QU place": [],
+        "phone photo series (IMG_<date>_<time>, not a rule)": []
+      },
+      "closest pairs": {
+        "DINOv2 cosine": {
+          "value": 0.9046,
+          "test": "data/processed/place/classroom/qu__classroom__classD_002_70c3dd.jpg",
+          "train": "data/processed/place/classroom/qu__classroom__classA_006_888201.jpg",
+          "test_label": "classroom",
+          "train_label": "classroom"
+        },
+        "ResNet-18 cosine": {
+          "value": 0.9112,
+          "test": "data/processed/place/elevator/mit__data_5__elevator_google_0091_1f9cf0.jpg",
+          "train": "data/processed/place/elevator/mit__data_5__elevator_google_0044_148332.jpg",
+          "test_label": "elevator",
+          "train_label": "elevator",
+          "test photos at or above 0.95": 0
+        },
+        "perceptual hash distance (also mirrored)": {
+          "value": 12,
+          "test": "data/processed/place/classroom/qu__classroom__classB_002_be100b.jpg",
+          "train": "data/processed/place/other/mit__data_2__waiting_room_34_14_altavista_db0803.jpg",
+          "test_label": "classroom",
+          "train_label": "other",
+          "test photos at or below 4": 0
+        }
+      }
+    }
+  }
+}

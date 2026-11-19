@@ -53,6 +53,11 @@ config/app.yaml; with DINOv2 all are 0 = the top class is said). Stairs messages
 "stairs going up" / "stairs going down" (no "stairs ahead, careful" since 2026-11-15).
 DINOv2 runs as ONNX with the same preprocessing for training and live (src/models/backbone.py, made by
 scripts/19_export_models.py); the live app needs no PyTorch.
+Version C (2026-11-19, the instructor's idea, NOT used by the app): no deep learning, our own hand-made features
+(HOG from our Sobel, line features from our Hough, HSV histograms; whole picture + top / middle / bottom thirds,
+src/models/version_c.py) + an SVM per head, chosen with 22's folds and rules (scripts/26_version_c.py). Overfitting
+checks for Version C and DINOv2 (train / CV / test, learning curves, shuffled labels, leak check):
+scripts/27_overfitting.py. Results: results/accuracy.md.
 
 ## Course requirements (still apply with Python)
 - At least one **from-scratch algorithm**, and use of the **lecture topics** (table below).
@@ -65,13 +70,13 @@ scripts/19_export_models.py); the live app needs no PyTorch.
 | Lecture topic | Where it lives (from scratch, NumPy) |
 |---|---|
 | Image types, image formation | frame handling; pixel x -> angle -> left / ahead / right |
-| Colour models | RGB -> HSV by hand; light level from V ("dark room") |
+| Colour models | RGB -> HSV by hand; light level from V ("dark room"); HSV colour histograms (Version C) |
 | Image arithmetic + rotation | brightness normalisation; rotated copies for augmentation |
-| Convolution filters | own 2-D convolution, Gaussian blur, Sobel edges |
+| Convolution filters | own 2-D convolution, Gaussian blur, Sobel edges; HOG from our Sobel (Version C) |
 | Noise | own median filter |
 | Binary images | own Otsu threshold |
 | Morphology | own erosion / dilation / opening / closing |
-| Hough transform | own line voting -> classic stair-line detector (baseline vs. trained head) |
+| Hough transform | own line voting -> classic stair-line detector (baseline vs. trained head); line features (Version C) |
 
 ## Code rules
 - Simple student-level Python. A short comment on every block saying what and why. Functions, not

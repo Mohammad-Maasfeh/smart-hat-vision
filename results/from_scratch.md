@@ -16,6 +16,13 @@ against the trained models, re-runnable), `scripts/31_scratch_demo.py` (demo pic
 | binary images | `otsu_threshold` (binary.py) | automatic threshold: only the strong edges |
 | morphology | `erode`, `dilate`, `opening`, `closing` (binary.py) | opening with a 1 x 15 line keeps only horizontal edges |
 | Hough transform | `hough_lines` (hough.py) | line voting -> the stair-line detector |
+| convolution filters (2026-11-19) | `hog`, `l2_hys` (hog.py) | Version C: HOG from our Sobel gradients (edge directions per cell, normalised per block) |
+| colour models (2026-11-19) | `histogram`, `hsv_histograms` (histograms.py) | Version C: hue / saturation / value histograms from our `rgb_to_hsv` |
+| Hough transform (2026-11-19) | `main_lines`, `line_features` (line_features.py) | Version C: the real edges among the Hough lines; how many, their spacing, shrinking upward or downward |
+
+**Version C (2026-11-19)** is the instructor's "no deep learning" version: these hand-made features (each for
+the whole picture and its top / middle / bottom thirds, `src/models/version_c.py`) + an SVM per head. Results and
+the comparison with the networks: `results/accuracy.md`, "Version C".
 
 Image arithmetic + rotation is not in the list of prompt 04, but it is in the lecture table of CLAUDE.md, so it
 is here too (two short functions).
@@ -51,10 +58,23 @@ shows the worst of the 5 photos.
 | `hough_lines strongest` | skimage hough_line | strongest line has other votes (0 / 1) | 0 | 0 | PASS |
 | `normalize_brightness` | cv2.convertScaleAbs | mean abs. difference (0-255) | 0 | 0.01 | PASS |
 | `rotate` | cv2.warpAffine, nearest | share of pixels different | 1.83e-05 | 0.01 | PASS |
+| `hog` | skimage.feature.hog, same gradients | largest abs. difference | 4.96e-07 | 0.0001 | PASS |
+| `hsv_histograms` | cv2.calcHist, same H, S, V | share of pixels in another bin | 1e-08 | 0.0001 | PASS |
 | `pixel_to_angle` | known angles (pinhole model) | largest error, degrees | 0 | 1e-09 | PASS |
 | `angle_to_zone` | known zones | all 4 right (0 / 1) | 0 | 0 | PASS |
+| `line_features` | known lines (exact heights) | largest error | 2.66e-15 | 1e-09 | PASS |
+| `line_features (drawn steps)` | known staircase through detect_stairs | wrong: count, gap, trend sign | 0 | 0 | PASS |
 
-All 21 checks pass, most of them exactly (0). The few non-zero differences are rounding: `to_gray` (OpenCV
+All 25 checks pass (21 until 2026-11-19, then the 4 checks of Version C's features), most of them exactly (0).
+Version C's checks: **`hog`** gets the same gradients as scikit-image (central differences; in Version C the
+gradients come from our Sobel, which has no exact library twin) and differs by under 1e-6 (scikit-image sums in
+32-bit floats). **`hsv_histograms`**: the histogram binning against `cv2.calcHist` on the same H, S, V values (our
+`rgb_to_hsv` is checked above; given OpenCV's own HSV image instead, 1 to 1.5 % of the pixels land in the next bin,
+because many saturation values lie exactly on a bin border and OpenCV rounds them in 32 bits). **`line_features`**
+has no library twin: exact lines with hand-worked answers, and a drawn staircase of 6 edges (gaps 12, 16, 22, 30,
+40 px from the top) through our whole chain: our Hough gives 35 lines (one edge gives several peaks at slightly
+different angles, and slanted lines through several edges collect votes), `main_lines` keeps exactly the 6 real
+edges, mean gap 24.0 px as drawn, trend > 0 (gaps growing toward the bottom). The few non-zero differences are rounding: `to_gray` (OpenCV
 rounds to whole numbers), HSV (OpenCV computes in 32-bit floats), Hough (a vote exactly halfway between two rho
 cells is rounded the other way: under 1 vote in a million) and `rotate` (the same, 2 pixels in 100 000).
 

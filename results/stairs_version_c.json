@@ -1,0 +1,1045 @@
+{
+  "kept_version": "Version C hog16_hsv16, QU 1",
+  "setting": "hog16_hsv16",
+  "qu_weight": 1,
+  "features": 2113,
+  "final_svm": {
+    "kernel": "rbf",
+    "C": 10,
+    "val_accuracy": 0.7717,
+    "tried": [
+      {
+        "kernel": "linear",
+        "C": 0.01,
+        "val_accuracy": 0.7174
+      },
+      {
+        "kernel": "linear",
+        "C": 0.1,
+        "val_accuracy": 0.7174
+      },
+      {
+        "kernel": "linear",
+        "C": 1,
+        "val_accuracy": 0.7174
+      },
+      {
+        "kernel": "linear",
+        "C": 10,
+        "val_accuracy": 0.7174
+      },
+      {
+        "kernel": "linear",
+        "C": 100,
+        "val_accuracy": 0.7174
+      },
+      {
+        "kernel": "rbf",
+        "C": 0.01,
+        "val_accuracy": 0.1413
+      },
+      {
+        "kernel": "rbf",
+        "C": 0.1,
+        "val_accuracy": 0.5978
+      },
+      {
+        "kernel": "rbf",
+        "C": 1,
+        "val_accuracy": 0.7609
+      },
+      {
+        "kernel": "rbf",
+        "C": 10,
+        "val_accuracy": 0.7717
+      },
+      {
+        "kernel": "rbf",
+        "C": 100,
+        "val_accuracy": 0.7717
+      }
+    ]
+  },
+  "rule_3_all_held_out": {
+    "ResNet-18 SVM": {
+      "version": "ResNet-18 SVM, QU 3",
+      "rank": [
+        82.0,
+        0.6084,
+        0.8751
+      ],
+      "accuracy": 0.8751,
+      "accuracy_on_qu": 0.7018,
+      "macro_f1": 0.8301
+    },
+    "DINOv2 SVM": {
+      "version": "DINOv2 SVM, QU 1",
+      "rank": [
+        149.0,
+        0.8976,
+        0.9652
+      ],
+      "accuracy": 0.9652,
+      "accuracy_on_qu": 1.0,
+      "macro_f1": 0.9533
+    },
+    "fine-tuned": {
+      "version": "fine-tuned now, QU 3",
+      "rank": [
+        127.0,
+        0.8193,
+        0.9129
+      ],
+      "accuracy": 0.9129,
+      "accuracy_on_qu": 0.8158,
+      "macro_f1": 0.8883
+    },
+    "Version C": {
+      "version": "Version C hog16_hsv16, QU 1",
+      "rank": [
+        34.0,
+        0.3916,
+        0.7822
+      ],
+      "accuracy": 0.7822,
+      "accuracy_on_qu": 0.7281,
+      "macro_f1": 0.7168
+    }
+  },
+  "rule_3_keeps": "DINOv2 SVM",
+  "same_folds_as_22_max_difference": 0.0,
+  "cross_validation": {
+    "Version C hog16_hsv8, QU 1": {
+      "rank": [
+        34.0,
+        0.4036,
+        0.7764
+      ],
+      "rank_on_qu": [
+        3.0,
+        0.3125,
+        0.7368
+      ],
+      "accuracy": 0.7764,
+      "accuracy_on_qu": 0.7368,
+      "macro_f1": 0.7154,
+      "recall": {
+        "up": 0.826,
+        "down": 0.4036,
+        "none": 0.8693
+      },
+      "recall_on_qu": {
+        "up": 0.8919,
+        "down": 0.3125,
+        "none": 0.9111
+      },
+      "speak_thresholds": {
+        "up": 0.715,
+        "down": 0.7
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.715,
+            "real": 431,
+            "spoken_right": 215,
+            "spoken_as_other_class": 4,
+            "silent": 212,
+            "spoken": 238,
+            "precision": 0.9034
+          },
+          "down": {
+            "threshold": 0.7,
+            "real": 166,
+            "spoken_right": 34,
+            "spoken_as_other_class": 14,
+            "silent": 118,
+            "spoken": 40,
+            "precision": 0.85
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.715,
+            "real": 37,
+            "spoken_right": 15,
+            "spoken_as_other_class": 0,
+            "silent": 22,
+            "spoken": 16,
+            "precision": 0.9375
+          },
+          "down": {
+            "threshold": 0.7,
+            "real": 32,
+            "spoken_right": 3,
+            "spoken_as_other_class": 1,
+            "silent": 28,
+            "spoken": 3,
+            "precision": 1.0
+          }
+        }
+      },
+      "setting": "hog16_hsv8",
+      "qu_weight": 1,
+      "features": 2017,
+      "folds": [
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10"
+      ]
+    },
+    "Version C hog16_hsv8, QU 3": {
+      "rank": [
+        29.0,
+        0.4036,
+        0.7744
+      ],
+      "rank_on_qu": [
+        2.0,
+        0.3125,
+        0.7193
+      ],
+      "accuracy": 0.7744,
+      "accuracy_on_qu": 0.7193,
+      "macro_f1": 0.7136,
+      "recall": {
+        "up": 0.826,
+        "down": 0.4036,
+        "none": 0.8647
+      },
+      "recall_on_qu": {
+        "up": 0.8649,
+        "down": 0.3125,
+        "none": 0.8889
+      },
+      "speak_thresholds": {
+        "up": 0.713,
+        "down": 0.705
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.713,
+            "real": 431,
+            "spoken_right": 226,
+            "spoken_as_other_class": 3,
+            "silent": 202,
+            "spoken": 251,
+            "precision": 0.9004
+          },
+          "down": {
+            "threshold": 0.705,
+            "real": 166,
+            "spoken_right": 29,
+            "spoken_as_other_class": 16,
+            "silent": 121,
+            "spoken": 34,
+            "precision": 0.8529
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.713,
+            "real": 37,
+            "spoken_right": 15,
+            "spoken_as_other_class": 0,
+            "silent": 22,
+            "spoken": 17,
+            "precision": 0.8824
+          },
+          "down": {
+            "threshold": 0.705,
+            "real": 32,
+            "spoken_right": 2,
+            "spoken_as_other_class": 2,
+            "silent": 28,
+            "spoken": 2,
+            "precision": 1.0
+          }
+        }
+      },
+      "setting": "hog16_hsv8",
+      "qu_weight": 3,
+      "features": 2017,
+      "folds": [
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10"
+      ]
+    },
+    "Version C hog16_hsv16, QU 1": {
+      "rank": [
+        34.0,
+        0.3916,
+        0.7822
+      ],
+      "rank_on_qu": [
+        4.0,
+        0.3438,
+        0.7281
+      ],
+      "accuracy": 0.7822,
+      "accuracy_on_qu": 0.7281,
+      "macro_f1": 0.7168,
+      "recall": {
+        "up": 0.8283,
+        "down": 0.3916,
+        "none": 0.8853
+      },
+      "recall_on_qu": {
+        "up": 0.8378,
+        "down": 0.3438,
+        "none": 0.9111
+      },
+      "speak_thresholds": {
+        "up": 0.711,
+        "down": 0.699
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.711,
+            "real": 431,
+            "spoken_right": 234,
+            "spoken_as_other_class": 3,
+            "silent": 194,
+            "spoken": 260,
+            "precision": 0.9
+          },
+          "down": {
+            "threshold": 0.699,
+            "real": 166,
+            "spoken_right": 34,
+            "spoken_as_other_class": 17,
+            "silent": 115,
+            "spoken": 40,
+            "precision": 0.85
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.711,
+            "real": 37,
+            "spoken_right": 15,
+            "spoken_as_other_class": 0,
+            "silent": 22,
+            "spoken": 17,
+            "precision": 0.8824
+          },
+          "down": {
+            "threshold": 0.699,
+            "real": 32,
+            "spoken_right": 4,
+            "spoken_as_other_class": 2,
+            "silent": 26,
+            "spoken": 4,
+            "precision": 1.0
+          }
+        }
+      },
+      "setting": "hog16_hsv16",
+      "qu_weight": 1,
+      "features": 2113,
+      "folds": [
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10"
+      ]
+    },
+    "Version C hog16_hsv16, QU 3": {
+      "rank": [
+        35.0,
+        0.3855,
+        0.7812
+      ],
+      "rank_on_qu": [
+        4.0,
+        0.3438,
+        0.7281
+      ],
+      "accuracy": 0.7812,
+      "accuracy_on_qu": 0.7281,
+      "macro_f1": 0.7145,
+      "recall": {
+        "up": 0.826,
+        "down": 0.3855,
+        "none": 0.8876
+      },
+      "recall_on_qu": {
+        "up": 0.8108,
+        "down": 0.3438,
+        "none": 0.9333
+      },
+      "speak_thresholds": {
+        "up": 0.713,
+        "down": 0.7
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.713,
+            "real": 431,
+            "spoken_right": 226,
+            "spoken_as_other_class": 3,
+            "silent": 202,
+            "spoken": 251,
+            "precision": 0.9004
+          },
+          "down": {
+            "threshold": 0.7,
+            "real": 166,
+            "spoken_right": 35,
+            "spoken_as_other_class": 17,
+            "silent": 114,
+            "spoken": 41,
+            "precision": 0.8537
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.713,
+            "real": 37,
+            "spoken_right": 14,
+            "spoken_as_other_class": 0,
+            "silent": 23,
+            "spoken": 16,
+            "precision": 0.875
+          },
+          "down": {
+            "threshold": 0.7,
+            "real": 32,
+            "spoken_right": 4,
+            "spoken_as_other_class": 2,
+            "silent": 26,
+            "spoken": 4,
+            "precision": 1.0
+          }
+        }
+      },
+      "setting": "hog16_hsv16",
+      "qu_weight": 3,
+      "features": 2113,
+      "folds": [
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10",
+        "rbf, C=10"
+      ]
+    },
+    "Version C hog32_hsv8, QU 1": {
+      "rank": [
+        36.0,
+        0.4819,
+        0.7764
+      ],
+      "rank_on_qu": [
+        3.0,
+        0.4062,
+        0.6842
+      ],
+      "accuracy": 0.7764,
+      "accuracy_on_qu": 0.6842,
+      "macro_f1": 0.7254,
+      "recall": {
+        "up": 0.8028,
+        "down": 0.4819,
+        "none": 0.8624
+      },
+      "recall_on_qu": {
+        "up": 0.6757,
+        "down": 0.4062,
+        "none": 0.8889
+      },
+      "speak_thresholds": {
+        "up": 0.713,
+        "down": 0.708
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.713,
+            "real": 431,
+            "spoken_right": 227,
+            "spoken_as_other_class": 4,
+            "silent": 200,
+            "spoken": 251,
+            "precision": 0.9044
+          },
+          "down": {
+            "threshold": 0.708,
+            "real": 166,
+            "spoken_right": 36,
+            "spoken_as_other_class": 14,
+            "silent": 116,
+            "spoken": 42,
+            "precision": 0.8571
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.713,
+            "real": 37,
+            "spoken_right": 8,
+            "spoken_as_other_class": 1,
+            "silent": 28,
+            "spoken": 10,
+            "precision": 0.8
+          },
+          "down": {
+            "threshold": 0.708,
+            "real": 32,
+            "spoken_right": 3,
+            "spoken_as_other_class": 2,
+            "silent": 27,
+            "spoken": 5,
+            "precision": 0.6
+          }
+        }
+      },
+      "setting": "hog32_hsv8",
+      "qu_weight": 1,
+      "features": 577,
+      "folds": [
+        "rbf, C=10",
+        "rbf, C=1",
+        "rbf, C=10",
+        "rbf, C=1",
+        "rbf, C=10"
+      ]
+    },
+    "Version C hog32_hsv8, QU 3": {
+      "rank": [
+        35.0,
+        0.5241,
+        0.7812
+      ],
+      "rank_on_qu": [
+        3.0,
+        0.5,
+        0.7105
+      ],
+      "accuracy": 0.7812,
+      "accuracy_on_qu": 0.7105,
+      "macro_f1": 0.736,
+      "recall": {
+        "up": 0.7981,
+        "down": 0.5241,
+        "none": 0.8624
+      },
+      "recall_on_qu": {
+        "up": 0.6757,
+        "down": 0.5,
+        "none": 0.8889
+      },
+      "speak_thresholds": {
+        "up": 0.71,
+        "down": 0.707
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.71,
+            "real": 431,
+            "spoken_right": 235,
+            "spoken_as_other_class": 4,
+            "silent": 192,
+            "spoken": 261,
+            "precision": 0.9004
+          },
+          "down": {
+            "threshold": 0.707,
+            "real": 166,
+            "spoken_right": 35,
+            "spoken_as_other_class": 14,
+            "silent": 117,
+            "spoken": 41,
+            "precision": 0.8537
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.71,
+            "real": 37,
+            "spoken_right": 6,
+            "spoken_as_other_class": 1,
+            "silent": 30,
+            "spoken": 8,
+            "precision": 0.75
+          },
+          "down": {
+            "threshold": 0.707,
+            "real": 32,
+            "spoken_right": 3,
+            "spoken_as_other_class": 2,
+            "silent": 27,
+            "spoken": 5,
+            "precision": 0.6
+          }
+        }
+      },
+      "setting": "hog32_hsv8",
+      "qu_weight": 3,
+      "features": 577,
+      "folds": [
+        "rbf, C=10",
+        "rbf, C=1",
+        "rbf, C=10",
+        "rbf, C=1",
+        "rbf, C=1"
+      ]
+    },
+    "Version C hog32_hsv16, QU 1": {
+      "rank": [
+        7.0,
+        0.494,
+        0.7386
+      ],
+      "rank_on_qu": [
+        1.0,
+        0.4375,
+        0.6228
+      ],
+      "accuracy": 0.7386,
+      "accuracy_on_qu": 0.6228,
+      "macro_f1": 0.6921,
+      "recall": {
+        "up": 0.7541,
+        "down": 0.494,
+        "none": 0.8165
+      },
+      "recall_on_qu": {
+        "up": 0.5135,
+        "down": 0.4375,
+        "none": 0.8444
+      },
+      "speak_thresholds": {
+        "up": 0.738,
+        "down": 0.744
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.738,
+            "real": 431,
+            "spoken_right": 129,
+            "spoken_as_other_class": 0,
+            "silent": 302,
+            "spoken": 143,
+            "precision": 0.9021
+          },
+          "down": {
+            "threshold": 0.744,
+            "real": 166,
+            "spoken_right": 7,
+            "spoken_as_other_class": 8,
+            "silent": 151,
+            "spoken": 8,
+            "precision": 0.875
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.738,
+            "real": 37,
+            "spoken_right": 1,
+            "spoken_as_other_class": 0,
+            "silent": 36,
+            "spoken": 3,
+            "precision": 0.3333
+          },
+          "down": {
+            "threshold": 0.744,
+            "real": 32,
+            "spoken_right": 1,
+            "spoken_as_other_class": 2,
+            "silent": 29,
+            "spoken": 1,
+            "precision": 1.0
+          }
+        }
+      },
+      "setting": "hog32_hsv16",
+      "qu_weight": 1,
+      "features": 673,
+      "folds": [
+        "linear, C=0.01",
+        "rbf, C=1",
+        "rbf, C=10",
+        "rbf, C=1",
+        "linear, C=0.1"
+      ]
+    },
+    "Version C hog32_hsv16, QU 3": {
+      "rank": [
+        4.0,
+        0.4458,
+        0.7502
+      ],
+      "rank_on_qu": [
+        0.0,
+        0.3438,
+        0.6404
+      ],
+      "accuracy": 0.7502,
+      "accuracy_on_qu": 0.6404,
+      "macro_f1": 0.6948,
+      "recall": {
+        "up": 0.7796,
+        "down": 0.4458,
+        "none": 0.8372
+      },
+      "recall_on_qu": {
+        "up": 0.5946,
+        "down": 0.3438,
+        "none": 0.8889
+      },
+      "speak_thresholds": {
+        "up": 0.711,
+        "down": 0.759
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "up": {
+            "threshold": 0.711,
+            "real": 431,
+            "spoken_right": 229,
+            "spoken_as_other_class": 0,
+            "silent": 202,
+            "spoken": 253,
+            "precision": 0.9051
+          },
+          "down": {
+            "threshold": 0.759,
+            "real": 166,
+            "spoken_right": 4,
+            "spoken_as_other_class": 16,
+            "silent": 146,
+            "spoken": 4,
+            "precision": 1.0
+          }
+        },
+        "QU held-out photos": {
+          "up": {
+            "threshold": 0.711,
+            "real": 37,
+            "spoken_right": 8,
+            "spoken_as_other_class": 0,
+            "silent": 29,
+            "spoken": 11,
+            "precision": 0.7273
+          },
+          "down": {
+            "threshold": 0.759,
+            "real": 32,
+            "spoken_right": 0,
+            "spoken_as_other_class": 3,
+            "silent": 29,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      },
+      "setting": "hog32_hsv16",
+      "qu_weight": 3,
+      "features": 673,
+      "folds": [
+        "linear, C=0.01",
+        "rbf, C=1",
+        "rbf, C=10",
+        "rbf, C=1",
+        "rbf, C=10"
+      ]
+    }
+  },
+  "test": {
+    "public test": {
+      "photos": 102,
+      "accuracy": 0.7941,
+      "per_class": {
+        "up": {
+          "recall": 0.744,
+          "support": 43
+        },
+        "down": {
+          "recall": 0.6,
+          "support": 15
+        },
+        "none": {
+          "recall": 0.909,
+          "support": 44
+        }
+      },
+      "confusion": [
+        [
+          32,
+          2,
+          9
+        ],
+        [
+          4,
+          9,
+          2
+        ],
+        [
+          3,
+          1,
+          40
+        ]
+      ]
+    },
+    "QU test": {
+      "photos": 119,
+      "accuracy": 0.7983,
+      "per_class": {
+        "up": {
+          "recall": 0.682,
+          "support": 22
+        },
+        "down": {
+          "recall": 0.478,
+          "support": 23
+        },
+        "none": {
+          "recall": 0.932,
+          "support": 74
+        }
+      },
+      "confusion": [
+        [
+          15,
+          2,
+          5
+        ],
+        [
+          10,
+          11,
+          2
+        ],
+        [
+          4,
+          1,
+          69
+        ]
+      ]
+    },
+    "combined test": {
+      "photos": 221,
+      "accuracy": 0.7964,
+      "per_class": {
+        "up": {
+          "recall": 0.723,
+          "support": 65
+        },
+        "down": {
+          "recall": 0.526,
+          "support": 38
+        },
+        "none": {
+          "recall": 0.924,
+          "support": 118
+        }
+      },
+      "confusion": [
+        [
+          47,
+          4,
+          14
+        ],
+        [
+          14,
+          20,
+          4
+        ],
+        [
+          7,
+          2,
+          109
+        ]
+      ]
+    }
+  },
+  "cpu_ms_per_frame": {
+    "Version C": 54.0,
+    "ResNet-18 SVM": 18.0,
+    "fine-tuned": 18.0,
+    "DINOv2 SVM": 71.6
+  },
+  "qu_test_mistakes": [
+    {
+      "path": "data/processed/stairs/down/qu__down__stairA_001_94a6c7.jpg",
+      "place": "stairA",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.736
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairJ_006_d348da.jpg",
+      "place": "stairJ",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.734
+    },
+    {
+      "path": "data/processed/stairs/none/qu__none__corrB_001_dd775d.jpg",
+      "place": "corrB",
+      "true": "none",
+      "said": "up",
+      "confidence": 0.73
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairJ_001_ceb3a0.jpg",
+      "place": "stairJ",
+      "true": "down",
+      "said": "none",
+      "confidence": 0.728
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairJ_004_172f27.jpg",
+      "place": "stairJ",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.725
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairJ_007_d7c006.jpg",
+      "place": "stairJ",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.724
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairA_004_f47a2d.jpg",
+      "place": "stairA",
+      "true": "down",
+      "said": "none",
+      "confidence": 0.72
+    },
+    {
+      "path": "data/processed/stairs/up/qu__up__stairJ_004_304369.jpg",
+      "place": "stairJ",
+      "true": "up",
+      "said": "none",
+      "confidence": 0.714
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairA_003_2dfea9.jpg",
+      "place": "stairA",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.711
+    },
+    {
+      "path": "data/processed/stairs/up/qu__up__stairJ_002_ff7d87.jpg",
+      "place": "stairJ",
+      "true": "up",
+      "said": "down",
+      "confidence": 0.702
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairJ_005_4ea8c0.jpg",
+      "place": "stairJ",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.699
+    },
+    {
+      "path": "data/processed/stairs/none/qu__none__bathA_001_878027.jpg",
+      "place": "bathA",
+      "true": "none",
+      "said": "up",
+      "confidence": 0.698
+    },
+    {
+      "path": "data/processed/stairs/up/qu__up__stairG_001_b70bac.jpg",
+      "place": "stairG",
+      "true": "up",
+      "said": "none",
+      "confidence": 0.693
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairG_002_7bdc08.jpg",
+      "place": "stairG",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.691
+    },
+    {
+      "path": "data/processed/stairs/up/qu__up__stairG_004_3b92fc.jpg",
+      "place": "stairG",
+      "true": "up",
+      "said": "none",
+      "confidence": 0.688
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairE_001_3f0b0a.jpg",
+      "place": "stairE",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.685
+    },
+    {
+      "path": "data/processed/stairs/up/qu__up__stairE_003_f2168a.jpg",
+      "place": "stairE",
+      "true": "up",
+      "said": "none",
+      "confidence": 0.685
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairJ_003_e70d69.jpg",
+      "place": "stairJ",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.682
+    },
+    {
+      "path": "data/processed/stairs/none/qu__none__bathA_006_c70a45.jpg",
+      "place": "bathA",
+      "true": "none",
+      "said": "up",
+      "confidence": 0.68
+    },
+    {
+      "path": "data/processed/stairs/up/qu__up__stairE_001_e8f679.jpg",
+      "place": "stairE",
+      "true": "up",
+      "said": "down",
+      "confidence": 0.678
+    },
+    {
+      "path": "data/processed/stairs/none/qu__none__corrD_003_a3e58a.jpg",
+      "place": "corrD",
+      "true": "none",
+      "said": "up",
+      "confidence": 0.676
+    },
+    {
+      "path": "data/processed/stairs/none/qu__none__classB_001_844b50.jpg",
+      "place": "classB",
+      "true": "none",
+      "said": "down",
+      "confidence": 0.675
+    },
+    {
+      "path": "data/processed/stairs/down/qu__down__stairC_001_869a82.jpg",
+      "place": "stairC",
+      "true": "down",
+      "said": "up",
+      "confidence": 0.672
+    },
+    {
+      "path": "data/processed/stairs/up/qu__up__stairG_002_864825.jpg",
+      "place": "stairG",
+      "true": "up",
+      "said": "none",
+      "confidence": 0.339
+    }
+  ],
+  "minutes": 1.7
+}
