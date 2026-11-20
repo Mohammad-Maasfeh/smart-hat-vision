@@ -49,9 +49,11 @@ def check_camera(index, cfg):
     the laptop's own camera at most 1280 x 720 (checked 2026-11-16). Windows does not tell OpenCV the camera's name,
     so the size is the check that works on Windows and Linux. Returns (problem, warning, text for the screen):
     problem = the camera gives no picture (the app cannot run), warning = it is probably not the hat camera."""
-    from src.app.camera import open_camera
+    from src.app.camera import open_camera          # imported here: it needs OpenCV, checked first by check_libraries
+    # ask for the hat camera's size: the hat camera gives it, the laptop's own camera gives a smaller picture
     width, height = cfg["hat_camera_size"]
     cap = open_camera(index, width, height)
+    # read one picture; "finally" frees the camera in every case, so the app can open it again right after
     try:
         if not cap.isOpened():
             return (f"camera {index} does not open: plug in the hat camera, or change camera_index in "
@@ -60,10 +62,11 @@ def check_camera(index, cfg):
             ok, frame = cap.read()
             if ok:
                 break
-        else:
+        else:                                       # (for ... else) no break: 10 tries and still no picture
             return f"camera {index} opens but gives no picture: plug it in again", None, ""
     finally:
         cap.release()
+    # the size it really gave (width, height): another size = probably not the hat camera (a warning, not a stop)
     got = (frame.shape[1], frame.shape[0])
     if got != (width, height):
         return (None, f"WRONG CAMERA? camera {index} gives at most {got[0]} x {got[1]}, the hat camera {width} x "

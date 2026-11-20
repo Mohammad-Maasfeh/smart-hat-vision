@@ -1,17 +1,17 @@
 """
-Step 2b: label stairs photos that have no direction, one by one, full screen. ONE pool, in this order:
+Data: label stairs photos that have no direction, one by one, full screen. ONE pool, in this order:
   1. the Roboflow photos whose only box is the generic class "Stairs" (322)
   2. MIT Indoor 67's "stairscase" class (155)
-  3. Places365's "staircase" category (100; only if downloaded with 00_places365.py)
+  3. Places365's "staircase" category (100; only if downloaded with 02_places365.py)
 
 Keys:  u = UP (the stairs go up from where the camera stands)
        d = DOWN (the stairs go down from where the camera stands)
        n = not usable (no stairs, both directions, too far away, ...)
        b = back one photo        q = quit (everything is already saved)
 Saves to data/raw/stairs_manual_labels.csv after every key (decided_by = human_labelled) and starts where
-you stopped. The same file holds Claude's suggested labels, which the team checks (08_team_review.py); a key
+you stopped. The same file holds Claude's suggested labels, which the team checks (10_team_review.py); a key
 typed here replaces the suggestion.
-Afterwards run 04_build_dataset.py and 05_make_splits.py: "u" / "d" photos join the up / down classes.
+Afterwards run 07_build_dataset.py and 08_make_splits.py: "u" / "d" photos join the up / down classes.
 
 Run: python scripts/06_label_stairs.py
 """
@@ -70,7 +70,7 @@ def wait_key():
 
 pool = photos_to_label()
 photos = [p for p, part in pool]
-labels = {r["file"]: r for r in read_csv(MANUAL_LABELS)}            # also Claude's suggestions (08)
+labels = {r["file"]: r for r in read_csv(MANUAL_LABELS)}            # also Claude's suggestions (10)
 i = next((k for k, p in enumerate(photos) if rel(p) not in labels), len(photos) - 1)   # first unlabelled
 parts = collections.Counter(part for p, part in pool)
 print(f"{len(photos)} photos ({', '.join(f'{k} {v}' for k, v in parts.items())}), "
@@ -96,4 +96,4 @@ cv2.destroyAllWindows()
 done = collections.Counter(labels[rel(p)]["label"] for p in photos if rel(p) in labels)
 print(f"labelled {sum(done.values())} / {len(photos)}: {dict(done)}  -> {rel(MANUAL_LABELS)}")
 if sum(done.values()) == len(photos):
-    print("all done. Next: python scripts/04_build_dataset.py  then  python scripts/05_make_splits.py")
+    print("all done. Next: python scripts/07_build_dataset.py  then  python scripts/08_make_splits.py")

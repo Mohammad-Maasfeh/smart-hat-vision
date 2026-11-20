@@ -1,7 +1,7 @@
 @echo off
 rem Smart Hat, the BACKUP for the demo: double-click to start the live app on a test video (stairs and rooms)
 rem instead of the camera, with the voice. Use it when the hat camera cannot be used. The video is
-rem data\demo\demo_walk.mp4 (made by scripts\33_demo_video.py). Closing the app window stops everything and this
+rem data\demo\demo_walk.mp4 (made by scripts\26_demo_video.py). Closing the app window stops everything and this
 rem window closes too. If something goes wrong, this window stays open with the reason.
 title Smart Hat (test video)
 cd /d "%~dp0"
@@ -13,7 +13,7 @@ if not exist ".venv\Scripts\python.exe" (
     echo   Make it once, in this folder:
     echo       python -m venv .venv
     echo       .venv\Scripts\python -m pip install -r requirements.txt
-    echo       .venv\Scripts\python scripts\19_export_models.py
+    echo       .venv\Scripts\python scripts\13_export_models.py
     echo.
     pause
     exit /b 1
@@ -23,7 +23,7 @@ rem 2. the test video must exist
 if not exist "data\demo\demo_walk.mp4" (
     echo.
     echo   Cannot start: the test video data\demo\demo_walk.mp4 is missing.
-    echo   Make it once:   .venv\Scripts\python scripts\33_demo_video.py
+    echo   Make it once:   .venv\Scripts\python scripts\26_demo_video.py
     echo.
     pause
     exit /b 1

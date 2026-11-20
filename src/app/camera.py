@@ -1,4 +1,4 @@
-"""Open the webcam the same way in every script (camera test, YOLO live, QU photo tool, live app)."""
+"""Open the webcam the same way in every script (camera test, QU photo tool, camera FPS test, scratch demo, live app)."""
 import platform
 import cv2
 

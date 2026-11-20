@@ -13,7 +13,7 @@ if not exist ".venv\Scripts\python.exe" (
     echo   Make it once, in this folder:
     echo       python -m venv .venv
     echo       .venv\Scripts\python -m pip install -r requirements.txt
-    echo       .venv\Scripts\python scripts\19_export_models.py
+    echo       .venv\Scripts\python scripts\13_export_models.py
     echo.
     pause
     exit /b 1

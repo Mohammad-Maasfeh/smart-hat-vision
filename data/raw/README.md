@@ -1,15 +1,15 @@
 # Downloads
 
-Already included and extracted: `stairs_mendeley/` and `stairs_roboflow/katti/`. Claude Code
-downloads MIT Indoor 67 itself. The second Roboflow set is optional. Keep each dataset in its own folder, extracted, as received.
+Already included and extracted: `stairs_mendeley/` and `stairs_roboflow/katti/`. `scripts/01_mit_full.py`
+downloads MIT Indoor 67. The second Roboflow set is optional. Keep each dataset in its own folder, extracted, as received.
 
 | Folder | Dataset | Link | Who |
 |---|---|---|---|
-| `data/raw/mit_indoor67/` (junction to `D:\<folder>\mit_indoor67`) | MIT Indoor 67 (rooms; place head + "no stairs"), 2.6 GB. MIT lives on D:, reached through the junction data/raw/mit_indoor67 | Hugging Face mirror: https://huggingface.co/datasets/Voxel51/IndoorSceneRecognition (the old MIT .tar link is dead) | `python scripts/00_mit_full.py` |
+| `data/raw/mit_indoor67/` (junction to `D:\<folder>\mit_indoor67`) | MIT Indoor 67 (rooms; place head + "no stairs"), 2.6 GB. MIT lives on D:, reached through the junction data/raw/mit_indoor67 | Hugging Face mirror: https://huggingface.co/datasets/Voxel51/IndoorSceneRecognition (the old MIT .tar link is dead) | `python scripts/01_mit_full.py` |
 | `data/raw/stairs_mendeley/` | Staircase Dataset (505 images: up 271, down 231, 3 without label file; those 3 were deleted on 2026-11-03, see results/removed_files.md, so 502 are left) | https://data.mendeley.com/datasets/7m97gp4yz9/2 | done, included |
 | `data/raw/stairs_roboflow/katti/` | Roboflow "Stairs" by katti, 516 images (up 115, down 75, 322 no direction), CC BY 4.0 | https://universe.roboflow.com/katti/stairs-5yily | done, included |
 | `data/raw/stairs_roboflow/staircaseclassify/` | Roboflow "up-down" v1 (folder format: upstair / downstair), 1 523 images, CC BY 4.0 | https://universe.roboflow.com/staircaseclassify/up-down | done 2026-11-03 (folder format, steps below) |
-| `data/raw/places365/` (junction to `D:\<folder>\places365`) | Places365 validation set, small 256 px (36 500 photos, 100 per category), 1.1 GB on D: (the two downloaded tar files are kept) | http://places2.csail.mit.edu/ | `python scripts/00_places365.py` |
+| `data/raw/places365/` (junction to `D:\<folder>\places365`) | Places365 validation set, small 256 px (36 500 photos, 100 per category), 1.1 GB on D: (the two downloaded tar files are kept) | http://places2.csail.mit.edu/ | `python scripts/02_places365.py` |
 
 ## The MIT and Places365 junctions
 MIT lives on D:, reached through the junction data/raw/mit_indoor67; Places365 the same way through

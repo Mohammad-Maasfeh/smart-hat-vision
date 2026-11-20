@@ -6,7 +6,8 @@ Why: Windows **Smart App Control** (Windows Security -> App & browser control) o
 files run if Microsoft already trusts them. PyTorch's CUDA file `torch_cuda.dll` is unsigned and
 blocked (`OSError: [WinError 4551] An Application Control policy has blocked this file`), in both
 torch 2.14.1+cu126 and 2.7.1+cu126. The GPU and driver (546.30, CUDA 12.3) are fine. Smart App
-Control has no "allow this file" list, so it is all or nothing. Details: results/benchmark.md.
+Control has no "allow this file" list, so it is all or nothing. Details: the benchmark of 2026-11-03
+(removed at the v1.0 cleanup, still in git: `git show 029da42:results/benchmark.md`).
 
 **The live app on the GPU (2026-11-17), optional: DirectML.** The app runs its networks (YOLO11n, DINOv2) with
 onnxruntime. On Windows `requirements.txt` installs `onnxruntime-directml`, which can use any DirectX 12 GPU and
@@ -35,8 +36,8 @@ Option 1, in PowerShell in the project folder, after turning Smart App Control o
     .venv\Scripts\python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 
 Expected: `True NVIDIA GeForce RTX 3050 Ti Laptop GPU`. Then change the two torch lines in
-`requirements.txt` to the `+cu126` versions and re-run `python scripts/00_setup_check.py`,
-`scripts/02_yolo_live.py` and `scripts/03_resnet_speed.py` for GPU numbers.
+`requirements.txt` to the `+cu126` versions and re-run `python scripts/00_setup_check.py` (it shows the torch
+device); the training scripts then use the GPU by themselves.
 Why cu126: the driver supports CUDA 12.3; cu12x builds run on any CUDA 12 driver, cu130 builds need a
 newer driver. (Not tested here, because Smart App Control blocked it.)
 
@@ -50,7 +51,7 @@ Option 3 (sketch, not tested). Once, in PowerShell: `wsl --install -d Ubuntu-24.
 
 Inside WSL, MIT is at `/mnt/d/<folder>/mit_indoor67` (set `mit_dir` to that when training there).
 
-## Rule for step 3 (while we are on the CPU)
+## Rule for the training (while we are on the CPU)
 
 1. **SVM baseline first** (frozen ResNet-18 features, cached once). It is cheap on the CPU.
 2. **Fine-tuning: freeze everything except `layer4` and the last layer (`fc`).** The early layers

@@ -1,9 +1,9 @@
 """The frozen network of both heads (2026-11-17): DINOv2 ViT-S/14 by Meta (Apache-2.0, github.com/facebookresearch/
 dinov2), a vision transformer trained without labels on 142 million photos. It turns a photo into 384 numbers (its
 "class token"); an SVM per head (stairs, place) decides from those 384 numbers. Chosen by 5-fold cross-validation
-(scripts/22_choose_model.py): much better than ResNet-18 on our hat-camera photos (results/accuracy.md).
-The SAME code prepares the photos for training (20, 22, 23) and the camera frames in the live app, and both run
-the same ONNX file with onnxruntime (made by scripts/19_export_models.py), so training and live use exactly the
+(scripts/14_choose_model.py): much better than ResNet-18 on our hat-camera photos (results/accuracy.md).
+The SAME code prepares the photos for training (14, 15, 17) and the camera frames in the live app, and both run
+the same ONNX file with onnxruntime (made by scripts/13_export_models.py), so training and live use exactly the
 same numbers."""
 from pathlib import Path
 import cv2
@@ -43,7 +43,7 @@ def cached_features(head, paths):
         if list(data["paths"]) == list(paths):
             return data["features"]
     if not ONNX_PATH.exists():
-        raise SystemExit(f"{ONNX_PATH.relative_to(ROOT)} is missing: run python scripts/19_export_models.py")
+        raise SystemExit(f"{ONNX_PATH.relative_to(ROOT)} is missing: run python scripts/13_export_models.py")
     print(f"computing {NAME} features of {len(paths)} photos (CPU, a few minutes) ...", flush=True)
     session = open_model(ONNX_PATH)
     feats = np.stack([features(session, cv2.imread(str(ROOT / p))) for p in paths])

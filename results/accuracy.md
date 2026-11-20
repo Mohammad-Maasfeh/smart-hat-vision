@@ -5,9 +5,9 @@ Dates: v1 2026-11-11 (QU photos + retrain), v2 2026-11-12 (safety-first stairs +
 SVM per head; speak thresholds at precision 0.90, stairs down 0.85). 2026-11-19: **Version C** (hand-made features
 + SVM, no deep learning) compared with the others, and **overfitting checks** (both below; the app is unchanged). Trained and tested on the **CPU**, plugged
 in. Data: `data/processed/<head>_manifest.csv`, public photos (team-checked) plus our QU hat-camera photos (the
-same photos as v1 to v3). Scripts: `19_export_models.py` (DINOv2 to ONNX), `22_choose_model.py` (choices, 5-fold
-cross-validation), `20_train_svm.py`, `21_finetune.py`, `23_evaluate.py` (numbers in `results/<head>_metrics.json`),
-`25_qu_mistakes.py`, `30_eval_stair_lines.py` (the classic detector).
+same photos as v1 to v3). Scripts: `13_export_models.py` (DINOv2 to ONNX), `14_choose_model.py` (choices, 5-fold
+cross-validation), `15_train_svm.py`, `16_finetune.py`, `17_evaluate.py` (numbers in `results/<head>_metrics.json`),
+`18_qu_mistakes.py`, `19_eval_stair_lines.py` (the classic detector).
 
 ## Summary (test photos only, the kept model: DINOv2 + SVM; the % = photos whose top answer is right)
 
@@ -33,8 +33,9 @@ from one restroom and five staircases (95 % uncertainty about +-20 points). What
 
 **Honest reporting.** The QU test set has now been looked at four times (v1, v2, v3, v4). Every choice of v4 was
 made by cross-validation on train + val, never by a test set. But the switch to DINOv2 was decided by the team
-after the investigation of 2026-11-16 (`results/improvement_plan.md`), which showed the cross-validation AND the
-test numbers of DINOv2 (`scripts/bench/judge_test.py`); the cross-validation alone already preferred DINOv2 by far
+after the investigation of 2026-11-16 (`results/improvement_plan.md`, removed at the v1.0 cleanup, still in git:
+`git show 029da42:results/improvement_plan.md`), which showed the cross-validation AND the test numbers of DINOv2
+(`scripts/bench/judge_test.py`, also removed at v1.0); the cross-validation alone already preferred DINOv2 by far
 (below). The test numbers above are exactly the ones of the investigation. The unbiased test is still to come:
 the "final" split from the team's new videos, which nobody looks at before the end.
 
@@ -47,7 +48,7 @@ the "final" split from the team's new videos, which nobody looks at before the e
 | **DINOv2 ViT-S/14, frozen, + SVM (kept)** | **98.0 % / 97.5 % / 97.7 %** | **93.9 % / 91.5 % / 93.0 %** | 73 |
 
 Stairs as two classes (up + down = "stairs", none), the classic stair-line detector of `src/scratch/` (our
-from-scratch Hough transform, no learning) against the three models (`30_eval_stair_lines.py`,
+from-scratch Hough transform, no learning) against the three models (`19_eval_stair_lines.py`,
 `results/from_scratch.md`):
 
 | model | public test (102): accuracy / up found / down found | QU test (119): accuracy / up found / down found |
@@ -70,7 +71,7 @@ from-scratch Hough transform, no learning) against the three models (`30_eval_st
 
 The course instructor's suggestion: no network at all. Every feature is our own code in plain NumPy
 (`src/scratch/`, checked against OpenCV / scikit-image in `tests/test_scratch.py`, all 25 checks PASS), joined into
-one vector per photo (`src/models/version_c.py`), then an SVM per head (`scripts/26_version_c.py`). **Not used by
+one vector per photo (`src/models/version_c.py`), then an SVM per head (`scripts/21_version_c.py`). **Not used by
 the app** (the app still runs DINOv2 + SVM).
 
 What each feature is, in one sentence:
@@ -89,18 +90,18 @@ What each feature is, in one sentence:
 
 ![Version C's features of one QU stairs photo](version_c_features.png)
 
-*One QU staircase (train split) through Version C's own code (`scripts/32_version_c_figure.py`): the thirds, our
+*One QU staircase (train split) through Version C's own code (`scripts/22_version_c_figure.py`): the thirds, our
 Sobel edges, the HOG cells, the Hough lines (15 found, 9 real edges kept: the gaps grow toward the bottom, trend
 +2.9, as for steps going up seen from below), the HSV histograms of the whole picture and each third, and the line
 features per third: 2 113 numbers for the SVM.*
 
-**Chosen fairly**: the same train / val / test splits, the same 5 folds and inner val splits as 22 (22's own
-functions; checked: the DINOv2 SVM computed by 26 gives exactly 22's saved held-out probabilities, difference 0),
+**Chosen fairly**: the same train / val / test splits, the same 5 folds and inner val splits as 14 (14's own
+functions; checked: the DINOv2 SVM computed by 21 gives exactly 14's saved held-out probabilities, difference 0),
 the same scores and rules. Versions: 4 feature sizes (HOG cells 16 or 32 px x 8 or 16 bins per H / S / V
 histogram, `version_c` in `config/train.yaml`) x QU weight 1 / 3; kernel (linear / RBF) and C chosen on the inner
 val split of every fold. Never the test set.
 
-| head | Version C version kept (best on the QU held-out photos) | features | CV accuracy (QU) | CV score of 22's rule (3) | 22's rule (3) keeps |
+| head | Version C version kept (best on the QU held-out photos) | features | CV accuracy (QU) | CV score of 14's rule (3) | 14's rule (3) keeps |
 |---|---|---|---|---|---|
 | stairs | HOG 16 px, 16 bins, QU weight 1; RBF, C = 10 | 2 113 | 0.782 (0.728) | down spoken 34 of 166 (QU 4 of 32) | DINOv2 SVM (149; fine-tuned 127, ResNet-18 SVM 82) |
 | place | HOG 32 px, 16 bins, QU weight 3; RBF, C = 10 | 673 | 0.594 (0.667) | macro F1 0.563 | DINOv2 SVM (0.947; fine-tuned 0.856, ResNet-18 SVM 0.834) |
@@ -152,7 +153,7 @@ slow part, the Hough lines, could be shared).
 
 ![Version C's most confident QU test mistakes](version_c_mistakes.jpg)
 
-## Overfitting checks (2026-11-19, `scripts/27_overfitting.py`, all numbers in `results/overfitting.json`)
+## Overfitting checks (2026-11-19, `scripts/23_overfitting.py`, all numbers in `results/overfitting.json`)
 
 For Version C and for DINOv2 + SVM, both heads. The SVMs are trained again in memory only, with the settings of
 the final models; nothing the app uses was changed.
@@ -218,7 +219,7 @@ public 79.4 % (79.4), stairs QU 77.8 % (79.8), rooms QU 67.6 % (68.3).
 1. **A new model compared**: an SVM on the frozen features of **DINOv2 ViT-S/14** (Meta, 2023; trained without
    labels on 142 million photos; Apache-2.0, `docs/datasets.md`), next to the SVM on frozen ResNet-18 features and
    the fine-tuned ResNet-18. One DINOv2 pass gives 384 features for both heads; an SVM per head decides.
-   `22_choose_model.py` uses the same folds, scores and rules as v3. The fine-tuned versions were not trained again
+   `14_choose_model.py` uses the same folds, scores and rules as v3. The fine-tuned versions were not trained again
    (`--reuse-finetuned`): their held-out probabilities of v3 (the same photos and folds) were scored again with the
    new speak targets (195 + 69 min of CPU saved).
 2. **Speak thresholds** at precision **0.90** for every class and **0.85 for stairs down** (missing it is the
@@ -228,7 +229,7 @@ public 79.4 % (79.4), stairs QU 77.8 % (79.8), rooms QU 67.6 % (68.3).
    features are computed with the same ONNX file, so training and live use exactly the same numbers
    (`tests/test_app.py heads`: the app gives the training path's probabilities on 80 test photos, difference 2e-16).
 
-## Model choice v4 (`22_choose_model.py`, 5-fold cross-validation on train + val)
+## Model choice v4 (`14_choose_model.py`, 5-fold cross-validation on train + val)
 
 Stairs: 1 033 train + val photos, 114 QU (32 QU down). Each version gets its own speak thresholds (up / down) at the
 v4 targets; "down spoken" = real down photos the voice says "down" at them.
@@ -360,7 +361,7 @@ corridors without stairs) and 15 places for the place head. A place is entirely 
 1. **QU elevators and restrooms**: the place mistakes on QU are all in the one elevator and the one restroom we
    have; office and other have no QU photos. The team's videos (5 to 10 elevators, 2 to 3 restrooms) are the fix.
 2. **The final test**: new staircases and rooms from the videos go partly to the "final" split, the first QU test
-   nobody has looked at (`scripts/11_frames_from_video.py`).
+   nobody has looked at (`scripts/05_frames_from_video.py`).
 3. Two QU down photos are still silent (stairA, stairJ); one QU up photo is said "down" (stairJ).
 4. **Is QU classD the same lecture room as classA?** (2026-11-19, leak check) If it is, classD's 11 photos must move
    to train (or classA to test) in `config/qu_split.yaml`; left out, the QU numbers change by at most 2 points

@@ -1,4 +1,4 @@
-"""Shared dataset code for step 2 (scripts 04 to 10): where the images come from, how every image is
+"""Shared dataset code of the data scripts (04 to 12): where the images come from, how every image is
 opened, and the CSV files written by the human tools (stairs labels, photo review, team review)."""
 import csv
 import json
@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 RAW = ROOT / "data" / "raw"
 PROCESSED = ROOT / "data" / "processed"
 QU_DIR = ROOT / "data" / "qu_photos"
-MANUAL_LABELS = RAW / "stairs_manual_labels.csv"     # stairs pool labels: 06_label_stairs.py / 08_team_review.py
+MANUAL_LABELS = RAW / "stairs_manual_labels.csv"     # stairs pool labels: 06_label_stairs.py / 10_team_review.py
 MANUAL_COLUMNS = ["file", "label", "model_says", "unsure", "decided_by"]
-REJECTED = PROCESSED / "rejected.csv"               # photos marked wrong: 07_review.py, 08_team_review.py
+REJECTED = PROCESSED / "rejected.csv"               # photos marked wrong: 09_review.py, 10_team_review.py
 REJECTED_COLUMNS = ["path", "head", "label", "reason", "decided_by"]
-REVIEWED = PROCESSED / "reviewed.csv"               # photos a human has checked: 07_review.py, 08_team_review.py
-SUSPECT_REVIEW = PROCESSED / "suspect_review.csv"   # Claude's verdict on the step-3 suspects, 08_team_review.py
+REVIEWED = PROCESSED / "reviewed.csv"               # photos a human has checked: 09_review.py, 10_team_review.py
+SUSPECT_REVIEW = PROCESSED / "suspect_review.csv"   # Claude's verdict on the step-3 suspects, 10_team_review.py
 SUSPECT_COLUMNS = ["path", "head", "label", "claude_says", "model_says", "p_label", "decided_by"]
-# decided_by: claude_suggested (not checked yet), human_confirmed / human_rejected (team review, 08),
+# decided_by: claude_suggested (not checked yet), human_confirmed / human_rejected (team review, 10),
 # human_labelled (typed in 06_label_stairs.py). Only labels a human gave or confirmed are used.
 HUMAN_OK = ("human_confirmed", "human_labelled")
 HEAD_CLASSES = {"stairs": ["up", "down", "none"],
@@ -179,7 +179,7 @@ def suspect_rejections(count_claude_suggested=False):
 
 
 def split_group(row):
-    """The unit a split (05_make_splits.py) or a cross-validation fold (22_choose_model.py) never cuts in two:
+    """The unit a split (08_make_splits.py) or a cross-validation fold (14_choose_model.py) never cuts in two:
     - a QU photo: its whole place (QU photos are split by place)
     - a Mendeley WhatsApp photo "IMG-<date>-WA<n>": the whole series of that date (shots of the same staircase)
     - any other photo: its duplicate / near-copy group (dup_group)"""
@@ -192,8 +192,8 @@ def split_group(row):
 
 
 def train_val_id(manifest):
-    """Short fingerprint of the train + val photos of a manifest: 23_evaluate.py checks with it that the
-    model choice of 22_choose_model.py was made on the same photos."""
+    """Short fingerprint of the train + val photos of a manifest: 17_evaluate.py checks with it that the
+    model choice of 14_choose_model.py was made on the same photos."""
     paths = sorted(r["path"] for r in manifest if r["split"] in ("train", "val"))
     return hashlib.md5("\n".join(paths).encode()).hexdigest()[:12]
 

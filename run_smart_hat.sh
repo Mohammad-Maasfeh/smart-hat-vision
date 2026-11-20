@@ -22,13 +22,13 @@ if [ ! -x .venv/bin/python ]; then
     fail "Cannot start: the project's Python environment .venv is missing. Make it once, in this folder:
       sudo apt install python3-venv python3-tk espeak-ng alsa-utils
       python3 -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
-      .venv/bin/python scripts/19_export_models.py"
+      .venv/bin/python scripts/13_export_models.py"
 fi
 
 # 2. the camera, or the test video
 if [ "$1" = "--video" ]; then
     [ -f data/demo/demo_walk.mp4 ] || fail "Cannot start: data/demo/demo_walk.mp4 is missing.
-  Make it once:  .venv/bin/python scripts/33_demo_video.py"
+  Make it once:  .venv/bin/python scripts/26_demo_video.py"
     .venv/bin/python app.py --video data/demo/demo_walk.mp4 \
         || fail "The Smart Hat stopped with a problem: read the message above (a model missing? README.md)."
 else

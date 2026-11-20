@@ -1,5 +1,5 @@
 """
-Step 5: checks of the live app's own code (the from-scratch lecture functions have tests/test_scratch.py).
+Checks of the live app's own code (the from-scratch lecture functions have tests/test_scratch.py).
 Each check prints PASS or FAIL and what it measured; every row must say PASS.
   yolo     our YOLO11n runner (src/app/yolo.py) against Ultralytics with the same ONNX file, on 60 test photos
            (public + QU test splits of the place head: rooms with chairs, tables, people): the same objects
@@ -50,22 +50,28 @@ def check_yolo():
     """The same objects as Ultralytics: same class, confidence within 0.01, box corners within 2 pixels."""
     from ultralytics import YOLO
     from src.app.yolo import detect, load_yolo
+    # the same ONNX file twice: our runner (src/app/yolo.py) and Ultralytics' own
     path = ROOT / CFG["yolo_onnx"]
     ours = load_yolo(path)
+    # the class numbers of the objects the app uses (keep_classes in config/app.yaml)
     keep = [i for i, name in ours["names"].items() if name in CFG["keep_classes"]]
     theirs = YOLO(str(path), task="detect")
-    width, height = ours["size"]
+    width, height = ours["size"]                     # input size of the network (Ultralytics wants [height, width])
+    # objects counted, the largest differences so far, photos where the objects are not the same
     total, worst_box, worst_conf, different = 0, 0.0, 0.0, 0
     for frame in test_photos():
+        # both, highest confidence first: ours as (x1, y1, x2, y2, conf, name), Ultralytics' as (box, conf, name)
         a = sorted(detect(ours, frame, CFG["yolo_conf"], keep, CFG["yolo_iou"]), key=lambda o: -o[4])
         r = theirs(frame, imgsz=[height, width], conf=CFG["yolo_conf"], iou=CFG["yolo_iou"], classes=keep,
                    device="cpu", verbose=False)[0]
         b = sorted(zip(r.boxes.xyxy.numpy().tolist(), r.boxes.conf.numpy().tolist(),
                        [r.names[int(k)] for k in r.boxes.cls.numpy()]), key=lambda o: -o[1])
         total += len(b)
+        # another number of objects or another class: the photo counts as different (its boxes are not compared)
         if len(a) != len(b) or any(x[5] != y[2] for x, y in zip(a, b)):
             different += 1
             continue
+        # the same objects: the largest box corner difference (pixels) and confidence difference so far
         for x, y in zip(a, b):
             worst_box = max(worst_box, float(np.abs(np.array(x[:4]) - np.array(y[0])).max()))
             worst_conf = max(worst_conf, abs(x[4] - y[1]))
@@ -109,45 +115,50 @@ def check_voice():
     """Errors are logged and retried, a dead thread restarts, an urgent message stops a long one."""
     import threading
     from src.app import speech
-    quiet_voice()
+    quiet_voice()                                    # volume 0: the test must not talk
+    # the real speak_once (put back at the end), the error lines the thread logs, the messages really spoken
     real_speak, lines, spoken = speech.speak_once, [], []
 
     def wait_until(condition, seconds):
+        """Wait until condition() is true, at most `seconds` (checked every 20 ms); returns whether it is true."""
         t0 = time.time()
         while not condition() and time.time() - t0 < seconds:
             time.sleep(0.02)
         return condition()
 
     # 1. the first try fails (like a DLL blocked by Windows), the second works
-    fails = {"left": 1}
+    fails = {"left": 1}                              # a dict, so flaky() can change it
 
     def flaky(text, stop_now=None):
+        """A fake speak_once: fails while fails["left"] > 0 (like a file blocked by Windows), then speaks for real."""
         if fails["left"]:
             fails["left"] -= 1
             raise OSError("[WinError 4551] An Application Control policy has blocked this file")
         spoken.append(text)
         real_speak(text, stop_now)
-    speech.speak_once = flaky
+    speech.speak_once = flaky                        # from now on the speech thread calls flaky
     say, voice = speech.start_speaker(log=lines.append)
     say("corridor")
+    # passed: "corridor" spoken on the second try, the error cleared again, exactly one error line logged
     retried = wait_until(lambda: spoken == ["corridor"] and voice["error"] is None and len(lines) == 1, 10)
     # 2. both tries fail: the error stays visible (voice["error"]) until a message works again
     fails["left"] = 2
     say("classroom")
+    # both tries logged (error lines 2 and 3), and the error stays in voice["error"]
     failed = wait_until(lambda: voice["error"] is not None and len(lines) == 3, 10)
-    say("office")
+    say("office")                                    # flaky works again: fails["left"] is 0 now
     recovered = wait_until(lambda: spoken[-1:] == ["office"] and voice["error"] is None, 10)
     # 3. the thread dies (an error that is not an Exception): the next say() starts a new thread
     def dies(text, stop_now=None):
         raise SystemExit("thread killed")
     speech.speak_once = dies
-    say("bathroom")
+    say("bathroom")                                  # the worker does not catch SystemExit: the thread ends
     dead = wait_until(lambda: not voice["thread"].is_alive(), 5)
-    speech.speak_once = flaky
-    say("elevator")
+    speech.speak_once = flaky                        # speaking works again, for the new thread
+    say("elevator")                                  # this say() must find the dead thread and start a new one
     restarted = wait_until(lambda: spoken[-1:] == ["elevator"], 10) and any("started again" in x for x in lines)
     # 4. urgent: a long message is stopped by "stairs going down" (real engine, volume 0)
-    starts = {}
+    starts = {}                                      # message -> start time, message + " end" -> end time
 
     def timed(text, stop_now=None):
         starts[text] = time.perf_counter()
@@ -156,12 +167,13 @@ def check_voice():
     speech.speak_once = timed
     long_text = "person ahead, this is a long message that takes about four seconds to say"
     say(long_text)
-    wait_until(lambda: long_text in starts, 5)
-    time.sleep(0.6)
+    wait_until(lambda: long_text in starts, 5)       # the long message has started
+    time.sleep(0.6)                                  # let it speak for a moment, then the urgent message
     t_urgent = time.perf_counter()
     say("stairs going down", urgent=True)
     wait_until(lambda: "stairs going down end" in starts, 10)
-    speech.speak_once = real_speak
+    speech.speak_once = real_speak                   # put the real function back
+    # how long the urgent message waited, and how long the long message played (1e9 = it never happened)
     delay = starts.get("stairs going down", 1e9) - t_urgent
     long_took = starts.get(long_text + " end", 1e9) - starts.get(long_text, 0)
     report("voice", retried and failed and recovered and dead and restarted and delay < 1.0,
@@ -205,7 +217,7 @@ def check_startup():
     except RuntimeError as e:
         missing = str(e)
     hint = why(OSError("[WinError 4551] An Application Control policy has blocked this file"))
-    ok = not libraries and voice is None and "19_export_models.py" in missing and "start the app again" in hint
+    ok = not libraries and voice is None and "13_export_models.py" in missing and "start the app again" in hint
     report("startup", ok, f"libraries: {libraries or 'all load'}; voice: {voice or 'starts'}; missing model -> "
                           f"'{missing[:110]}...'; blocked file -> '...{hint[-75:]}'")
 
@@ -220,23 +232,27 @@ def check_camera_size():
 
 def check_heads():
     """The live app's heads (src/models/heads.py: one DINOv2 pass, then each SVM) give the same probabilities as
-    the training / evaluation path (cached DINOv2 features + svm_probs, as 22 / 23) on 40 test photos per head."""
+    the training / evaluation path (cached DINOv2 features + svm_probs, as 14 / 17) on 40 test photos per head."""
     import joblib
     from src.dataset import HEAD_CLASSES
     from src.models import backbone
     from src.models.heads import load_heads, svm_file
     from src.models.train import svm_probs
-    session, heads, _ = load_heads()
-    worst, same, total = 0.0, 0, 0
+    session, heads, _ = load_heads()                 # the live app's way (on the CPU)
+    worst, same, total = 0.0, 0, 0                   # largest difference, same answer, photos checked
     for head in ("stairs", "place"):
         manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
+        # every 5th test photo of the head, at most 40
         rows = [r for r in manifest if r["split"] == "test"][::5][:40]
+        # the training way: the cached DINOv2 features of ALL the head's photos, the row of each photo, the saved SVM
         all_feats = backbone.cached_features(head, [r["path"] for r in manifest])
         index = {r["path"]: i for i, r in enumerate(manifest)}
         svm = joblib.load(svm_file(head, "DINOv2 SVM"))["model"]
         for r in rows:
+            # live: read the photo and run DINOv2 + the SVM now; train: the cached features + svm_probs
             live = heads[head](backbone.features(session, cv2.imread(str(ROOT / r["path"]))))
             train = svm_probs(svm, all_feats[index[r["path"]]][None], HEAD_CLASSES[head])[0]
+            # compare: the largest probability difference, and the same top class or not
             worst = max(worst, float(np.abs(live - train).max()))
             same += int(live.argmax() == train.argmax())
             total += 1

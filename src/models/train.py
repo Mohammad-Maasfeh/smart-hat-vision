@@ -1,4 +1,4 @@
-"""Training code shared by scripts 20 (SVM), 21 (fine-tuning) and 22 (5-fold cross-validation), so the
+"""Training code shared by scripts 14 (5-fold cross-validation), 15 (SVM) and 16 (fine-tuning), so the
 cross-validation trains both models exactly like the real training runs. Settings: config/train.yaml."""
 import time
 import cv2
@@ -135,27 +135,33 @@ def finetune(train_photos, train_labels, val_photos, val_labels, classes, cfg, s
     with max_minutes, a run that would take longer stops (SystemExit, nothing saved).
     Returns (model with the weights of the best epoch, best epoch, best val accuracy, history, class weights)."""
     torch.manual_seed(seed)                          # same start every time
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(seed)                # the shuffled order of the train photos in every epoch
+    # class weights: rare classes count more in the loss; extra_class_weight lets a class (e.g. down) count even more
     n_classes = len(classes)
     weights = class_weights(train_labels, n_classes) * np.array(
         [cfg["extra_class_weight"].get(c, 1.0) for c in classes])
 
     # ResNet-18 with a new last layer; only train_layers learn
     model = load_resnet18()
-    model.fc = torch.nn.Linear(512, n_classes)
+    model.fc = torch.nn.Linear(512, n_classes)       # 512 features in, one score per class out
+    # a weight learns only if its layer (first part of its name: "layer4.0.conv1.weight" -> "layer4") is in train_layers
     for name, p in model.named_parameters():
         p.requires_grad = name.split(".")[0] in cfg["train_layers"]
     learn = [p for p in model.parameters() if p.requires_grad]
     log(f"learning {sum(p.numel() for p in learn):,} of {sum(p.numel() for p in model.parameters()):,} weights")
+    # AdamW changes only the learning weights; the loss counts each class with its class weight
     optimizer = torch.optim.AdamW(learn, lr=cfg["lr"], weight_decay=cfg["weight_decay"])
     loss_fn = torch.nn.CrossEntropyLoss(weight=torch.tensor(weights, dtype=torch.float32))
 
+    # the best epoch so far (val accuracy, val loss, a copy of its weights, its number) and epochs since it got better
     history, best_acc, best_loss, best_state, best_epoch, waited = [], -1.0, 1e9, None, 0, 0
     for epoch in range(1, cfg["epochs"] + 1):
+        # one epoch: learn on the train photos (shuffled, augmented), then score the val photos (no learning)
         t0 = time.time()
         train_loss, train_acc = run_epoch(model, train_photos, train_labels, True, optimizer, loss_fn, rng, cfg)
         val_loss, val_acc = run_epoch(model, val_photos, val_labels, False, None, loss_fn, rng, cfg)
         secs = time.time() - t0
+        # keep this epoch's numbers (16 saves them and draws the learning curves) and print them
         history.append({"epoch": epoch, "train_loss": round(train_loss, 4), "train_acc": round(train_acc, 4),
                         "val_loss": round(val_loss, 4), "val_acc": round(val_acc, 4), "seconds": round(secs, 1)})
         log(f"epoch {epoch:2d}: train loss {train_loss:.3f} acc {train_acc:.3f} | "
@@ -175,13 +181,15 @@ def finetune(train_photos, train_labels, val_photos, val_labels, classes, cfg, s
             better = val_acc > best_acc or (val_acc == best_acc and val_loss < best_loss)
         if better:
             best_acc, best_loss, best_epoch, waited = val_acc, val_loss, epoch, 0
+            # a COPY of the weights (clone): the model's own weights keep changing in the next epochs
             best_state = {k: v.clone() for k, v in model.state_dict().items()}
         else:
-            waited += 1
+            waited += 1                              # one more epoch without a better score
             if waited >= cfg["patience"]:
                 log(f"early stop: no better {cfg['stop_on'].replace('_', ' ')} for {cfg['patience']} epochs")
                 break
 
+    # back to the weights of the best epoch (not the last one)
     model.load_state_dict(best_state)
     return model, best_epoch, best_acc, history, weights
 

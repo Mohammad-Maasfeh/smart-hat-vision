@@ -19,13 +19,13 @@ python app.py --images <folder>    photos, each held image_hold_frames (40) fram
 ```
 obstacles: YOLO11n models/yolo11n.pt (COCO, 15 classes kept)
 stairs head: SVM, models/stairs_svm.joblib (trained 2026-11-07 19:39); chosen by results/stairs_metrics.json
-             (round 2, val accuracy), because no results/stairs_choice.json (run 22_choose_model.py --head stairs)
+             (round 2, val accuracy), because no results/stairs_choice.json (run 14_choose_model.py --head stairs)
 place head:  SVM, models/place_svm.joblib (trained 2026-11-07 19:44); chosen by results/place_metrics.json
-             (round 2, val accuracy), because no results/place_choice.json (run 22_choose_model.py --head place)
+             (round 2, val accuracy), because no results/place_choice.json (run 14_choose_model.py --head place)
 ```
 
-- The app reads the same model choice as `23_evaluate.py` (`src/models/heads.py`). After tomorrow's
-  `22_choose_model.py` it takes the cross-validated choice; until then, the round-2 models (SVM for both heads).
+- The app reads the same model choice as `17_evaluate.py` (`src/models/heads.py`). After tomorrow's
+  `14_choose_model.py` it takes the cross-validated choice; until then, the round-2 models (SVM for both heads).
 - Every head runs with **onnxruntime**: about twice as fast as PyTorch on our CPU (12.7 ms against 27.4 ms per
   ResNet-18 pass). The SVM heads use an ONNX copy of the frozen ImageNet ResNet-18 (`models/resnet18_features.onnx`,
   made automatically the first time). Check against the PyTorch path on all test photos: same answer for 148 of
@@ -367,7 +367,7 @@ down". Changes (src/app/decide.py, settings in config/app.yaml):
 | "too dark" | once per 30 s | once per **60 s** |
 | screen | the stable answers | every answer with its % (averaged), marked when certain; boxes grey (too weak), orange, red (ahead and close) |
 
-**Speak thresholds** (scripts/22_choose_model.py `--thresholds-only`, from the held-out predictions of the 5-fold
+**Speak thresholds** (scripts/14_choose_model.py `--thresholds-only`, from the held-out predictions of the 5-fold
 cross-validation of the kept models, never the test set): per class the smallest probability at which a spoken
 message is right on at least 95 % of the held-out photos (`speak_min_precision` in config/train.yaml). "Silent" =
 real photos of the class the voice says nothing about; "as another class" = a wrong message.
@@ -520,7 +520,8 @@ could warn on the screen, and once by voice, when it is too slow for the stairs 
 
 ### Final version before the camera test (2026-11-17): speed, no silent failures, DINOv2
 
-The team's decisions on `results/improvement_plan.md` were implemented one step at a time, each tested and
+The team's decisions on `results/improvement_plan.md` (removed at the v1.0 cleanup, still in git:
+`git show 029da42:results/improvement_plan.md`) were implemented one step at a time, each tested and
 committed: step 1 YOLO11n as ONNX at 416 x 256 and onnxruntime spinning off (30a5dd6); step 2 no silent failures
 (1d225fa); step 3 DINOv2 + an SVM per head, speak thresholds at precision 0.90 / down 0.85 (32353e6,
 `results/accuracy.md`); step 4 optional GPU with DirectML (ddff9ab); step 6 the threaded app (a4e6919); step 5
@@ -541,7 +542,7 @@ model loop's frames; the place head runs on the same frames, YOLO on every 2nd).
 | stairs answers per s (whole run) | 13.3 / 13.2 | 29.9 / 29.9 (every frame) | 11.4 / 11.7 | 29.8 / 29.9 (every frame) |
 | lowest 2 s status line | 10.9 / 11.7 | 29.4 / 29.5 | 8.9 / 11.0 | 29.4 / 29.0 |
 | reaction to the down staircase at 63 s | 0.46 / 0.39 s | 0.32 / 0.32 s | 0.36 / 0.32 s | 0.30 / 0.31 s |
-| before (2026-11-16, the app of then, `improvement_plan.md`) | 10.3 FPS screen, 10.3 answers, 0.66 s | - | 6.6 FPS screen, 6.6 answers, 1.01 s | - |
+| before (2026-11-16, the app of then) | 10.3 FPS screen, 10.3 answers, 0.66 s | - | 6.6 FPS screen, 6.6 answers, 1.01 s | - |
 
 - The screen now shows every camera frame (about 30 FPS) on the CPU and the GPU, also on battery.
 - On the GPU the models answer on every camera frame: **the camera is the limit** (the hat camera gave 15.2 FPS in
@@ -570,7 +571,7 @@ model loop's frames; the place head runs on the same frames, YOLO on every 2nd).
 | hat slow | test video, every frame made 0.4 s slower after 10 s | "hat slow" said 1 to 2 s later, "HAT SLOW" on the screen while it lasted |
 | voice error | the speech engine failing once, twice, the thread dying (made-up errors) | logged; retried with a fresh engine; "VOICE FAILED" while it fails; a dead thread started again |
 | "stairs going down" interrupts | a 4 s message, then "stairs going down" | the long message stopped, "down" started 0.89 s after it was asked for (at the next word) |
-| start-up | every library, the voice, a missing model file, the Windows "blocked" error text | clear messages ("run python scripts/19_export_models.py", "start the app again") |
+| start-up | every library, the voice, a missing model file, the Windows "blocked" error text | clear messages ("run python scripts/13_export_models.py", "start the app again") |
 | GPU fails | a GPU number that does not exist | the models on the CPU, "GPU FAILED" shown |
 | GPU = CPU | 60 test photos | the same answers, probabilities within 5e-7 |
 
@@ -582,7 +583,7 @@ Thronmax, a planned walk).
 The Thronmax on the laptop, the charger unplugged, the camera standing still and facing a wall with some texture,
 the room light on. Text only: no frame or video was saved.
 
-**1. Camera speed** (`scripts/12_camera_fps.py --label bright`, opened exactly as the app opens it: DirectShow,
+**1. Camera speed** (`scripts/25_camera_fps.py --label bright`, opened exactly as the app opens it: DirectShow,
 1280 x 720, MJPG; 10 s per setting; `results/camera_fps_bright.json`):
 
 | setting (room light on) | camera FPS | gap between frames | brightness (0-255) | our light check |

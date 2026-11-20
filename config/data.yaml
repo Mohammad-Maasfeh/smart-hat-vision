@@ -1,17 +1,17 @@
-# Data settings (used by step 2 and 3 scripts)
+# Data settings (used by the data and training scripts)
 cap_stairs: 450           # max images per class, stairs head ("none" = size of the larger of up/down)
-cap_place: 350            # max images per class, place head (training also uses class weights, step 3)
+cap_place: 350            # max images per class, place head (training also uses class weights)
 long_side_px: 640         # shrink so the long side is this many pixels (smaller images are not enlarged)
 jpeg_quality: 95
 min_short_side_px: 200    # drop images smaller than this
 phash_max_distance: 4     # near-duplicate threshold
 near_copy_min_cosine: 0.95   # ResNet-18 feature similarity: crops / burst photos of the same scene = one group
-near_pair_check_cosine: 0.90 # only a check (09_dataset_report.py): train / val photos this close to a test photo
-qu_video_frames_per_s: 2   # 11_frames_from_video.py: frames taken from each second of a team video
+near_pair_check_cosine: 0.90 # only a check (11_dataset_report.py): train / val photos this close to a test photo
+qu_video_frames_per_s: 2   # 05_frames_from_video.py: frames taken from each second of a team video
 count_claude_suggested: false  # true = Claude's labels / suspect verdicts count before a human checked them
 only_checked_photos: true      # public photos are used only if a human checked them (data/processed/reviewed.csv,
                                # team review 2026-11-07); QU photos always count. To add NEW public photos:
-                               # false -> rebuild -> check them in 07_review.py -> true -> rebuild
+                               # false -> rebuild -> check them in 09_review.py -> true -> rebuild
 seed: 42
 public_test_fraction: 0.10      # 90 % train / 10 % test
 val_fraction_of_train: 0.10     # 10 % of train becomes validation
@@ -29,7 +29,7 @@ mit_dir: data/raw/mit_indoor67
 hf_home: 'D:\<folder>\hf_cache'     # Hugging Face cache; scripts set HF_HOME to this (change on Linux)
 
 # Places365 validation set, small 256 px (100 photos per category). Lives on D:, reached through the
-# junction data/raw/places365 (same as MIT). Download: python scripts/00_places365.py
+# junction data/raw/places365 (same as MIT). Download: python scripts/02_places365.py
 places365_dir: data/raw/places365
 places365_to_place:              # Places365 category -> our place class
   corridor: corridor

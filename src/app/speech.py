@@ -67,6 +67,7 @@ def start_speaker(log=print):
         voice["thread"].start()
 
     def say(text, urgent=False):
+        """Hand a message to the speech thread and return at once (the rules are in start_speaker's docstring)."""
         with lock:
             if not voice["thread"].is_alive():      # the thread died (should not happen): start a new one
                 log("VOICE ERROR: the speech thread had stopped, started again")

@@ -1,5 +1,5 @@
 """
-Step 4: check every from-scratch lecture function (src/scratch/) against OpenCV / scikit-image on 5 real
+Check every from-scratch lecture function (src/scratch/) against OpenCV / scikit-image on 5 real
 photos: an up and a down staircase (Mendeley), a corridor (MIT), a bathroom (Places365) and a frame from
 our webcam (1280x720, results/camera_test.jpg). Every function gets the SAME input as the library.
 Prints a markdown table (copied into results/from_scratch.md); every row must say PASS.
@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT))
 from src.app.config import load_config  # noqa: E402
 from src.scratch.binary import closing, dilate, erode, opening, otsu_threshold  # noqa: E402
 from src.scratch.color import light_level, rgb_to_hsv, to_gray  # noqa: E402
-from src.scratch.filters import conv2d, gaussian_blur, gaussian_kernel, median_filter, sobel  # noqa: E402
+from src.scratch.filters import conv2d, gaussian_blur, median_filter, sobel  # noqa: E402
 from src.scratch.geometry import angle_to_zone, normalize_brightness, pixel_to_angle, rotate  # noqa: E402
 from src.scratch.histograms import histogram  # noqa: E402
 from src.scratch.hog import hog  # noqa: E402

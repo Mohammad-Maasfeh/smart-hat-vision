@@ -1,10 +1,10 @@
 # Dataset report
 
-Date: 2026-11-15. Built with `scripts/04_build_dataset.py` and `scripts/05_make_splits.py`; settings in `config/data.yaml`.
+Date: 2026-11-15. Built with `scripts/07_build_dataset.py` and `scripts/08_make_splits.py`; settings in `config/data.yaml`.
 
 Rules: every photo EXIF-rotated, made 3-channel RGB, shrunk to a long side of 640 px (never enlarged), saved as JPEG quality 95; photos with a short side under 200 px dropped. Caps: stairs 450 per class ("none" = size of the larger of up/down), place 350 per class. Public split 90 / 10 train/test (stratified, seed 42, grouped by dup_group), then 10 % of train -> val. QU photos split by place.
 
-AI-assisted labelling, human-verified: Claude suggested the stairs pool labels and a verdict on the step-3 suspects; the team then checked every photo of the class folders (`scripts/08_team_review.py`). Only labels a human typed or confirmed are used, and only photos a human has checked.
+AI-assisted labelling, human-verified: Claude suggested the stairs pool labels and a verdict on the step-3 suspects; the team then checked every photo of the class folders (`scripts/10_team_review.py`). Only labels a human typed or confirmed are used, and only photos a human has checked.
 
 - photos checked by a human (`data/processed/reviewed.csv`): 2985
 - rejected photos (`data/processed/rejected.csv`), reason and who decided: {'team review (team)': 558, 'team review 2 (team)': 6}
@@ -15,7 +15,7 @@ AI-assisted labelling, human-verified: Claude suggested the stairs pool labels a
 
 ### Photos per class and split
 
-QU final = the final test set from new places (11_frames_from_video.py): counted here, never shown or scored before the end.
+QU final = the final test set from new places (05_frames_from_video.py): counted here, never shown or scored before the end.
 
 | class | train | val | test | public total | QU train | QU test | QU final |
 |---|---|---|---|---|---|---|---|
@@ -182,7 +182,7 @@ QU final = the final test set from new places (11_frames_from_video.py): counted
 
 - none: `data/raw/mit_indoor67/data/data_10/cpg_corridor.jpg` (too small: 191x191)
 
-### Class weights for step 3 (from the train split)
+### Class weights for the training (from the train split)
 
 | class | train photos | weight |
 |---|---|---|
@@ -198,7 +198,7 @@ QU final = the final test set from new places (11_frames_from_video.py): counted
 
 ### Photos per class and split
 
-QU final = the final test set from new places (11_frames_from_video.py): counted here, never shown or scored before the end.
+QU final = the final test set from new places (05_frames_from_video.py): counted here, never shown or scored before the end.
 
 | class | train | val | test | public total | QU train | QU test | QU final |
 |---|---|---|---|---|---|---|---|
@@ -698,7 +698,7 @@ QU final = the final test set from new places (11_frames_from_video.py): counted
 - other: `data/raw/mit_indoor67/data/data_11/gimnasio_26_17_altavista.jpg` (too small: 252x165)
 - other: `data/raw/mit_indoor67/data/data_11/gimnasio_24_15_altavista.jpg` (too small: 350x199)
 
-### Class weights for step 3 (from the train split)
+### Class weights for the training (from the train split)
 
 | class | train photos | weight |
 |---|---|---|

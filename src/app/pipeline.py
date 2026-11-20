@@ -1,4 +1,4 @@
-"""Step 5: the work on one frame: our from-scratch light check, YOLO11n obstacles, and the two heads (one DINOv2
+"""The work on one frame: our from-scratch light check, YOLO11n obstacles, and the two heads (one DINOv2
 pass gives the features for both SVMs, so both heads run on every frame). Settings: config/app.yaml."""
 import numpy as np
 
@@ -16,25 +16,31 @@ def load_models(cfg, device="cpu"):
     config/app.yaml). Returns (models, lines saying what was loaded).
     Every model also runs once on a grey test frame, so a model that does not load or run (missing file, a file
     blocked by Windows, a GPU that fails) raises a RuntimeError with a clear message at the start, not later."""
+    # a plain grey frame of the camera's size: only to see that every model runs (the answers are not used)
     test = np.full((cfg["height"], cfg["width"], 3), 128, np.uint8)
     gpu_index = cfg["gpu_index"]
+    # YOLO: load it, turn the class names of keep_classes into COCO class numbers, run it once
     try:
         yolo = load_yolo(ROOT / cfg["yolo_onnx"], device, gpu_index)
         name_to_id = {name: i for i, name in yolo["names"].items()}
         keep_ids = [name_to_id[name] for name in cfg["keep_classes"]]   # KeyError = typo in config
         detect(yolo, test, cfg["yolo_conf"], keep_ids, cfg["yolo_iou"])
     except Exception as e:
-        missing = "" if (ROOT / cfg["yolo_onnx"]).exists() else " (missing: run python scripts/19_export_models.py)"
+        # one clear message for any error; when the file is missing, also the command that makes it
+        missing = "" if (ROOT / cfg["yolo_onnx"]).exists() else " (missing: run python scripts/13_export_models.py)"
         raise RuntimeError(f"the obstacle model {cfg['yolo_onnx']} does not work{missing}: {why(e)}")
+    # the heads: DINOv2 and both SVMs, run once (one DINOv2 pass gives the features for both SVMs)
     try:
         session, heads, head_lines = load_heads(device, gpu_index)
         features = backbone.features(session, test)
         for predict in heads.values():
             predict(features)
     except Exception as e:
-        missing = "" if backbone.ONNX_PATH.exists() else " (missing: run python scripts/19_export_models.py)"
+        missing = "" if backbone.ONNX_PATH.exists() else " (missing: run python scripts/13_export_models.py)"
         raise RuntimeError(f"the stairs / place heads do not work{missing}: {why(e)}")
+    # everything process() needs in one dict; **heads adds the "stairs" and "place" predict functions
     models = {"yolo": yolo, "keep_ids": keep_ids, "backbone": session, "device": device, **heads}
+    # the start-up lines: printed, written to the --log file and shown under the video (app.py)
     yolo_text = (f"obstacles: YOLO11n {cfg['yolo_onnx']} (COCO, input {yolo['size'][0]} x {yolo['size'][1]}, "
                  f"{len(keep_ids)} classes kept)")
     where = f"networks on: {'the GPU (DirectML device ' + str(gpu_index) + ')' if device == 'gpu' else 'the CPU'}"

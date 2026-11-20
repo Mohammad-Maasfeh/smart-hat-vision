@@ -19,6 +19,7 @@ def frames(kind, value, cfg):
     kind "images": value = a folder; every photo (sorted by name) is in front of the "camera" for image_hold_s
                    seconds, images_fps times per second, so the time windows of the decision can work"""
     if kind == "camera":
+        # open the camera at the size of config/app.yaml; no camera at the start = stop with a clear message
         cap = open_camera(value, cfg["width"], cfg["height"])
         if not cap.isOpened():
             raise SystemExit(f"camera {value} does not open: change camera_index in config/app.yaml")
@@ -26,29 +27,32 @@ def frames(kind, value, cfg):
         try:
             while True:
                 ok, frame = cap.read()
+                # a good frame: give it to app.py (yield: we go on from here when app.py asks for the next frame)
                 if ok:
                     lost_since = None
                     yield frame, f"camera {value}"
                     continue
                 # failed read (cable moved, camera unplugged): try again, reopen it, never give up
                 now = time.time()
-                lost_since = lost_since or now
-                if now - lost_since > 0.5:
+                lost_since = lost_since or now       # keep the time of the FIRST failed read
+                if now - lost_since > 0.5:           # failing for 0.5 s: close and reopen the camera
                     cap.release()
                     cap = open_camera(value, cfg["width"], cfg["height"])
+                # app.py shows this text; after camera_retry_s it is "camera lost", which the voice also says (once)
                 lost = now - lost_since >= cfg["camera_retry_s"]
                 yield None, "camera lost" if lost else "camera: trying again"
-                time.sleep(0.1)
-        finally:
+                time.sleep(0.1)                      # a short pause, so a lost camera does not keep the CPU busy
+        finally:                                     # also when app.py stops asking: the camera is always freed
             cap.release()
 
     elif kind == "video":
         cap = cv2.VideoCapture(str(value))
         if not cap.isOpened():
             raise SystemExit(f"cannot open the video {value}")
+        # the video's own frame rate (30 when the file does not give one) and the start time
         fps, t0 = cap.get(cv2.CAP_PROP_FPS) or 30.0, time.time()
         try:
-            n = 0
+            n = 0                                    # the number of the frame, for the timing and the name
             while True:
                 ok, frame = cap.read()
                 if not ok:
@@ -62,14 +66,16 @@ def frames(kind, value, cfg):
             cap.release()
 
     else:
+        # a folder: every photo file in it (IMAGE_EXT: .jpg, .png, ...), sorted by name
         photos = sorted(p for p in Path(value).iterdir() if p.suffix.lower() in IMAGE_EXT)
         if not photos:
             raise SystemExit(f"no photos in {value}")
         for path in photos:
             frame = cv2.imread(str(path))
-            if frame is None:
+            if frame is None:                        # not a readable picture (a broken file)
                 print(f"cannot read {path.name}, skipped")
                 continue
+            # the same photo images_fps times per second for image_hold_s seconds, like a camera looking at it
             for _ in range(int(cfg["image_hold_s"] * cfg["images_fps"])):
                 time.sleep(1 / cfg["images_fps"])
                 yield frame, path.name

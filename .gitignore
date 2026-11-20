@@ -1,7 +1,5 @@
 # big or machine-specific files stay out of git
 .venv/
-# investigation (2026-11-16): the test environment, its downloads and test data; deleted at cleanup
-.venv_bench/
 models/*
 !models/.gitkeep
 data/raw/*
@@ -9,19 +7,24 @@ data/raw/*
 !data/raw/stairs_manual_labels.csv
 data/processed/*
 !data/processed/.gitkeep
-# human work from the labelling (06), review (07) and team review (08) tools: small, and it must not get lost
+# human work from the labelling (06), review (09) and team review (10) tools: small, and it must not get lost
 !data/processed/rejected.csv
 !data/processed/reviewed.csv
 !data/processed/suspect_review.csv
-# team review zips (08_team_review.py) and the returned ones: photos, not for git
-review/
+# photo packages: the team review zips (10_team_review.py) and the returned ones, qu_photos_ready.zip:
+# photos, not for git
+photo_packages/
 # privacy rule: our QU photos stay on the team's laptops, never on GitHub (folders stay, photos not)
 data/qu_photos/**/*.jpg
-# the team's hat-camera videos (11_frames_from_video.py): pictures, not for git
+# the team's hat-camera videos (05_frames_from_video.py): pictures, not for git
 data/qu_videos/
-# photo packages (e.g. qu_photos_ready.zip): photos, not for git
 *.zip
 __pycache__/
 *.pyc
-# the demo video (33_demo_video.py): made from QU test photos, not for git
+# the setup check's report (00_setup_check.py): different on every laptop
+results/setup_check.md
+# working pictures of 16_finetune.py (training curves) and 17_evaluate.py (photos to check): not in the report
+results/*_curves.png
+results/*_suspects.jpg
+# the demo video (26_demo_video.py): made from QU test photos, not for git
 data/demo/

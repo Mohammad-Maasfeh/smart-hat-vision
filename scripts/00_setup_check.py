@@ -1,5 +1,5 @@
 """
-Full setup check: is everything installed and working? Run it on every team laptop before step 2.
+Full setup check: is everything installed and working? Run it on every team laptop after the install.
 Prints PASS / WARN / FAIL per line and saves results/setup_check.md.
   PASS = works   WARN = works, but watch it (e.g. CPU busy with another program)   FAIL = broken
 
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]          # project folder
 sys.path.insert(0, str(ROOT))
 RAW = ROOT / "data" / "raw"
 TEST_IMAGE = ROOT / "results" / "camera_test.jpg"
-EXPECTED_STAIRS = {"stairs_mendeley": 502, "stairs_roboflow/katti": 516,   # image counts from step 0 (Mendeley:
+EXPECTED_STAIRS = {"stairs_mendeley": 502, "stairs_roboflow/katti": 516,   # image counts as downloaded (Mendeley:
                    "stairs_roboflow/staircaseclassify": 1523}                 # 3 without label deleted, see
                                                                               # results/removed_files.md)
 EXPECTED_MIT = 15620
@@ -74,19 +74,24 @@ def check_python():
 
 def check_packages():
     """Every package in requirements.txt must import; show its version."""
+    # pip name -> the name used after "import", where the two differ
     import_name = {"opencv-python": "cv2", "scikit-learn": "sklearn", "scikit-image": "skimage",
-                   "pillow": "PIL", "ImageHash": "imagehash", "PyYAML": "yaml"}
+                   "pillow": "PIL", "ImageHash": "imagehash", "PyYAML": "yaml", "onnxruntime-directml": "onnxruntime"}
     for line in (ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
-        line = line.split("#")[0].strip()
-        if "==" not in line:
+        line = line.split("#")[0].strip()           # drop a comment at the end of the line
+        if "==" not in line:                        # only the pinned lines "name==version"
             continue
-        dist, pinned = line.split("==")
+        line, _, system = line.partition(";")       # 'name==version ; sys_platform == "win32"' = for one system only
+        if "win32" in system and ("!=" in system) == (sys.platform == "win32"):
+            continue                                # a line for the other system (Windows or Linux): not checked here
+        dist, pinned = line.strip().split("==")
         try:
+            # it must really import (installed is not enough), then compare the version with requirements.txt
             importlib.import_module(import_name.get(dist, dist.replace("-", "_")))
             installed = importlib.metadata.version(dist)
             if installed == pinned:
                 report("PASS", f"import {dist}", installed)
-            else:
+            else:                                   # another version: it may still work, so only a WARN
                 report("WARN", f"import {dist}", f"{installed} installed, requirements.txt says {pinned}")
         except Exception as e:
             report("FAIL", f"import {dist}", f"{type(e).__name__}: {e}")
@@ -110,6 +115,7 @@ def check_packages():
 
 
 def check_torch_device():
+    """Say whether PyTorch would train on the NVIDIA GPU (CUDA) or on the CPU; both are a PASS."""
     import torch
     if torch.cuda.is_available():
         report("PASS", "torch device", f"cuda ({torch.cuda.get_device_name(0)})")
@@ -118,11 +124,13 @@ def check_torch_device():
 
 
 def check_configs():
-    """Both config files load and have the settings the scripts need."""
+    """All three config files (app, data, train) load and have the settings the scripts need."""
     from src.app.config import load_config
+    # load each file once; the later checks (YOLO, camera, data, disk) read their settings from cfg
     cfg["app"] = load_config("app")
     cfg["data"] = load_config("data")
     cfg["train"] = load_config("train")
+    # the setting names each file must have (the names the scripts and the app read)
     need = {"app": ["camera_index", "width", "height", "yolo_model", "yolo_conf", "keep_classes",
                     "stairs_window_s", "place_window_s", "obstacle_window_s",
                     "light_window_s", "min_checks", "speak_min_prob", "stairs_again_after_s",
@@ -142,6 +150,7 @@ def check_configs():
                       "augment", "extra_class_weight", "lr", "weight_decay", "max_minutes_per_head",
                       "finetune_options", "options_qu_weight", "cv_folds", "choose_by", "qu_weights",
                       "speak_min_precision"]}
+    # a missing name is a FAIL: a typo in a .yaml file shows up here, not hours later in a long run
     for name, keys in need.items():
         missing = [k for k in keys if k not in cfg[name]]
         report("FAIL" if missing else "PASS", f"config/{name}.yaml",
@@ -173,7 +182,7 @@ def check_resnet():
     import torch
     from PIL import Image
     from torchvision.models import resnet18, ResNet18_Weights
-    torch.hub.set_dir(str(ROOT / "models"))         # weights live in models/ (downloaded in step 1)
+    torch.hub.set_dir(str(ROOT / "models"))         # weights live in models/ (downloaded once)
     weights = ResNet18_Weights.IMAGENET1K_V1
     model = resnet18(weights=weights)
     model.fc = torch.nn.Identity()                   # drop the 1000-class layer -> 512 pooled features
@@ -192,21 +201,24 @@ def check_camera():
     app = cfg["app"]
     cap = open_camera(app["camera_index"], app["width"], app["height"])
     ok, frame = cap.read()
-    if not ok:
+    if not ok:                                      # no picture: wrong index, or the camera is not plugged in
         cap.release()
         report("FAIL", "camera", f"index {app['camera_index']} gives no frame (change camera_index in config/app.yaml)")
         return
     for _ in range(10):                              # let auto-exposure settle
         cap.read()
+    # time 60 frames: the real frames per second
     t0 = time.time()
     for _ in range(60):
         cap.read()
     fps = 60 / (time.time() - t0)
+    # the video format as 4 letters packed in one number, e.g. "MJPG" (needed for 30 FPS at 1280x720)
     code = int(cap.get(cv2.CAP_PROP_FOURCC))
     fourcc = "".join(chr((code >> 8 * i) & 0xFF) for i in range(4))
     cap.release()
     h, w = frame.shape[:2]
     details = f"index {app['camera_index']}, {w}x{h}, {fourcc}, {fps:.1f} FPS"
+    # wrong size: FAIL (training photos and the live app both use 1280x720); slow or not MJPG: only a WARN
     if (w, h) != (app["width"], app["height"]):
         report("FAIL", "camera", details + f" (asked for {app['width']}x{app['height']})")
     elif fourcc != "MJPG" or fps < 25:
@@ -228,10 +240,11 @@ def check_speech():
 
 
 def check_data():
-    """Stairs image counts as in step 0, and all MIT images reachable through mit_dir (the junction)."""
+    """Stairs image counts as downloaded, and all MIT and Places365 images reachable (through the junctions)."""
+    # stairs: count the images of every downloaded folder and compare with the count at download time
     folders = [RAW / "stairs_mendeley"] + sorted(p for p in (RAW / "stairs_roboflow").glob("*") if p.is_dir())
     for folder in folders:
-        name = folder.relative_to(RAW).as_posix()
+        name = folder.relative_to(RAW).as_posix()   # e.g. "stairs_roboflow/katti", the key in EXPECTED_STAIRS
         n = sum(1 for p in folder.rglob("*") if p.suffix.lower() in (".jpg", ".jpeg", ".png"))
         expected = EXPECTED_STAIRS.get(name)
         if expected is None:                         # a set added later: just report it
@@ -239,6 +252,8 @@ def check_data():
         else:
             report("PASS" if n == expected else "FAIL", f"data {name}", f"{n} images (expected {expected})")
 
+    # MIT Indoor 67: the image files on disk and the list in samples.json must both hold all 15620 images;
+    # `where` shows the real folder when mit_dir is a junction to D:
     mit = ROOT / cfg["data"]["mit_dir"]
     where = f"{cfg['data']['mit_dir']}" + (f" -> junction to {os.path.realpath(mit)}" if os.path.isjunction(mit) else "")
     samples = json.load(open(mit / "samples.json", encoding="utf-8"))["samples"]
@@ -247,6 +262,7 @@ def check_data():
     report("PASS" if ok else "FAIL", "data MIT Indoor 67",
            f"{n} image files, {len(samples)} in samples.json (expected {EXPECTED_MIT}) via {where}")
 
+    # Places365 validation set: count its photos the same way (also a junction to D: on our laptop)
     places = ROOT / cfg["data"]["places365_dir"]
     where = f"{cfg['data']['places365_dir']}" + (f" -> junction to {os.path.realpath(places)}"
                                                 if os.path.isjunction(places) else "")
@@ -266,11 +282,12 @@ def check_disk():
 
 if __name__ == "__main__":
     print("Setup check (you should hear 'setup check' in the middle)\n")
+    # every check runs even when an earlier one fails (run() turns a crash into a FAIL line)
     run("CPU load", check_cpu_load)                  # first: before we load models ourselves
     run("Python", check_python)
     run("packages", check_packages)
     run("torch device", check_torch_device)
-    run("configs", check_configs)
+    run("configs", check_configs)                   # before YOLO, camera, data and disk: they read cfg
     run("YOLO11n", check_yolo)
     run("ResNet-18", check_resnet)
     run("camera", check_camera)
@@ -282,6 +299,7 @@ if __name__ == "__main__":
     counts = {r: sum(1 for row in rows if row[0] == r) for r in ("PASS", "WARN", "FAIL")}
     summary = f"{counts['PASS']} PASS, {counts['WARN']} WARN, {counts['FAIL']} FAIL"
     print("\n" + summary)
+    # the report: one table row per check ("|" in the details would break the markdown table, so it becomes "/")
     lines = ["# Setup check", "",
              f"Date: {datetime.datetime.now():%Y-%m-%d %H:%M}, laptop: {platform.node()}, "
              f"run: `python scripts/00_setup_check.py`", "",
@@ -289,4 +307,4 @@ if __name__ == "__main__":
     lines += [f"| {r} | {c} | {d.replace('|', '/')} |" for r, c, d in rows]
     lines += ["", f"**{summary}**"]
     (ROOT / "results" / "setup_check.md").write_text("\n".join(lines), encoding="utf-8")
-    sys.exit(1 if counts["FAIL"] else 0)
+    sys.exit(1 if counts["FAIL"] else 0)            # exit code 1 when anything failed, 0 when all is fine

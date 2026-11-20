@@ -1,9 +1,9 @@
-"""Step 5: turns the results of the frames into at most ONE message to speak. Settings: config/app.yaml.
+"""Turns the results of the frames into at most ONE message to speak. Settings: config/app.yaml.
 The voice speaks only when it is almost certain (2026-11-15):
   - stairs / place: the probabilities of the head are AVERAGED over its time window (stairs 0.6 s, place 2 s).
     A class is certain when it is the top class and its average reaches its speak_min_prob (chosen by
-    cross-validation: a spoken message is right on >= 95 % of the held-out photos). Stairs "none" and place
-    "other" are never said.
+    cross-validation: a spoken message is right on >= 90 % of the held-out photos, 85 % for stairs down; with
+    DINOv2 all are 0 = the top class is said). Stairs "none" and place "other" are never said.
   - stairs: "stairs going up" / "stairs going down" is said ONCE when it becomes certain, then nothing while it
     stays; the same message again only when it was gone for more than stairs_again_after_s (5 s).
     "up" right after "down" on the same staircase only when "up" has held stairs_flip_hold_s and comes

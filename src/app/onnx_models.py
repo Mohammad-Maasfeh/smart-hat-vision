@@ -28,7 +28,7 @@ def open_model(path, device="cpu", gpu_index=0):
     A GPU that does not open the network raises an error (the app then uses the CPU, src/app/pipeline.py).
     Spinning off: by default onnxruntime's worker threads keep spinning (busy-waiting) for a while after every run,
     so the next run starts a little faster. With several networks taking turns, the spinning threads of one network
-    take the CPU away from the next one. Measured 2026-11-16 (results/benchmark_v2.md): YOLO -> stairs -> place
+    take the CPU away from the next one. Measured 2026-11-16: YOLO -> stairs -> place
     128 ms per frame with spinning, 89 ms without; the answers are exactly the same."""
     options = ort.SessionOptions()
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")

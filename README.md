@@ -1,39 +1,90 @@
-# Smart Hat: Computer Vision (Python)
+# Smart Hat: the camera part (computer vision, Python)
 
-Webcam on the hat -> laptop -> "stairs going down", "corridor", "chair ahead" by voice and on screen.
+A hard hat for blind users. A USB webcam on the forehead streams to a laptop, and the laptop says what is in front
+of the wearer: **"stairs going down"**, **"corridor"**, **"chair ahead"**, by voice and on the screen.
+Qatar University, Computer Vision course, team of 5.
 
-## Run the app (one command)
+- How it works, file by file, the dataset and how to retrain: [HOW_IT_WORKS.md](HOW_IT_WORKS.md)
+- Every number of the report (accuracy, speed, overfitting, dataset): [results/FINAL_RESULTS.md](results/FINAL_RESULTS.md)
+- What the hat says, in plain words: [docs/what_the_hat_detects.md](docs/what_the_hat_detects.md)
 
-    python app.py
+## Start the demo
 
-(Windows: `.venv\Scripts\python app.py`.) It uses the hat camera (`camera_index` in `config/app.yaml`), the GPU
-when there is one (Windows, DirectML) and otherwise the CPU, and says "hat ready" when everything has loaded. If
-something is wrong it says so: "hat not ready" (the screen shows what failed), "wrong camera", "hat slow".
-Testing without the camera: `python app.py --video walk.mp4` or `--images <folder>`. All options: `python app.py -h`.
+**Windows:** plug in the hat camera, then double-click **`Run_Smart_Hat.bat`**. The window opens after a few
+seconds and the hat says **"hat ready"**. Close the window to stop everything.
 
-## Install once (Windows or Linux)
+**Backup without the camera:** double-click **`Run_Smart_Hat_Video.bat`**: the same app on a 48 s test video
+(stairs up and down, rooms). It needs `data/demo/demo_walk.mp4`; make it once with
+`.venv\Scripts\python scripts\26_demo_video.py`.
+
+**Linux / Raspberry Pi:** `./run_smart_hat.sh` (the camera) or `./run_smart_hat.sh --video` (the test video).
+
+In the window: the video with boxes and the answers with their %, a side panel, the list of spoken messages and
+switches (voice, obstacles, stairs, place, and "show ignored objects": the other objects YOLO sees, never spoken).
+From a terminal, `python` below means the project's Python: `.venv\Scripts\python` on Windows, `.venv/bin/python`
+on Linux. `python app.py` (the camera), `python app.py --video <file>`, `python app.py --images <folder>`; all
+options: `python app.py -h`.
+
+## Setup (once)
+
+**Windows** (Python 3.12, in PowerShell, in the project folder):
 
     python -m venv .venv
-    .venv\Scripts\python -m pip install -r requirements.txt        (Linux: .venv/bin/python -m pip ...)
-    .venv\Scripts\python scripts\19_export_models.py               (YOLO11n and DINOv2 as ONNX into models/)
+    .venv\Scripts\python -m pip install -r requirements.txt
 
-- One `requirements.txt` for both systems: Windows gets `onnxruntime-directml` (CPU and, optional, the GPU),
-  Linux and the Raspberry Pi the normal `onnxruntime` (CPU). An older Windows `.venv` that has `onnxruntime`:
-  first `pip uninstall onnxruntime` (both packages are the same `onnxruntime` module).
-- Linux / Raspberry Pi also need the speech engine for the voice: `sudo apt install espeak-ng alsa-utils`.
-- The trained heads (`models/<head>_svm_dinov2.joblib`) come from `scripts/20_train_svm.py` (after
-  `22_choose_model.py`), or copy the `models/` folder from a team laptop (models are not in git).
-- Check everything: `python tests/test_app.py` (every row must say PASS; the camera row only reports).
+**Linux / Raspberry Pi** (in a terminal, in the project folder):
 
-## The project
+    sudo apt install python3-venv python3-tk espeak-ng alsa-utils
+    python3 -m venv .venv
+    .venv/bin/python -m pip install -r requirements.txt
 
-Start here:
-1. Read `CLAUDE.md` (what we build, the rules) and `PLAN.md` (steps, outputs, time).
-2. Open this folder in VS Code, start Claude Code, type:
+**Then, on both:**
+1. **The models** are not in git (too big). Copy the `models/` folder from a team laptop. Or make the ONNX files
+   with `scripts/13_export_models.py` (internet needed once) and train the two heads (HOW_IT_WORKS.md, section 5).
+2. **Check it:** `python tests/test_scratch.py` (25 checks) and `python tests/test_app.py` (9 checks); every row
+   must say PASS (the camera check only reports which camera it found). `python scripts/00_setup_check.py`
+   checks a new laptop more widely (packages, datasets, disk).
 
-       Read CLAUDE.md, then do prompts/00_check_datasets.md
+One `requirements.txt` serves both systems: Windows gets `onnxruntime-directml` (CPU, and optionally the GPU),
+Linux the normal `onnxruntime` (CPU). The training scripts also need the dataset (`data/`, not in git; see
+HOW_IT_WORKS.md, section 4); the demo needs only the models.
 
-3. Then steps 01, 02, ... in order (see PLAN.md). The stairs datasets are already in `data/raw/`.
+## The camera
 
-Results: `results/accuracy.md` (the heads: classic vs ResNet-18 vs DINOv2), `results/live_test.md` (speed, walks),
-`results/improvement_plan.md` (the plan of 2026-11-16 and what was decided).
+- The app opens `camera_index` from `config/app.yaml` (0 on our laptop = the hat camera, a Thronmax Stream Go
+  Pro) at 1280 x 720, 30 FPS (MJPG).
+- At the start it checks that the camera is the hat camera and not the laptop's own camera (by the largest picture
+  size it can give). If not, it says **"wrong camera"** and the screen shows how to fix it.
+- To find the right index: `python scripts/03_camera_test.py` lists the cameras that open and shows a preview.
+- If the cable comes loose while running, the hat says **"camera lost"** once and reconnects by itself.
+
+## The GPU (optional, Windows)
+
+- `device: auto` in `config/app.yaml` uses the GPU when there is one (DirectML, works with Windows Smart App
+  Control on), else the CPU. `gpu_index: 1` is the NVIDIA GPU on our laptop (0 = the AMD graphics in the CPU).
+- GPU: about 30 stairs answers per second; CPU: about 13, which is enough (the hat needs at least 3.3).
+- A GPU that fails is replaced by the CPU automatically ("GPU FAILED" on the screen). To force the CPU for one run:
+  `python app.py --device cpu`.
+- Training runs on the CPU: PyTorch's CUDA build is blocked by Smart App Control (`docs/gpu_options.md`).
+
+## Common problems
+
+| what you see | what to do |
+|---|---|
+| "Cannot start: the project's Python environment .venv is missing" | do the setup above |
+| "hat not ready", and a message that Windows Smart App Control blocked a file (WinError 4551) | start it again: it usually loads the next time |
+| "hat not ready", a model "does not work (missing ...)" | copy the `models/` folder from a team laptop (setup step 1) |
+| "wrong camera" | plug in the hat camera, or set `camera_index` in `config/app.yaml` (find it with `scripts/03_camera_test.py`) |
+| the camera does not open | close other programs that use it (Camera app, Teams, Zoom), unplug and plug it in again |
+| "HAT SLOW" / "hat slow" | plug in the charger, close heavy programs; the GPU path is about 2 times faster |
+| "VOICE FAILED" and a beep | check the sound output; on Linux install `espeak-ng`; the app keeps trying by itself |
+| the picture is darker than usual after `25_camera_fps.py` | that test changes the exposure and puts auto exposure back at its end; if it was stopped early, run it again to the end |
+| `Run_Smart_Hat_Video.bat` says the test video is missing | `.venv\Scripts\python scripts\26_demo_video.py` |
+
+## Licences and privacy
+
+YOLO11n by Ultralytics is AGPL-3.0 (fine for a university project); DINOv2 by Meta is Apache-2.0; ResNet-18
+(torchvision) BSD-3-Clause. The public datasets and their licences: `docs/datasets.md`. Our own QU photo files
+(`data/qu_photos/`), the team-review packages and the demo video stay on the team's laptops and are not in git;
+only small overview grids without people are (`docs/qu_places_*.jpg`, `results/dataset_qu.jpg`). No photo or
+frame with a recognisable face is saved or committed.
