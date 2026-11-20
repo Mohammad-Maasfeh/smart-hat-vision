@@ -1,5 +1,22 @@
 # How the Smart Hat's camera part works
 
+## Learn these first
+
+The 10 most important Python files, in the order the app uses them on every camera frame:
+
+1. `app.py`: starts everything (start-up checks, models, camera) and runs the three loops: camera, models, window.
+2. `src/app/source.py`: gives the frames: the hat camera (it reconnects by itself), or a video / photos for testing.
+3. `src/app/pipeline.py`: the work on one frame: light check, obstacles, stairs and room probabilities.
+4. `src/scratch/color.py`: our own RGB -> HSV; the mean brightness V says "dark", "dim" or "bright".
+5. `src/app/yolo.py`: YOLO11n (ready-made) on the frame with our own letterbox and box filtering; 15 kinds kept.
+6. `src/scratch/geometry.py`: our pinhole camera model: the box centre pixel -> angle -> left / ahead / right.
+7. `src/models/backbone.py`: DINOv2 (frozen, ready-made) turns the frame into 384 numbers, the same way as in training.
+8. `src/models/heads.py`: our two trained SVMs: 384 numbers -> P(up, down, none) and P(corridor, ..., other).
+9. `src/app/decide.py`: averages the answers over time and picks at most ONE message, only when almost certain.
+10. `src/app/speech.py`: speaks the message in its own thread; "stairs going down" cuts in at once.
+
+## What the project is
+
 The Smart Hat is a hard hat for blind users. Its ring of 8 ultrasonic sensors and vibration motors (Arduino UNO
 R4, a separate part) tells the wearer **where** something is close. This project is the **camera** part: a USB
 webcam on the forehead (tilted 10 to 15 degrees down) streams to a laptop, and the laptop tells the wearer **what**
@@ -10,7 +27,8 @@ is in front of them, by voice and on the screen:
 3. **obstacles** straight ahead and close: "chair ahead", "person ahead", ... (15 kinds of objects).
 
 All numbers (accuracy, speed, the dataset) are in `results/FINAL_RESULTS.md`. What the hat says, in plain words:
-`docs/what_the_hat_detects.md`. Setup and starting the demo: `README.md`.
+`docs/what_the_hat_detects.md`. Setup and starting the demo: `README.md`. These three are hidden in the folder
+view, but still there (section 2).
 
 ## 1. The live pipeline, step by step
 
@@ -79,16 +97,24 @@ against about 13 on the CPU. Linux and a Raspberry Pi use the CPU. The live app 
 
 ## 2. What each file does
 
-### Top level
+### The project folder: what is visible and what is hidden
+
+**Visible:** `app-run.bat`, `app-run-video.bat`, `app.py`, `HOW_IT_WORKS.md`, `src/`, `scripts/`, `tests/` and `data/`
+(the whole dataset). The desktop shortcuts **app-run** and **app-run-video** start the two run files.
+
+**Hidden, but still there and used** (the Windows hidden attribute, and `files.exclude` in `.vscode/settings.json`
+for VS Code): `.venv/` (Python and the packages), `models/`, `config/`, `results/`, `docs/`, `README.md`,
+`requirements.txt`, `app-run.sh`, `.gitignore`, `.gitattributes`, `.vscode/` and the `__pycache__` folders. To see
+them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their lines in `.vscode/settings.json`.
 
 | file | what it does |
 |---|---|
 | `app.py` | the live app: the three loops, the window, the start-up checks (section 1) |
-| `Run_Smart_Hat.bat` | Windows: double-click to start the app with the hat camera |
-| `Run_Smart_Hat_Video.bat` | Windows: the same on the test video `data/demo/demo_walk.mp4` (the backup for the demo) |
-| `run_smart_hat.sh` | Linux: `./run_smart_hat.sh` (camera) or `./run_smart_hat.sh --video` |
-| `requirements.txt` | the Python packages, pinned to the versions that run on our laptop |
-| `README.md` | setup on Windows and Linux, starting the demo, common problems |
+| `app-run.bat` | Windows: double-click to start the app with the hat camera |
+| `app-run-video.bat` | Windows: the same on the test video `data/demo/demo_walk.mp4` (the backup for the demo) |
+| `app-run.sh` (hidden) | Linux: `./app-run.sh` (camera) or `./app-run.sh --video` |
+| `requirements.txt` (hidden) | the Python packages, pinned to the versions that run on our laptop |
+| `README.md` (hidden) | setup on Windows and Linux, starting the demo, common problems |
 
 ### `src/`: the shared code
 
@@ -112,43 +138,57 @@ against about 13 on the CPU. Linux and a Raspberry Pi use the CPU. The live app 
 | `src/dataset.py` | where the photos come from, how a photo is opened and cleaned, the label and review CSV files |
 | `src/scratch/*.py` | our from-scratch lecture functions in plain NumPy (section 3) |
 
-### `scripts/`: numbered in the order they are run
+### `scripts/`: four folders, numbered in the order they are run
 
-| # | script | what it does | output |
-|---|---|---|---|
-| 00 | `00_setup_check.py` | checks a laptop: packages, configs, YOLO, camera, voice, datasets, disk | `results/setup_check.md` (not in git) |
-| | **data** | | |
-| 01 | `01_mit_full.py` | downloads MIT Indoor 67 (2.6 GB) and checks every image | `data/raw/mit_indoor67/` |
-| 02 | `02_places365.py` | downloads the Places365 validation set (small) and checks it | `data/raw/places365/` |
-| 03 | `03_camera_test.py` | which camera index opens, the real picture size, the FPS; saves one frame | `results/camera_test.jpg` |
-| 04 | `04_capture_qu.py` | takes QU photos with the hat camera (a photo every few seconds) | `data/qu_photos/` |
-| 05 | `05_frames_from_video.py` | QU photos from the team's hat-camera videos (no frame with a person) | `data/qu_photos/` |
-| 06 | `06_label_stairs.py` | label stair photos without a direction by hand: u / d / n | `data/raw/stairs_manual_labels.csv` |
-| 07 | `07_build_dataset.py` | clean every photo, find copies and near-copies, apply the reviews, caps per class | `data/processed/<head>/<class>/` |
-| 08 | `08_make_splits.py` | train / val / test, grouped (copies, series, QU places never in two splits) | `data/processed/<head>_manifest.csv` |
-| 09 | `09_review.py` | click wrong photos away, class by class | `data/processed/rejected.csv`, `reviewed.csv` |
-| 10 | `10_team_review.py` | zips for the team review on other laptops, and reading them back | `photo_packages/review/`, `rejected.csv` |
-| 11 | `11_dataset_report.py` | counts, class weights, the leak check below the near-copy rule | `results/dataset_report.md` |
-| 12 | `12_dataset_grids.py` | sample photos per class for the report (photos with a person skipped) | `results/dataset_*.jpg` |
-| | **models** | | |
-| 13 | `13_export_models.py` | YOLO11n, DINOv2 (and ResNet-18 for a speed comparison) as ONNX | `models/*.onnx` |
-| 14 | `14_choose_model.py` | 5-fold cross-validation on train + val: QU weight, model, speak thresholds | `results/<head>_choice.json` |
-| 15 | `15_train_svm.py` | trains the SVM heads (DINOv2 = the app's model; ResNet-18 for comparison) | `models/<head>_svm_dinov2.joblib` |
-| 16 | `16_finetune.py` | fine-tunes ResNet-18 (the model until 2026-11-16, for comparison; long on the CPU) | `models/<head>_resnet18.pt` |
-| 17 | `17_evaluate.py` | the three models on the test photos: accuracy, confusion matrices, what the voice says | `results/<head>_metrics.json`, `_confusion.png` |
-| 18 | `18_qu_mistakes.py` | the worst mistakes on our QU test photos (failure cases) | `results/qu_mistakes.jpg` |
-| | **from scratch** | | |
-| 19 | `19_eval_stair_lines.py` | the classic stair-line detector (no learning) against the trained models | `results/stair_lines.json` |
-| 20 | `20_scratch_demo.py` | one photo through our lecture functions, as a 2 x 4 grid | `results/scratch_demo.jpg` |
-| | **Version C and overfitting** | | |
-| 21 | `21_version_c.py` | Version C (no deep learning) chosen and tested like the others | `results/<head>_version_c.json` |
-| 22 | `22_version_c_figure.py` | one photo through Version C's features | `results/version_c_features.png` |
-| 23 | `23_overfitting.py` | train / CV / test, learning curves, shuffled labels, leak check | `results/overfitting.json` |
-| 24 | `24_overfitting_figure.py` | the "no overfitting" figure | `results/overfitting_proof.png` |
-| | **live app** | | |
-| 25 | `25_camera_fps.py` | what the hat camera really gives (FPS, exposure) | `results/camera_fps_<label>.json` |
-| 26 | `26_demo_video.py` | the demo video: 12 test photos (stairs and rooms), 4 s each | `data/demo/demo_walk.mp4` (not in git) |
-| 27 | `27_measure_speed.py` | the app's speed and reaction time on the demo video | `results/speed_<device>_<power>.json` |
+The number is the run order over all four folders; inside a folder the scripts are in that order too.
+
+**`scripts/1_data/`**: the dataset
+
+| script | what it does | output |
+|---|---|---|
+| `01_mit_full.py` | downloads MIT Indoor 67 (2.6 GB) and checks every image | `data/raw/mit_indoor67/` |
+| `02_places365.py` | downloads the Places365 validation set (small) and checks it | `data/raw/places365/` |
+| `04_capture_qu.py` | takes QU photos with the hat camera (a photo every few seconds) | `data/qu_photos/` |
+| `05_frames_from_video.py` | QU photos from the team's hat-camera videos (no frame with a person) | `data/qu_photos/` |
+| `06_label_stairs.py` | label stair photos without a direction by hand: u / d / n | `data/raw/stairs_manual_labels.csv` |
+| `07_build_dataset.py` | clean every photo, find copies and near-copies, apply the reviews, caps per class | `data/processed/<head>/<class>/` |
+| `08_make_splits.py` | train / val / test, grouped (copies, series, QU places never in two splits) | `data/processed/<head>_manifest.csv` |
+| `09_review.py` | click wrong photos away, class by class | `data/processed/rejected.csv`, `reviewed.csv` |
+| `10_team_review.py` | zips for the team review on other laptops, and reading them back | `..\SmartHat_extras\photo_packages\review\`, `rejected.csv` |
+| `11_dataset_report.py` | counts, class weights, the leak check below the near-copy rule | `results/dataset_report.md` |
+| `12_dataset_grids.py` | sample photos per class for the report (photos with a person skipped) | `results/dataset_*.jpg` |
+
+**`scripts/2_training/`**: the models
+
+| script | what it does | output |
+|---|---|---|
+| `13_export_models.py` | YOLO11n, DINOv2 (and ResNet-18 for a speed comparison) as ONNX | `models/*.onnx` |
+| `14_choose_model.py` | 5-fold cross-validation on train + val: QU weight, model, speak thresholds | `results/<head>_choice.json` |
+| `15_train_svm.py` | trains the SVM heads (DINOv2 = the app's model; ResNet-18 for comparison) | `models/<head>_svm_dinov2.joblib` |
+| `16_finetune.py` | fine-tunes ResNet-18 (the model until 2026-11-16, for comparison; long on the CPU) | `models/<head>_resnet18.pt` |
+| `21_version_c.py` | Version C (no deep learning, our hand-made features), chosen, trained and tested like the others | `results/<head>_version_c.json` |
+
+**`scripts/3_evaluation/`**: the numbers and figures of the report
+
+| script | what it does | output |
+|---|---|---|
+| `17_evaluate.py` | the three models on the test photos: accuracy, confusion matrices, what the voice says | `results/<head>_metrics.json`, `_confusion.png` |
+| `18_qu_mistakes.py` | the worst mistakes on our QU test photos (failure cases) | `results/qu_mistakes.jpg` |
+| `19_eval_stair_lines.py` | the classic stair-line detector (from scratch, no learning) against the trained models | `results/stair_lines.json` |
+| `22_version_c_figure.py` | one photo through Version C's features | `results/version_c_features.png` |
+| `23_overfitting.py` | train / CV / test, learning curves, shuffled labels, leak check | `results/overfitting.json` |
+| `24_overfitting_figure.py` | the "no overfitting" figure | `results/overfitting_proof.png` |
+
+**`scripts/4_demo_and_tools/`**: the laptop, the camera and the demo
+
+| script | what it does | output |
+|---|---|---|
+| `00_setup_check.py` | checks a laptop: packages, configs, YOLO, camera, voice, datasets, disk | `results/setup_check.md` (not in git) |
+| `03_camera_test.py` | which camera index opens, the real picture size, the FPS; saves one frame | `results/camera_test.jpg` |
+| `20_scratch_demo.py` | one photo through our lecture functions, as a 2 x 4 grid | `results/scratch_demo.jpg` |
+| `25_camera_fps.py` | what the hat camera really gives (FPS, exposure) | `results/camera_fps_<label>.json` |
+| `26_demo_video.py` | the demo video: 12 test photos (stairs and rooms), 4 s each | `data/demo/demo_walk.mp4` (not in git) |
+| `27_measure_speed.py` | the app's speed and reaction time on the demo video | `results/speed_<device>_<power>.json` |
 
 ### Other folders
 
@@ -160,7 +200,7 @@ against about 13 on the CPU. Linux and a Raspberry Pi use the CPU. The live app 
 | `docs/` | `datasets.md` (where every photo comes from), `what_the_hat_detects.md`, `gpu_options.md`, the proposal |
 | `data/` | the dataset (section 4); not in git, except the human label files |
 | `models/` | the downloaded and trained models (not in git: copy the folder from a team laptop, or make it with scripts 13 to 16) |
-| `photo_packages/` | the team-review zips and the returned ones, and `qu_photos_ready.zip` (photos, not in git) |
+| `..\SmartHat_extras\photo_packages\` | next to the project folder, not in it: the team-review zips and the returned ones, and `qu_photos_ready.zip` (photos, never in git) |
 
 ## 3. The lecture topics in our code
 
@@ -197,7 +237,7 @@ and an SVM: 79.6 % on stairs, 65.6 % on rooms (`results/FINAL_RESULTS.md`, secti
 | the human work (in git) | `data/raw/stairs_manual_labels.csv`, `data/processed/rejected.csv`, `reviewed.csv`, `suspect_review.csv` |
 | the public downloads, as received | `data/raw/` (MIT Indoor 67 and Places365 are on D:, reached through the junctions `data/raw/mit_indoor67` and `data/raw/places365`: never delete those recursively, see `data/raw/README.md`) |
 | a backup of all of the above (not the downloads) | `..\SmartHat_dataset.zip`, next to the project folder |
-| the team-review packages | `photo_packages/` |
+| the team-review packages | `..\SmartHat_extras\photo_packages\`, next to the project folder |
 
 Sources (`docs/datasets.md` has the URLs, licences and dates): MIT Indoor 67 and Places365 (rooms, "no stairs"),
 the Mendeley Staircase Dataset and Roboflow "Stairs" (stairs up / down), and our QU photos of 11 staircases and
@@ -234,13 +274,13 @@ YOLO11n weights, also on Ultralytics' GitHub releases page).
 
 **Only the app's two heads, on the current dataset** (a few minutes; DINOv2 features of all photos about 5 min):
 
-    python scripts/13_export_models.py                        (once: YOLO11n, DINOv2, ResNet-18 as ONNX)
-    python scripts/14_choose_model.py --head stairs --reuse-finetuned
-    python scripts/14_choose_model.py --head place --reuse-finetuned
-    python scripts/15_train_svm.py --head stairs
-    python scripts/15_train_svm.py --head place
-    python scripts/17_evaluate.py --head stairs               (and --head place: the test numbers)
-    python tests/test_app.py                                  (every row must say PASS)
+    python scripts/2_training/13_export_models.py                     (once: YOLO11n, DINOv2, ResNet-18 as ONNX)
+    python scripts/2_training/14_choose_model.py --head stairs --reuse-finetuned
+    python scripts/2_training/14_choose_model.py --head place --reuse-finetuned
+    python scripts/2_training/15_train_svm.py --head stairs
+    python scripts/2_training/15_train_svm.py --head place
+    python scripts/3_evaluation/17_evaluate.py --head stairs          (and --head place: the test numbers)
+    python tests/test_app.py                                          (every row must say PASS)
 
 `14_choose_model.py` prints the speak thresholds of the kept model: put them into `speak_min_prob` in
 `config/app.yaml` (now all 0 = the top class is said). `--reuse-finetuned` scores the saved fine-tuned ResNet-18
@@ -248,18 +288,18 @@ versions again instead of training them for hours; it works only when the train 
 
 **After new photos or a new review** (the whole chain; every `--head stairs` line also with `--head place`):
 
-    python scripts/07_build_dataset.py
-    python scripts/08_make_splits.py
-    python scripts/11_dataset_report.py                       (counts, leak check)
-    python scripts/14_choose_model.py --head stairs           (no --reuse-finetuned: the photos changed; hours)
-    python scripts/15_train_svm.py --head stairs
-    python scripts/16_finetune.py --head stairs               (only for the comparison of the models)
-    python scripts/17_evaluate.py --head stairs
-    python scripts/18_qu_mistakes.py
-    python scripts/19_eval_stair_lines.py
-    python scripts/21_version_c.py --head stairs
-    python scripts/23_overfitting.py
-    python scripts/24_overfitting_figure.py
+    python scripts/1_data/07_build_dataset.py
+    python scripts/1_data/08_make_splits.py
+    python scripts/1_data/11_dataset_report.py                        (counts, leak check)
+    python scripts/2_training/14_choose_model.py --head stairs        (no --reuse-finetuned: the photos changed; hours)
+    python scripts/2_training/15_train_svm.py --head stairs
+    python scripts/2_training/16_finetune.py --head stairs            (only for the comparison of the models)
+    python scripts/3_evaluation/17_evaluate.py --head stairs
+    python scripts/3_evaluation/18_qu_mistakes.py
+    python scripts/3_evaluation/19_eval_stair_lines.py
+    python scripts/2_training/21_version_c.py --head stairs
+    python scripts/3_evaluation/23_overfitting.py
+    python scripts/3_evaluation/24_overfitting_figure.py
 
 New QU photos: put the place into `config/qu_split.yaml` first (train or test; a place is never in both). Every
 script prints what it did; most of them write their numbers into `results/`, which `results/FINAL_RESULTS.md`
@@ -267,8 +307,8 @@ collects (its section 10 says which file each number comes from).
 
 ## 6. Script numbers before v1.0
 
-The scripts were renumbered in the order they are run at the v1.0 cleanup (2026-11-20). The older notes and
-commits use the old numbers:
+The scripts were renumbered in the order they are run at the v1.0 cleanup (2026-11-20), and since v1.1 they are in
+the four folders of section 2 (the numbers did not change). The older notes and commits use the old numbers:
 
 | old | new | old | new | old | new |
 |---|---|---|---|---|---|

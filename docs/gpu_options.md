@@ -36,7 +36,7 @@ Option 1, in PowerShell in the project folder, after turning Smart App Control o
     .venv\Scripts\python -c "import torch; print(torch.cuda.is_available(), torch.cuda.get_device_name(0))"
 
 Expected: `True NVIDIA GeForce RTX 3050 Ti Laptop GPU`. Then change the two torch lines in
-`requirements.txt` to the `+cu126` versions and re-run `python scripts/00_setup_check.py` (it shows the torch
+`requirements.txt` to the `+cu126` versions and re-run `python scripts/4_demo_and_tools/00_setup_check.py` (it shows the torch
 device); the training scripts then use the GPU by themselves.
 Why cu126: the driver supports CUDA 12.3; cu12x builds run on any CUDA 12 driver, cu130 builds need a
 newer driver. (Not tested here, because Smart App Control blocked it.)

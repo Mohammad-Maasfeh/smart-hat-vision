@@ -11,8 +11,8 @@ data/processed/*
 !data/processed/rejected.csv
 !data/processed/reviewed.csv
 !data/processed/suspect_review.csv
-# photo packages: the team review zips (10_team_review.py) and the returned ones, qu_photos_ready.zip:
-# photos, not for git
+# photo packages (team review zips, qu_photos_ready.zip): moved to ..\SmartHat_extras\photo_packages (v1.1),
+# where 10_team_review.py writes them; photos, never in git, also if a copy ever comes back here
 photo_packages/
 # privacy rule: our QU photos stay on the team's laptops, never on GitHub (folders stay, photos not)
 data/qu_photos/**/*.jpg

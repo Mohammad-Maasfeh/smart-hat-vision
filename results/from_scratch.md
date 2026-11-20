@@ -1,8 +1,8 @@
 # Step 4: from-scratch lecture functions and a classic stair detector
 
 Date: 2026-11-08. Our own code in plain NumPy, no OpenCV inside: `src/scratch/`. Settings: `config/app.yaml`.
-Scripts: `tests/test_scratch.py` (check against the libraries), `scripts/19_eval_stair_lines.py` (detector
-against the trained models, re-runnable), `scripts/20_scratch_demo.py` (demo picture).
+Scripts: `tests/test_scratch.py` (check against the libraries), `scripts/3_evaluation/19_eval_stair_lines.py` (detector
+against the trained models, re-runnable), `scripts/4_demo_and_tools/20_scratch_demo.py` (demo picture).
 
 ## 1. Lecture topics and where they live
 
@@ -99,8 +99,8 @@ look smaller). Up vs down is not attempted.
 
 ## 3. Detector against the trained stairs models
 
-<!-- stair_lines: start (written by scripts/19_eval_stair_lines.py, do not edit by hand) -->
-Run: 2026-11-17 11:43, `python scripts/19_eval_stair_lines.py`.
+<!-- stair_lines: start (written by scripts/3_evaluation/19_eval_stair_lines.py, do not edit by hand) -->
+Run: 2026-11-17 11:43, `python scripts/3_evaluation/19_eval_stair_lines.py`.
 
 - **Photos**: the public test split of data/processed/stairs_manifest.csv, 102 photos (up 43, down 15, none 44); train + val fingerprint 8baf27ab2776. The same photos for all.
 - **Models**: ResNet-18 SVM `models/stairs_svm.joblib` (trained 2026-11-17 11:40); DINOv2 SVM `models/stairs_svm_dinov2.joblib` (trained 2026-11-17 11:40); fine-tuned `models/stairs_resnet18.pt` (trained 2026-11-15 19:42). Kept stairs model (14_choose_model.py): DINOv2 SVM. The models predict up / down / none; up and down are merged to "stairs".
@@ -147,7 +147,7 @@ Confusion matrices (rows = true, columns = predicted):
 - The trained models of this run: see `results/accuracy.md` (QU photos + retrain, fine-tuned kept for stairs).
   Running `19_eval_stair_lines.py` again rewrites section 3; this section 4 is written by hand.
 
-## 5. Demo picture (`scripts/20_scratch_demo.py`)
+## 5. Demo picture (`scripts/4_demo_and_tools/20_scratch_demo.py`)
 
 One "up" photo: `data/processed/stairs/up/roboflow_katti__train__156_jpg_..._9e82e0.jpg` (Roboflow "Stairs"; a test
 photo in data round 2, a train photo since the QU retrain of 2026-11-11 changed the stairs split). The detector
@@ -156,5 +156,5 @@ the stair lines.
 
 ![scratch demo](scratch_demo.jpg)
 
-With the hat camera (tomorrow): `python scripts/20_scratch_demo.py --camera` (camera_index in config/app.yaml).
+With the hat camera (tomorrow): `python scripts/4_demo_and_tools/20_scratch_demo.py --camera` (camera_index in config/app.yaml).
 Check that no face is recognisable before committing the picture.

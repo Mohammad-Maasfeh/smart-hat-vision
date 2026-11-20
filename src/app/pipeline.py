@@ -27,7 +27,7 @@ def load_models(cfg, device="cpu"):
         detect(yolo, test, cfg["yolo_conf"], keep_ids, cfg["yolo_iou"])
     except Exception as e:
         # one clear message for any error; when the file is missing, also the command that makes it
-        missing = "" if (ROOT / cfg["yolo_onnx"]).exists() else " (missing: run python scripts/13_export_models.py)"
+        missing = "" if (ROOT / cfg["yolo_onnx"]).exists() else " (missing: run python scripts/2_training/13_export_models.py)"
         raise RuntimeError(f"the obstacle model {cfg['yolo_onnx']} does not work{missing}: {why(e)}")
     # the heads: DINOv2 and both SVMs, run once (one DINOv2 pass gives the features for both SVMs)
     try:
@@ -36,7 +36,7 @@ def load_models(cfg, device="cpu"):
         for predict in heads.values():
             predict(features)
     except Exception as e:
-        missing = "" if backbone.ONNX_PATH.exists() else " (missing: run python scripts/13_export_models.py)"
+        missing = "" if backbone.ONNX_PATH.exists() else " (missing: run python scripts/2_training/13_export_models.py)"
         raise RuntimeError(f"the stairs / place heads do not work{missing}: {why(e)}")
     # everything process() needs in one dict; **heads adds the "stairs" and "place" predict functions
     models = {"yolo": yolo, "keep_ids": keep_ids, "backbone": session, "device": device, **heads}

@@ -71,7 +71,7 @@ from-scratch Hough transform, no learning) against the three models (`19_eval_st
 
 The course instructor's suggestion: no network at all. Every feature is our own code in plain NumPy
 (`src/scratch/`, checked against OpenCV / scikit-image in `tests/test_scratch.py`, all 25 checks PASS), joined into
-one vector per photo (`src/models/version_c.py`), then an SVM per head (`scripts/21_version_c.py`). **Not used by
+one vector per photo (`src/models/version_c.py`), then an SVM per head (`scripts/2_training/21_version_c.py`). **Not used by
 the app** (the app still runs DINOv2 + SVM).
 
 What each feature is, in one sentence:
@@ -90,7 +90,7 @@ What each feature is, in one sentence:
 
 ![Version C's features of one QU stairs photo](version_c_features.png)
 
-*One QU staircase (train split) through Version C's own code (`scripts/22_version_c_figure.py`): the thirds, our
+*One QU staircase (train split) through Version C's own code (`scripts/3_evaluation/22_version_c_figure.py`): the thirds, our
 Sobel edges, the HOG cells, the Hough lines (15 found, 9 real edges kept: the gaps grow toward the bottom, trend
 +2.9, as for steps going up seen from below), the HSV histograms of the whole picture and each third, and the line
 features per third: 2 113 numbers for the SVM.*
@@ -153,7 +153,7 @@ slow part, the Hough lines, could be shared).
 
 ![Version C's most confident QU test mistakes](version_c_mistakes.jpg)
 
-## Overfitting checks (2026-11-19, `scripts/23_overfitting.py`, all numbers in `results/overfitting.json`)
+## Overfitting checks (2026-11-19, `scripts/3_evaluation/23_overfitting.py`, all numbers in `results/overfitting.json`)
 
 For Version C and for DINOv2 + SVM, both heads. The SVMs are trained again in memory only, with the settings of
 the final models; nothing the app uses was changed.
@@ -361,7 +361,7 @@ corridors without stairs) and 15 places for the place head. A place is entirely 
 1. **QU elevators and restrooms**: the place mistakes on QU are all in the one elevator and the one restroom we
    have; office and other have no QU photos. The team's videos (5 to 10 elevators, 2 to 3 restrooms) are the fix.
 2. **The final test**: new staircases and rooms from the videos go partly to the "final" split, the first QU test
-   nobody has looked at (`scripts/05_frames_from_video.py`).
+   nobody has looked at (`scripts/1_data/05_frames_from_video.py`).
 3. Two QU down photos are still silent (stairA, stairJ); one QU up photo is said "down" (stairJ).
 4. **Is QU classD the same lecture room as classA?** (2026-11-19, leak check) If it is, classD's 11 photos must move
    to train (or classA to test) in `config/qu_split.yaml`; left out, the QU numbers change by at most 2 points

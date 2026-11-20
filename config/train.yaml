@@ -48,7 +48,7 @@ speak_table_targets: [0.85, 0.90, 0.95]   # 14 also prints the thresholds at the
 
 # Version C (2026-11-19, the instructor's idea): NO deep learning. Hand-made features written by us in plain NumPy
 # (src/models/version_c.py: HOG from our Sobel, line features from our Hough, HSV colour histograms, each for the
-# whole picture and its top / middle / bottom thirds) + an SVM per head (scripts/21_version_c.py). The feature
+# whole picture and its top / middle / bottom thirds) + an SVM per head (scripts/2_training/21_version_c.py). The feature
 # sizes below are compared by the same 5-fold cross-validation and rules as 14 (never the test set); kernel and C
 # come from svm_kernels / svm_C above, chosen on the inner val split of every fold.
 version_c:
@@ -64,7 +64,7 @@ version_c:
     hog32_hsv8: {cell: 32, bins: 8}
     hog32_hsv16: {cell: 32, bins: 16}
 
-# overfitting checks (scripts/23_overfitting.py), for Version C and DINOv2 + SVM
+# overfitting checks (scripts/3_evaluation/23_overfitting.py), for Version C and DINOv2 + SVM
 overfit_gap_points: 10       # flag a model whose train accuracy is more than 10 points above a test accuracy
 learning_curve_fractions: [0.25, 0.5, 0.75, 1.0]   # parts of the train split (stratified by class)
 learning_curve_repeats: 3    # different random parts per fraction (seeds 42, 43, 44), averaged

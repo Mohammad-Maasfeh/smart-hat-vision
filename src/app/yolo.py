@@ -12,7 +12,7 @@ from src.app.onnx_models import open_model
 
 
 def load_yolo(path, device="cpu", gpu_index=0):
-    """The exported YOLO11n (scripts/13_export_models.py): the session (on the CPU or the GPU, see
+    """The exported YOLO11n (scripts/2_training/13_export_models.py): the session (on the CPU or the GPU, see
     src/app/onnx_models.py), its class names and its input size."""
     session = open_model(path, device, gpu_index)
     names = ast.literal_eval(session.get_modelmeta().custom_metadata_map["names"])   # {0: 'person', 1: ...}

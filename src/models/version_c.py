@@ -1,5 +1,5 @@
 """Version C (2026-11-19, the course instructor's idea): no deep learning at all. One feature vector per photo, made
-only from our own hand-made features (src/scratch/, plain NumPy), then an SVM per head (scripts/21_version_c.py):
+only from our own hand-made features (src/scratch/, plain NumPy), then an SVM per head (scripts/2_training/21_version_c.py):
   - HOG (src/scratch/hog.py): edge directions per small square, from our Sobel    -> the shapes (steps, doors, desks)
   - line features (src/scratch/line_features.py): from our Hough lines            -> steps: how many, how far apart,
                                                                                       shrinking upward or downward

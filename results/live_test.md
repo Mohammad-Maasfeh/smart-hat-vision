@@ -367,7 +367,7 @@ down". Changes (src/app/decide.py, settings in config/app.yaml):
 | "too dark" | once per 30 s | once per **60 s** |
 | screen | the stable answers | every answer with its % (averaged), marked when certain; boxes grey (too weak), orange, red (ahead and close) |
 
-**Speak thresholds** (scripts/14_choose_model.py `--thresholds-only`, from the held-out predictions of the 5-fold
+**Speak thresholds** (scripts/2_training/14_choose_model.py `--thresholds-only`, from the held-out predictions of the 5-fold
 cross-validation of the kept models, never the test set): per class the smallest probability at which a spoken
 message is right on at least 95 % of the held-out photos (`speak_min_precision` in config/train.yaml). "Silent" =
 real photos of the class the voice says nothing about; "as another class" = a wrong message.
@@ -571,7 +571,7 @@ model loop's frames; the place head runs on the same frames, YOLO on every 2nd).
 | hat slow | test video, every frame made 0.4 s slower after 10 s | "hat slow" said 1 to 2 s later, "HAT SLOW" on the screen while it lasted |
 | voice error | the speech engine failing once, twice, the thread dying (made-up errors) | logged; retried with a fresh engine; "VOICE FAILED" while it fails; a dead thread started again |
 | "stairs going down" interrupts | a 4 s message, then "stairs going down" | the long message stopped, "down" started 0.89 s after it was asked for (at the next word) |
-| start-up | every library, the voice, a missing model file, the Windows "blocked" error text | clear messages ("run python scripts/13_export_models.py", "start the app again") |
+| start-up | every library, the voice, a missing model file, the Windows "blocked" error text | clear messages ("run python scripts/2_training/13_export_models.py", "start the app again") |
 | GPU fails | a GPU number that does not exist | the models on the CPU, "GPU FAILED" shown |
 | GPU = CPU | 60 test photos | the same answers, probabilities within 5e-7 |
 
@@ -583,7 +583,7 @@ Thronmax, a planned walk).
 The Thronmax on the laptop, the charger unplugged, the camera standing still and facing a wall with some texture,
 the room light on. Text only: no frame or video was saved.
 
-**1. Camera speed** (`scripts/25_camera_fps.py --label bright`, opened exactly as the app opens it: DirectShow,
+**1. Camera speed** (`scripts/4_demo_and_tools/25_camera_fps.py --label bright`, opened exactly as the app opens it: DirectShow,
 1280 x 720, MJPG; 10 s per setting; `results/camera_fps_bright.json`):
 
 | setting (room light on) | camera FPS | gap between frames | brightness (0-255) | our light check |

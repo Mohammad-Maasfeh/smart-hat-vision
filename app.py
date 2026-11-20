@@ -13,7 +13,7 @@ front of the hat NOW:
 Window: the video with boxes; a side panel with stairs / place / nearest obstacle / light / speed; switches
 for voice, obstacles, stairs and place; the log of spoken messages; "Save frame" and "Record"
 (results/snapshots/). Settings: config/app.yaml. Tkinter is part of Python: runs on Windows and Linux.
-Once before the first run: python scripts/13_export_models.py (YOLO11n and DINOv2 as ONNX, see there).
+Once before the first run: python scripts/2_training/13_export_models.py (YOLO11n and DINOv2 as ONNX, see there).
 No silent failures (2026-11-17): at the start every library, model and the voice must load (else a clear message
 and "hat not ready"), and the camera must be the hat camera (else "wrong camera"); "hat ready" when all is fine.
 While running: "HAT SLOW" on the screen and "hat slow" said when the stairs answers come too rarely, "VOICE FAILED"

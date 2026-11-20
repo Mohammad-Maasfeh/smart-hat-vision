@@ -1,0 +1,20 @@
+{
+    // The folder view for the demo: only app-run.bat, app-run-video.bat, app.py, HOW_IT_WORKS.md, src/, scripts/,
+    // tests/ and data/ are shown. Everything below is hidden, NOT deleted: the app and the scripts still use it.
+    // To see a hidden item again, delete its line (Windows File Explorer: View -> Show -> Hidden items).
+    "files.exclude": {
+        "**/.git": true,
+        "**/__pycache__": true,
+        ".venv": true,
+        "models": true,
+        "config": true,
+        "results": true,
+        "docs": true,
+        "README.md": true,
+        "requirements.txt": true,
+        "app-run.sh": true,
+        ".gitignore": true,
+        ".gitattributes": true,
+        ".vscode": true
+    }
+}

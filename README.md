@@ -10,20 +10,27 @@ Qatar University, Computer Vision course, team of 5.
 
 ## Start the demo
 
-**Windows:** plug in the hat camera, then double-click **`Run_Smart_Hat.bat`**. The window opens after a few
-seconds and the hat says **"hat ready"**. Close the window to stop everything.
+**Windows:** plug in the hat camera, then double-click **`app-run.bat`** (or the **app-run** shortcut on the
+desktop). The window opens after a few seconds and the hat says **"hat ready"**. Close the window to stop
+everything.
 
-**Backup without the camera:** double-click **`Run_Smart_Hat_Video.bat`**: the same app on a 48 s test video
+**Backup without the camera:** double-click **`app-run-video.bat`** (or the **app-run-video** desktop shortcut):
+the same app on a 48 s test video
 (stairs up and down, rooms). It needs `data/demo/demo_walk.mp4`; make it once with
-`.venv\Scripts\python scripts\26_demo_video.py`.
+`.venv\Scripts\python scripts\4_demo_and_tools\26_demo_video.py`.
 
-**Linux / Raspberry Pi:** `./run_smart_hat.sh` (the camera) or `./run_smart_hat.sh --video` (the test video).
+**Linux / Raspberry Pi:** `./app-run.sh` (the camera) or `./app-run.sh --video` (the test video).
 
 In the window: the video with boxes and the answers with their %, a side panel, the list of spoken messages and
 switches (voice, obstacles, stairs, place, and "show ignored objects": the other objects YOLO sees, never spoken).
 From a terminal, `python` below means the project's Python: `.venv\Scripts\python` on Windows, `.venv/bin/python`
 on Linux. `python app.py` (the camera), `python app.py --video <file>`, `python app.py --images <folder>`; all
 options: `python app.py -h`.
+
+**The folder view** shows only what the instructor needs: the run files, `app.py`, `HOW_IT_WORKS.md`,
+`src/`, `scripts/`, `tests/` and `data/`. Everything else (this README, `.venv`, `models`, `config`, `results`,
+`docs`, ...) is hidden but still there and used: File Explorer, View -> Show -> Hidden items; in VS Code, the
+list is `files.exclude` in `.vscode/settings.json`.
 
 ## Setup (once)
 
@@ -40,9 +47,9 @@ options: `python app.py -h`.
 
 **Then, on both:**
 1. **The models** are not in git (too big). Copy the `models/` folder from a team laptop. Or make the ONNX files
-   with `scripts/13_export_models.py` (internet needed once) and train the two heads (HOW_IT_WORKS.md, section 5).
+   with `scripts/2_training/13_export_models.py` (internet needed once) and train the two heads (HOW_IT_WORKS.md, section 5).
 2. **Check it:** `python tests/test_scratch.py` (25 checks) and `python tests/test_app.py` (9 checks); every row
-   must say PASS (the camera check only reports which camera it found). `python scripts/00_setup_check.py`
+   must say PASS (the camera check only reports which camera it found). `python scripts/4_demo_and_tools/00_setup_check.py`
    checks a new laptop more widely (packages, datasets, disk).
 
 One `requirements.txt` serves both systems: Windows gets `onnxruntime-directml` (CPU, and optionally the GPU),
@@ -55,7 +62,7 @@ HOW_IT_WORKS.md, section 4); the demo needs only the models.
   Pro) at 1280 x 720, 30 FPS (MJPG).
 - At the start it checks that the camera is the hat camera and not the laptop's own camera (by the largest picture
   size it can give). If not, it says **"wrong camera"** and the screen shows how to fix it.
-- To find the right index: `python scripts/03_camera_test.py` lists the cameras that open and shows a preview.
+- To find the right index: `python scripts/4_demo_and_tools/03_camera_test.py` lists the cameras that open and shows a preview.
 - If the cable comes loose while running, the hat says **"camera lost"** once and reconnects by itself.
 
 ## The GPU (optional, Windows)
@@ -74,12 +81,12 @@ HOW_IT_WORKS.md, section 4); the demo needs only the models.
 | "Cannot start: the project's Python environment .venv is missing" | do the setup above |
 | "hat not ready", and a message that Windows Smart App Control blocked a file (WinError 4551) | start it again: it usually loads the next time |
 | "hat not ready", a model "does not work (missing ...)" | copy the `models/` folder from a team laptop (setup step 1) |
-| "wrong camera" | plug in the hat camera, or set `camera_index` in `config/app.yaml` (find it with `scripts/03_camera_test.py`) |
+| "wrong camera" | plug in the hat camera, or set `camera_index` in `config/app.yaml` (find it with `scripts/4_demo_and_tools/03_camera_test.py`) |
 | the camera does not open | close other programs that use it (Camera app, Teams, Zoom), unplug and plug it in again |
 | "HAT SLOW" / "hat slow" | plug in the charger, close heavy programs; the GPU path is about 2 times faster |
 | "VOICE FAILED" and a beep | check the sound output; on Linux install `espeak-ng`; the app keeps trying by itself |
 | the picture is darker than usual after `25_camera_fps.py` | that test changes the exposure and puts auto exposure back at its end; if it was stopped early, run it again to the end |
-| `Run_Smart_Hat_Video.bat` says the test video is missing | `.venv\Scripts\python scripts\26_demo_video.py` |
+| `app-run-video.bat` says the test video is missing | `.venv\Scripts\python scripts\4_demo_and_tools\26_demo_video.py` |
 
 ## Licences and privacy
 

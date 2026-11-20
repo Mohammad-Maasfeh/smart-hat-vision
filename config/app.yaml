@@ -15,7 +15,7 @@ height: 720
 
 # ready detector: Ultralytics YOLO11n trained on COCO (downloaded into models/ on first run)
 yolo_model: models/yolo11n.pt       # PyTorch weights: the tools (00, 05, 12, 26) and the export (13) use them
-yolo_onnx: models/yolo11n_416.onnx  # the live app's copy, made by scripts/13_export_models.py (3 times faster)
+yolo_onnx: models/yolo11n_416.onnx  # the live app's copy, made by scripts/2_training/13_export_models.py (3 times faster)
 yolo_onnx_size: [416, 256]          # its input, width x height: a 1280 x 720 frame -> 416 x 234 + grey bars
 yolo_iou: 0.7             # boxes of one class that overlap more than this are one object (Ultralytics' default)
 yolo_conf: 0.25           # boxes shown on the screen (and checked for persons by --frames-dir); the voice needs
@@ -54,7 +54,7 @@ place_window_s: 2.0
 obstacle_window_s: 0.6    # YOLO runs on every frame, like the stairs head
 light_window_s: 1.0       # "dark" when it holds the majority of the light checks of the last second
 min_checks: 2             # a window needs at least this many checks (right after start, or after a pause)
-speak_min_prob:           # chosen by scripts/14_choose_model.py --head stairs / place: per class the smallest
+speak_min_prob:           # chosen by scripts/2_training/14_choose_model.py --head stairs / place: per class the smallest
                           # probability at which a spoken message is right on >= 90 % (stairs down: 85 %) of the
                           # held-out photos of the 5-fold cross-validation (never the test set). Stairs "none" and
                           # place "other" are never said. 0 = the top class is said: with DINOv2 + SVM (2026-11-17,
@@ -95,7 +95,7 @@ image_hold_s: 2           # --images: every photo is in front of the "camera" fo
 images_fps: 30            # ... 30 times per second, like a camera (the time windows of the decision need several)
 frames_every_s: 1         # app.py --frames-dir (walking tests): one camera frame per second, never one with a person
 
-# QU photo tool (scripts/04_capture_qu.py): one photo every this many seconds while recording
+# QU photo tool (scripts/1_data/04_capture_qu.py): one photo every this many seconds while recording
 qu_save_every_s: 0.5
 
 # from-scratch lecture functions (src/scratch/)

@@ -71,7 +71,7 @@ The app (three loops: camera, models, window; `HOW_IT_WORKS.md`) on the test vid
 | reaction to a down staircase | 0.39 to 0.46 s | 0.32 s | 0.32 to 0.36 s | 0.30 to 0.31 s |
 | the app before the improvements (2026-11-16) | 10.3 FPS screen, 10.3 answers, 0.66 s | - | 6.6 FPS, 6.6 answers, 1.01 s | - |
 
-- **Measured again 2026-11-20 with the project's own speed test** (`scripts/27_measure_speed.py` on the demo video
+- **Measured again 2026-11-20 with the project's own speed test** (`scripts/4_demo_and_tools/27_measure_speed.py` on the demo video
   `data/demo/demo_walk.mp4`: 12 test photos played like a 30 FPS camera, charger): CPU 14.1 stairs answers per
   second, camera 29.8 FPS, screen 29.7 FPS, reaction to the 3 down staircases 0.33 to 0.49 s; GPU 29.9 answers per
   second, camera and screen 29.9 FPS, 0.29 to 0.35 s (`results/speed_cpu_charger.json`, `results/speed_gpu_charger.json`).
@@ -89,7 +89,7 @@ The app (three loops: camera, models, window; `HOW_IT_WORKS.md`) on the test vid
   2026-11-20, `results/camera_check_battery.txt`, `results/camera_check_battery_samples.txt`). In that run:
   camera 29.8 FPS, screen 28.5 FPS, 28.6 stairs answers per second, networks on the GPU, no warnings.
 
-## 4. Camera check (2026-11-20, `scripts/25_camera_fps.py`, `results/camera_fps_bright.json`)
+## 4. Camera check (2026-11-20, `scripts/4_demo_and_tools/25_camera_fps.py`, `results/camera_fps_bright.json`)
 
 - The hat camera (Thronmax, 1280 x 720 MJPG) gives **30 FPS** in room light, with auto exposure and with a fixed
   exposure (1/32 s and 1/64 s). Dim light was not tested.
@@ -100,7 +100,7 @@ The app (three loops: camera, models, window; `HOW_IT_WORKS.md`) on the test vid
 
 Written for our instructor, in plain words. "Overfitting" = a model that learns its training photos by heart and
 then fails on new ones. Four checks show that our kept model, DINOv2 + SVM, does not; they also show that Version C
-(the hand-made features) does. All numbers: `results/overfitting.json` (`scripts/23_overfitting.py`); the figure:
+(the hand-made features) does. All numbers: `results/overfitting.json` (`scripts/3_evaluation/23_overfitting.py`); the figure:
 `results/overfitting_proof.png`.
 
 **Every reported accuracy is on photos the model never saw.** The photos were split once, before any training:
