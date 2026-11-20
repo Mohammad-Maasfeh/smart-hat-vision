@@ -23,3 +23,5 @@ data/qu_videos/
 *.zip
 __pycache__/
 *.pyc
+# the demo video (33_demo_video.py): made from QU test photos, not for git
+data/demo/

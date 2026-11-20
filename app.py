@@ -93,12 +93,18 @@ def percents(probs, head, n=3):
     return ", ".join(f"{classes[i]} {probs[i]:.0%}" for i in np.argsort(probs)[::-1][:n])
 
 
-def draw(frame, objects, view, message, cfg, warnings=()):
+def draw(frame, objects, view, message, cfg, warnings=(), ignored=()):
     """The picture for the screen and the recordings: boxes with name, confidence and zone (grey = too weak for
     the voice, red = ahead and close); the averaged stairs / place answers at the top (* = certain, the voice
     may say it); the warnings in red (WRONG CAMERA, VOICE FAILED, HAT SLOW, ...); the message just spoken at the
-    bottom. The boxes and answers are the newest ones of the model loop (from a frame a moment older)."""
+    bottom. The boxes and answers are the newest ones of the model loop (from a frame a moment older).
+    ignored: with "show ignored objects" on, YOLO's other COCO objects as thin grey boxes with their name (never
+    spoken: they only show that the model sees more than the hat says)."""
     img, scale, ox, oy = letterbox(frame, cfg["display_width"], cfg["display_height"])
+    for o in ignored:                                # thin grey boxes first, so the real ones are drawn on top
+        x1, y1, x2, y2 = (int(v * scale) for v in o["box"])
+        cv2.rectangle(img, (x1 + ox, y1 + oy), (x2 + ox, y2 + oy), (170, 170, 170), 1)
+        text(img, f"{o['name']} (not said)", x1 + ox, max(15, y1 + oy - 6), 0.45, (190, 190, 190))
     for o in objects:
         x1, y1, x2, y2 = (int(v * scale) for v in o["box"])
         close = o["zone"] == "ahead" and o["bottom"] >= cfg["obstacle_close_bottom"]
@@ -144,10 +150,11 @@ def build_app(args, cfg):
     ui = {"cfg": cfg, "models": models, "source": (kind, value), "state": new_state(), "warnings": warnings,
           # shared by the three loops (always with ui["lock"]): the newest frame and the newest model answers
           "latest": {"frame": None, "name": "", "frame_id": 0, "camera_frames": 0, "ended": False,
-                     "objects": [], "result": None, "view": NO_ANSWER, "answers": 0,
+                     "objects": [], "ignored": [], "result": None, "view": NO_ANSWER, "answers": 0,
                      "message": None, "message_t": 0.0},
           "lock": threading.Lock(), "log_lock": threading.Lock(), "running": True, "models_done": False,
-          "switches": {"voice": True, "obstacles": True, "stairs": True, "place": True}, "cleared": set(),
+          "switches": {"voice": True, "obstacles": True, "stairs": True, "place": True, "ignored": False},
+          "cleared": set(),
           "new_lines": [], "log": [], "n": 0, "shown": 0, "shown_id": 0, "t_start": time.time(), "ended": False,
           "speeds": {"camera": 0.0, "screen": 0.0, "answers": 0.0}, "t_speeds": time.time(), "counts": (0, 0, 0),
           "writer": None, "image": None, "t_record": 0.0, "t_status": 0.0, "t_panel": 0.0,
@@ -187,6 +194,9 @@ def build_app(args, cfg):
         ui["switch"][name] = tk.BooleanVar(value=True)
         tk.Checkbutton(panel, text=f"{name} on", variable=ui["switch"][name], font=FONT,
                        command=lambda n=name: switched(ui, n)).pack(anchor="w")
+    # demo switch, off at the start: YOLO's other COCO objects as thin grey boxes (shown, never spoken)
+    ui["switch"]["ignored"] = tk.BooleanVar(value=False)
+    tk.Checkbutton(panel, text="show ignored objects", variable=ui["switch"]["ignored"], font=FONT).pack(anchor="w")
 
     # buttons and the log of spoken messages
     buttons = tk.Frame(panel, pady=6)
@@ -220,12 +230,14 @@ def load_on_device(cfg, setting, warnings):
     except RuntimeError as e:
         if device == "cpu":
             stop_with([str(e)])
-        warnings["GPU FAILED"] = f"GPU FAILED, the CPU is used (slower): {e}"
-        print("WARNING: " + warnings["GPU FAILED"])
+        gpu_error = e
     try:
-        return load_models(cfg, "cpu")
+        models = load_models(cfg, "cpu")             # the GPU did not work: try the CPU
     except RuntimeError as e:
-        stop_with([str(e)])
+        stop_with([str(e)])                          # the CPU fails too: the model is the problem, not the GPU
+    warnings["GPU FAILED"] = f"GPU FAILED, the CPU is used (slower): {gpu_error}"
+    print("WARNING: " + warnings["GPU FAILED"])
+    return models
 
 
 def frames_folder(folder):
@@ -319,7 +331,7 @@ def analyse(ui, frame, name):
         latest = ui["latest"]
         latest.update(result=result, view=view, answers=ui["n"])
         if result["objects"] is not None:            # YOLO ran: the newest boxes (kept until it runs again)
-            latest["objects"] = result["objects"]
+            latest["objects"], latest["ignored"] = result["objects"], result["ignored"]
         if message:
             latest["message"], latest["message_t"] = message, now
     if now - ui["t_status"] >= 2:                    # status line in the log every 2 s: the averaged answers
@@ -424,7 +436,8 @@ def window_loop(ui):
         else:
             ui["lost_said"] = False
             message = latest["message"] if now - latest["message_t"] < 2 else None
-            show(ui, draw(latest["frame"], latest["objects"], latest["view"], message, cfg, list(warnings)))
+            show(ui, draw(latest["frame"], latest["objects"], latest["view"], message, cfg, list(warnings),
+                          latest["ignored"] if ui["switches"]["ignored"] else []))
             ui["shown"] += 1
 
     # every second: the speeds; every 0.25 s: the side panel
@@ -504,7 +517,7 @@ def camera_problem(ui, status):
 def switched(ui, name):
     """A switch was turned off: the model loop forgets that part's old checks (in analyse), so nothing stale is
     said later."""
-    if not ui["switch"][name].get() and name != "voice":
+    if not ui["switch"][name].get() and name in ("obstacles", "stairs", "place"):
         with ui["lock"]:
             ui["cleared"].add(name)
     if name == "stairs":

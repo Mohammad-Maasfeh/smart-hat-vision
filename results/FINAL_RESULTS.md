@@ -71,6 +71,13 @@ The app (three loops: camera, models, window; `HOW_IT_WORKS.md`) on the test vid
 | reaction to a down staircase | 0.39 to 0.46 s | 0.32 s | 0.32 to 0.36 s | 0.30 to 0.31 s |
 | the app before the improvements (2026-11-16) | 10.3 FPS screen, 10.3 answers, 0.66 s | - | 6.6 FPS, 6.6 answers, 1.01 s | - |
 
+- **Measured again 2026-11-20 with the project's own speed test** (`scripts/34_measure_speed.py` on the demo video
+  `data/demo/demo_walk.mp4`: 12 test photos played like a 30 FPS camera, charger): CPU 14.1 stairs answers per
+  second, camera 29.8 FPS, screen 29.7 FPS, reaction to the 3 down staircases 0.33 to 0.49 s; GPU 29.9 answers per
+  second, camera and screen 29.9 FPS, 0.29 to 0.35 s (`results/speed_cpu_charger.json`, `results/speed_gpu_charger.json`).
+  All 5 staircases and 7 rooms of the video were said right. The second "stairs going up" took 1.2 to 1.3 s: "up"
+  right after a "down" (within 5 s) must hold for 1.5 s first (a safety rule against a flickering "up" at the bottom
+  of a staircase going down).
 - **Reaction time** = seconds from a staircase appearing in front of the camera to "stairs going down" being
   decided (the voice starts 0.06 s later). It is set mostly by the 0.6 s averaging window, not by the speed.
 - **The stairs answer needs at least 3.3 answers per second**; below that the app shows "HAT SLOW" and says it once.
@@ -274,6 +281,7 @@ Version C. Version C's features on one QU staircase: `results/version_c_features
 | Version C | `results/<head>_version_c.json` (`26_version_c.py`) |
 | overfitting checks and figure | `results/overfitting.json`, `results/learning_curve_<head>.png`, `results/closest_pairs.jpg` (`27_overfitting.py`), `results/overfitting_proof.png` (`28_overfitting_figure.py`) |
 | speed and reaction (2026-11-17) | `results/live_test.md`, "Final version before the camera test" |
+| speed and reaction (2026-11-20, demo video) | `results/speed_<cpu or gpu>_charger.json` and `.txt` (`34_measure_speed.py`; the video: `33_demo_video.py`) |
 | camera check, battery | `results/camera_fps_bright.json` (`12_camera_fps.py`), `results/camera_check_battery.txt`, `results/camera_check_battery_samples.txt` |
 | dataset counts and grids | `data/processed/<head>_manifest.csv`, `results/dataset_report.md` (`09_dataset_report.py`), `results/dataset_*.jpg` (`29_dataset_grids.py`) |
 | from-scratch checks | `tests/test_scratch.py`, `results/from_scratch.md` |

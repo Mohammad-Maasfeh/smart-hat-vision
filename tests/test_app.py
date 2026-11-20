@@ -12,6 +12,7 @@ Each check prints PASS or FAIL and what it measured; every row must say PASS.
   camera   check_camera on camera_index: prints whether it is the hat camera (reads the picture size, saves nothing)
   heads    the live app's heads (DINOv2 + SVM) give the same probabilities as the training / evaluation path
   device   the GPU (DirectML) gives the same answers as the CPU, its speed, and the fallback to the CPU
+  ignored  "show ignored objects": the used classes stay the same, the other COCO objects are never spoken
 Uses the test photos only to run the models, never to choose anything.
 
 Run: python tests/test_app.py [yolo speed ...]     (no names = every check)
@@ -284,8 +285,35 @@ def check_device():
            f"CPU {speed['cpu']:.1f}, GPU {speed['gpu']:.1f}; a GPU that fails -> the CPU and a warning: {fell_back}")
 
 
+def check_ignored():
+    """The demo switch "show ignored objects": with it on, the 15 classes we use come out exactly the same, the
+    other COCO classes come out separately (for the screen), and the decision never speaks them (here an ignored
+    laptop straight ahead and close at 99 % for 2 s: no message)."""
+    from src.app.decide import decide, new_state
+    from src.app.pipeline import load_models, process
+    models, _ = load_models(CFG, "cpu")
+    off = {"obstacles": True, "stairs": False, "place": False, "ignored": False}
+    same, extra, names = 0, 0, set()
+    photos = test_photos()
+    for f in photos:
+        a, b = process(f, models, CFG, off), process(f, models, CFG, {**off, "ignored": True})
+        same += int(a["objects"] == b["objects"] and a["ignored"] == [])
+        extra += int(len(b["ignored"]) > 0)
+        names |= {o["name"] for o in b["ignored"]}
+    state, said = new_state(), []
+    laptop = {"name": "laptop", "conf": 0.99, "box": (500, 400, 800, 719)}
+    for k in range(60):                              # 2 s at 30 frames per second
+        result = {"light": ("bright", 0.6), "objects": [], "ignored": [laptop], "stairs": None, "place": None}
+        message, _ = decide(state, result, k / 30, CFG)
+        said += [message] if message else []
+    report("ignored", same == len(photos) and extra > 0 and not said,
+           f"the 15 used classes the same on {same} of {len(photos)} photos; other objects shown on {extra} photos "
+           f"({', '.join(sorted(names)[:8])}, ...); spoken for an ignored laptop straight ahead: {said or 'nothing'}")
+
+
 CHECKS = {"yolo": check_yolo, "speed": check_speed, "voice": check_voice, "slow": check_slow,
-          "startup": check_startup, "camera": check_camera_size, "heads": check_heads, "device": check_device}
+          "startup": check_startup, "camera": check_camera_size, "heads": check_heads, "device": check_device,
+          "ignored": check_ignored}
 
 if __name__ == "__main__":
     for name in sys.argv[1:] or CHECKS:

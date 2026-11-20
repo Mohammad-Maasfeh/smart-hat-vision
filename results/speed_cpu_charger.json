@@ -1,0 +1,97 @@
+{
+  "date": "2026-11-20 12:50",
+  "device": "cpu",
+  "power": "charger",
+  "battery_percent": 52,
+  "end": "end: 678 frames analysed in 48 s = 14.1 per second; camera 29.8 FPS, screen 29.7 FPS (networks on the cpu)",
+  "reactions": [
+    {
+      "at_s": 4.0,
+      "stairs": "up",
+      "source": "qu",
+      "reaction_s": 0.39
+    },
+    {
+      "at_s": 12.0,
+      "stairs": "down",
+      "source": "qu",
+      "reaction_s": 0.44
+    },
+    {
+      "at_s": 20.0,
+      "stairs": "up",
+      "source": "roboflow_manual",
+      "reaction_s": 1.34
+    },
+    {
+      "at_s": 28.0,
+      "stairs": "down",
+      "source": "mendeley",
+      "reaction_s": 0.49
+    },
+    {
+      "at_s": 40.0,
+      "stairs": "down",
+      "source": "qu",
+      "reaction_s": 0.33
+    }
+  ],
+  "said": [
+    [
+      -0.0,
+      "hat ready"
+    ],
+    [
+      2.2,
+      "corridor"
+    ],
+    [
+      4.4,
+      "stairs going up"
+    ],
+    [
+      11.1,
+      "classroom"
+    ],
+    [
+      12.4,
+      "stairs going down"
+    ],
+    [
+      19.1,
+      "elevator"
+    ],
+    [
+      21.3,
+      "stairs going up"
+    ],
+    [
+      27.4,
+      "office"
+    ],
+    [
+      28.5,
+      "stairs going down"
+    ],
+    [
+      31.2,
+      "corridor"
+    ],
+    [
+      35.1,
+      "bathroom"
+    ],
+    [
+      39.1,
+      "corridor"
+    ],
+    [
+      40.3,
+      "stairs going down"
+    ],
+    [
+      47.2,
+      "classroom"
+    ]
+  ]
+}

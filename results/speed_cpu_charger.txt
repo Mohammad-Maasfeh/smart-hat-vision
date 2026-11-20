@@ -1,0 +1,45 @@
+source: video data\demo\demo_walk.mp4
+networks on: the CPU
+obstacles: YOLO11n models/yolo11n_416.onnx (COCO, input 416 x 256, 15 classes kept)
+backbone: DINOv2 ViT-S/14, models/dinov2_vits14.onnx (exported 2026-11-17 11:32)
+stairs head: DINOv2 SVM, models/stairs_svm_dinov2.joblib (trained 2026-11-17 11:40); chosen by results/stairs_choice.json (5-fold cross-validation); speaks up >= 0.0, down >= 0.0
+place head: DINOv2 SVM, models/place_svm_dinov2.joblib (trained 2026-11-17 11:40); chosen by results/place_choice.json (5-fold cross-validation); speaks corridor >= 0.0, elevator >= 0.0, classroom >= 0.0, office >= 0.0, bathroom >= 0.0
+12:49:32  SAID  hat ready
+12:49:32  status  stairs - [-] | place - [-] | close ahead - | light bright | camera 0.0 FPS, screen 0.0 FPS, answers 0.0 per s (cpu)
+12:49:34  status  stairs none 76%, down 17% [-] | place corridor 67%, elevator 22% [corridor] | close ahead - | light bright | camera 30.8 FPS, screen 30.8 FPS, answers 12.9 per s (cpu)
+12:49:34  SAID  corridor
+12:49:36  status  stairs none 56%, up 27% [-] | place corridor 63%, elevator 20% [corridor] | close ahead - | light bright | camera 29.5 FPS, screen 29.5 FPS, answers 9.8 per s (cpu)
+12:49:36  SAID  stairs going up
+12:49:38  status  stairs up 77%, down 17% [up] | place other 67%, corridor 23% [-] | close ahead - | light bright | camera 29.9 FPS, screen 29.9 FPS, answers 12.9 per s (cpu)
+12:49:40  status  stairs up 46%, none 37% [up] | place other 58%, corridor 20% [-] | close ahead - | light bright | camera 29.9 FPS, screen 29.9 FPS, answers 13.9 per s (cpu)
+12:49:42  status  stairs none 76%, down 17% [-] | place classroom 66%, office 24% [classroom] | close ahead - | light bright | camera 30.6 FPS, screen 30.6 FPS, answers 15.8 per s (cpu)
+12:49:43  SAID  classroom
+12:49:44  SAID  stairs going down
+12:49:44  status  stairs down 52%, none 42% [down] | place classroom 54%, other 21% [classroom] | close ahead - | light bright | camera 30.8 FPS, screen 30.8 FPS, answers 12.9 per s (cpu)
+12:49:46  status  stairs down 72%, none 22% [down] | place other 78%, elevator 8% [-] | close ahead - | light bright | camera 29.5 FPS, screen 29.5 FPS, answers 12.8 per s (cpu)
+12:49:48  status  stairs none 55%, down 39% [-] | place other 64%, elevator 22% [-] | close ahead - | light dim | camera 30.1 FPS, screen 30.1 FPS, answers 12.6 per s (cpu)
+12:49:50  status  stairs none 76%, down 18% [-] | place elevator 77%, other 8% [elevator] | close ahead - | light dim | camera 29.9 FPS, screen 28.9 FPS, answers 12.9 per s (cpu)
+12:49:51  SAID  elevator
+12:49:52  status  stairs up 62%, none 20% [up] | place elevator 59%, other 23% [elevator] | close ahead - | light bright | camera 29.7 FPS, screen 29.7 FPS, answers 14.8 per s (cpu)
+12:49:53  SAID  stairs going up
+12:49:55  status  stairs up 76%, down 18% [up] | place other 68%, corridor 23% [-] | close ahead - | light bright | camera 29.8 FPS, screen 29.8 FPS, answers 14.9 per s (cpu)
+12:49:57  status  stairs none 76%, up 18% [-] | place other 54%, office 21% [-] | close ahead - | light bright | camera 30.4 FPS, screen 30.4 FPS, answers 13.7 per s (cpu)
+12:49:59  status  stairs none 76%, up 18% [-] | place office 69%, other 21% [office] | close ahead - | light bright | camera 30.3 FPS, screen 30.3 FPS, answers 15.6 per s (cpu)
+12:49:59  SAID  office
+12:50:00  SAID  stairs going down
+12:50:01  status  stairs down 75%, none 18% [down] | place office 47%, corridor 23% [office] | close ahead - | light dim | camera 29.9 FPS, screen 29.9 FPS, answers 12.0 per s (cpu)
+12:50:03  status  stairs down 75%, none 18% [down] | place corridor 67%, other 24% [corridor] | close ahead - | light dim | camera 30.5 FPS, screen 30.5 FPS, answers 14.7 per s (cpu)
+12:50:03  SAID  corridor
+12:50:05  status  stairs none 73%, up 21% [-] | place corridor 45%, bathroom 25% [corridor] | close ahead - | light bright | camera 30.2 FPS, screen 30.2 FPS, answers 14.6 per s (cpu)
+12:50:07  status  stairs none 73%, up 21% [-] | place bathroom 70%, other 21% [bathroom] | close ahead - | light bright | camera 29.6 FPS, screen 29.6 FPS, answers 14.8 per s (cpu)
+12:50:07  SAID  bathroom
+12:50:09  status  stairs none 75%, down 18% [-] | place bathroom 42%, corridor 31% [bathroom] | close ahead - | light bright | camera 29.7 FPS, screen 29.7 FPS, answers 15.9 per s (cpu)
+12:50:11  status  stairs none 75%, down 18% [-] | place corridor 68%, other 23% [corridor] | close ahead - | light bright | camera 30.2 FPS, screen 30.2 FPS, answers 15.6 per s (cpu)
+12:50:11  SAID  corridor
+12:50:12  SAID  stairs going down
+12:50:13  status  stairs down 69%, up 25% [down] | place corridor 49%, other 42% [corridor] | close ahead - | light bright | camera 30.2 FPS, screen 30.2 FPS, answers 16.6 per s (cpu)
+12:50:15  status  stairs down 69%, up 25% [down] | place other 66%, corridor 24% [-] | close ahead - | light bright | camera 30.1 FPS, screen 30.1 FPS, answers 16.5 per s (cpu)
+12:50:17  status  stairs none 73%, down 21% [-] | place other 46%, classroom 33% [-] | close ahead bench 26% | light bright | camera 30.3 FPS, screen 30.3 FPS, answers 15.6 per s (cpu)
+12:50:19  status  stairs none 73%, down 21% [-] | place classroom 67%, other 23% [classroom] | close ahead bench 25% | light bright | camera 30.6 FPS, screen 30.6 FPS, answers 15.8 per s (cpu)
+12:50:19  SAID  classroom
+end: 678 frames analysed in 48 s = 14.1 per second; camera 29.8 FPS, screen 29.7 FPS (networks on the cpu)

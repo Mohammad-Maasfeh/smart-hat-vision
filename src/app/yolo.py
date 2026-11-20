@@ -52,13 +52,16 @@ def nms(boxes, scores, iou_max):
 
 def detect(yolo, frame, conf_min, keep_ids, iou_max):
     """The objects in one BGR frame: a list of (x1, y1, x2, y2, confidence, class name), in frame pixels.
-    conf_min = smallest confidence kept, keep_ids = the COCO class numbers we want, iou_max = see nms()."""
+    conf_min = smallest confidence kept, keep_ids = the COCO class numbers we want (None = all 80),
+    iou_max = see nms()."""
     width, height = yolo["size"]
     x, scale, left, top = letterbox(frame, width, height)
     out = yolo["session"].run(None, {yolo["input"]: x})[0][0]   # 84 x 2184: centre x, y, width, height, 80 scores
     scores = out[4:]
     cls, conf = scores.argmax(0), scores.max(0)                 # each candidate: its best class and that score
-    ok = (conf > conf_min) & np.isin(cls, keep_ids)
+    ok = conf > conf_min
+    if keep_ids is not None:                         # only the classes we want
+        ok &= np.isin(cls, keep_ids)
     cx, cy, w, h = out[:4, ok]
     boxes = np.stack([cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2], axis=1)
     cls, conf = cls[ok], conf[ok]

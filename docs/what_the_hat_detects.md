@@ -35,6 +35,8 @@ needs to know about:
 - The laptop screen shows every object of these 15 kinds that the detector finds (grey box = too unsure for the
   voice, red box = straight ahead and close). The detector looks at about 15 pictures per second (every 2nd camera
   picture, a small 416 x 256 copy).
+- For a demo, the switch **"show ignored objects"** (off at the start) also draws the other 65 kinds the detector
+  finds, as thin grey boxes marked "(not said)": the detector sees more than the hat says. They are never spoken.
 
 **The 65 kinds we ignore, and why:**
 

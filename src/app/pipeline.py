@@ -50,18 +50,25 @@ def process(frame, models, cfg, switches, run_yolo=True):
                bottom = bottom of the box / frame height (near 1 = the object stands close: the camera looks
                a little down, so the nearer a thing on the floor is, the lower it is in the picture);
                None when YOLO did not run on this frame (not checked: nothing is counted for the voice)
+      ignored: only with the switch "ignored" on (the demo's "show ignored objects"): YOLO's OTHER COCO objects,
+               [{name, conf, box}], for the screen only; decide() never looks at them, so they are never spoken
       stairs, place: the probability of every class (HEAD_CLASSES order), or None when that head did not run
     The stairs head runs on every frame, also in the dark (stairwells are often dim); in the dark only the
     place head is skipped."""
     out = {"light": light_level(frame[::8, ::8, ::-1], cfg["light_dark_below"], cfg["light_dim_below"]),
-           "objects": [], "stairs": None, "place": None}
+           "objects": [], "ignored": [], "stairs": None, "place": None}
 
     # obstacles: YOLO; left / ahead / right from the box centre (our pinhole camera model)
     if switches["obstacles"] and not run_yolo:
         out["objects"] = None
     elif switches["obstacles"]:
-        found = detect(models["yolo"], frame, cfg["yolo_conf"], models["keep_ids"], cfg["yolo_iou"])
+        show_all = switches.get("ignored", False)    # the demo switch: YOLO keeps all 80 classes
+        found = detect(models["yolo"], frame, cfg["yolo_conf"], None if show_all else models["keep_ids"],
+                       cfg["yolo_iou"])
         for x1, y1, x2, y2, conf, name in found:
+            if name not in cfg["keep_classes"]:      # an ignored class: only drawn, never spoken
+                out["ignored"].append({"name": name, "conf": conf, "box": (int(x1), int(y1), int(x2), int(y2))})
+                continue
             angle = float(pixel_to_angle((x1 + x2) / 2, frame.shape[1], cfg["camera_hfov_deg"]))
             out["objects"].append({"name": name, "conf": conf,
                                    "box": (int(x1), int(y1), int(x2), int(y2)), "bottom": y2 / frame.shape[0],
