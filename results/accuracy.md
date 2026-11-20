@@ -87,6 +87,13 @@ What each feature is, in one sentence:
 - **Spatial layout**: each feature for the whole picture AND for its top, middle and bottom thirds, joined (a
   staircase has its lines low in the picture, a corridor its lights at the top).
 
+![Version C's features of one QU stairs photo](version_c_features.png)
+
+*One QU staircase (train split) through Version C's own code (`scripts/32_version_c_figure.py`): the thirds, our
+Sobel edges, the HOG cells, the Hough lines (15 found, 9 real edges kept: the gaps grow toward the bottom, trend
++2.9, as for steps going up seen from below), the HSV histograms of the whole picture and each third, and the line
+features per third: 2 113 numbers for the SVM.*
+
 **Chosen fairly**: the same train / val / test splits, the same 5 folds and inner val splits as 22 (22's own
 functions; checked: the DINOv2 SVM computed by 26 gives exactly 22's saved held-out probabilities, difference 0),
 the same scores and rules. Versions: 4 feature sizes (HOG cells 16 or 32 px x 8 or 16 bins per H / S / V

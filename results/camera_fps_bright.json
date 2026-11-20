@@ -1,0 +1,42 @@
+{
+  "label": "bright",
+  "camera_index": 0,
+  "size": "1280 x 720",
+  "original_settings": {
+    "exposure": -3.0,
+    "auto_exposure": -1.0
+  },
+  "1. as set now (auto exposure)": {
+    "fps": 30.0,
+    "frame_gap_ms_median": 32.2,
+    "brightness_0_255": 141.4,
+    "light_check": "bright (mean V 0.59)"
+  },
+  "2a. auto exposure off, 1/32 s (-5)": {
+    "fps": 30.0,
+    "frame_gap_ms_median": 32.1,
+    "brightness_0_255": 144.4,
+    "light_check": "bright (mean V 0.60)",
+    "settings_read_back": {
+      "exposure": -5.0,
+      "auto_exposure": -1.0
+    }
+  },
+  "2b. auto exposure off, 1/64 s (-6)": {
+    "fps": 30.0,
+    "frame_gap_ms_median": 32.2,
+    "brightness_0_255": 97.0,
+    "light_check": "bright (mean V 0.41)",
+    "settings_read_back": {
+      "exposure": -6.0,
+      "auto_exposure": -1.0
+    }
+  },
+  "3. auto exposure on again (fresh open)": {
+    "fps": 30.0,
+    "frame_gap_ms_median": 32.1,
+    "brightness_0_255": 145.8,
+    "light_check": "bright (mean V 0.61)"
+  },
+  "put back (as bright as before, within 20 %)": true
+}

@@ -576,3 +576,61 @@ model loop's frames; the place head runs on the same frames, YOLO on every 2nd).
 
 Still to do: **the camera test with the hat camera** (camera FPS in good and dim light, the camera check with the
 Thronmax, a planned walk).
+
+### Camera check on battery (2026-11-20): the hat camera on the laptop, no walk
+
+The Thronmax on the laptop, the charger unplugged, the camera standing still and facing a wall with some texture,
+the room light on. Text only: no frame or video was saved.
+
+**1. Camera speed** (`scripts/12_camera_fps.py --label bright`, opened exactly as the app opens it: DirectShow,
+1280 x 720, MJPG; 10 s per setting; `results/camera_fps_bright.json`):
+
+| setting (room light on) | camera FPS | gap between frames | brightness (0-255) | our light check |
+|---|---|---|---|---|
+| as set now: auto exposure | **30.0** | 32.2 ms | 141 | bright (V 0.59) |
+| auto exposure off, fixed 1/32 s | 30.0 | 32.1 ms | 144 | bright (V 0.60) |
+| auto exposure off, fixed 1/64 s | 30.0 | 32.2 ms | 97 | bright (V 0.41) |
+| auto exposure on again (fresh open) | 30.0 | 32.1 ms | 146 | bright (V 0.61) |
+
+- With the room light on, the camera gives the full **30 FPS** with every setting; auto exposure is as bright as a
+  fixed 1/32 s. (Walk 2 at QU measured 15.2 FPS in good light and 8.9 in dim light; light makes the difference.)
+- **The dim test (room light off) was skipped** today, so whether switching auto exposure / low-light compensation
+  off helps in the dark is still open. With a fixed exposure the camera cannot lengthen it, so low-light
+  compensation has nothing to act on: that is why "auto exposure off" stands for both.
+- **The camera keeps a fixed exposure after it is closed.** The first run of the test left it on 1/64 s
+  (brightness 96 instead of 137): OpenCV cannot read this camera's auto-exposure switch (it reports -1), so the
+  test's "put back" check was fooled. Switching auto exposure on needs the value 0.75 (or 1; tested: 3 does not
+  work). The script now does that and checks by the picture (as bright as before, within 20 %); the camera was put
+  back on auto exposure and checked from a fresh open (30 FPS, brightness 142). The app itself never changes the
+  exposure.
+
+**2. The camera check accepts the Thronmax.** At first Windows did not see the Thronmax (only the laptop camera
+was present): the app's check said `WRONG CAMERA? camera 0 gives at most 1280 x 720` and camera 1 did not open.
+After plugging it in again: camera 0 = `the hat camera (1920 x 1080 possible)`, camera 1 (the laptop camera) =
+`WRONG CAMERA?`. The app's start line also said `camera 0: the hat camera (1920 x 1080 possible)`.
+
+**3. The app for 10 minutes on battery** (`python app.py --seconds 600 --log results/camera_check_battery.txt`,
+voice on, settings as in config/app.yaml; battery, GPU and CPU every 30 s: `results/camera_check_battery_samples.txt`):
+
+| | result |
+|---|---|
+| networks on | **the GPU** (DirectML device 1 = NVIDIA; `device: auto`) |
+| camera FPS | **29.8** on average (status lines every 2 s: median 29.9; 1 of 296 lines below 25) |
+| screen FPS | **28.5** on average (median 29.6; 32 of 296 lines below 25, lowest 11.8) |
+| stairs answers per second | **28.6** on average (17 163 frames in 601 s; median 29.7, lowest 17.0): every camera frame |
+| warnings | none (no HAT SLOW, VOICE FAILED, GPU FAILED or MODEL ERROR) |
+| battery | **46 % at 12:09:02 -> 30 % at 12:19:04: 16 points in 10 minutes** |
+| power | NVIDIA 16 to 20 W (32 to 43 % busy; 6 W idle before the start), CPU 19 to 61 % (other programs open: VS Code, Chrome, other sessions) |
+
+- **How long the hat can run:** at 1.6 % per minute, about **1 hour** from a full battery with the GPU path and
+  today's other programs (from 46 %: about 30 minutes; Windows estimated 16 to 30 minutes left during the run).
+  On 2026-11-17 the GPU runs used about 1.2 % per minute. Not measured yet: the CPU path on battery for the same
+  10 minutes (the GPU draws about 12 W more than idle), and the laptop with the other programs closed.
+- **What it said.** You moved the camera by hand during the first 75 s (12:09:18 to 12:10:33): 10 messages (stairs
+  going up / down, office, chair ahead twice, corridor, dining table ahead, ...); no frames were saved, so they
+  cannot be checked. **Facing the wall it said "stairs going up" 3 times** (12:10:33, 12:16:47, 12:18:42): the
+  textured wall is read as stairs going up at about 70 % (the top class; the threshold for "up" is 0 since
+  2026-11-17) and flips between that and "none 68 %"; each time "up" comes back after more than 5 s it is said
+  again. **These are false alarms.** Not changed (no rule changes were asked for); options for later: a minimum
+  probability for "up" (for example 0.75: the wall stayed at 70 % or less), or close-up walls and textures as
+  "none" photos in training.
