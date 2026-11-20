@@ -31,6 +31,10 @@ needs to know about:
   covers the sides.
 - Only when the detector is at least **60 % sure**, on average over the last 0.6 s.
 - The same kind of object at most **once every 10 seconds** ("chair ahead" once, not at every step).
+- **Stairs come first**: an obstacle message waits while a stairs message is due (section 6).
+- The laptop screen shows every object of these 15 kinds that the detector finds (grey box = too unsure for the
+  voice, red box = straight ahead and close). The detector looks at about 15 pictures per second (every 2nd camera
+  picture, a small 416 x 256 copy).
 
 **The 65 kinds we ignore, and why:**
 
