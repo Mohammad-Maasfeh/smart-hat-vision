@@ -1,0 +1,659 @@
+{
+  "kept_version": "DINOv2 SVM + lighting, QU 1",
+  "qu_weight": 1,
+  "train_val_id": "0f8fed38c981",
+  "photos": 1375,
+  "copies": 8250,
+  "levels": [
+    1.5,
+    0.7,
+    0.5,
+    0.3,
+    0.15,
+    0.08
+  ],
+  "choose_by": [
+    "macro_f1"
+  ],
+  "speak_min_precision": {
+    "default": 0.9,
+    "down": 0.85
+  },
+  "speak_thresholds": {
+    "corridor": 0.0,
+    "elevator": 0.0,
+    "classroom": 0.0,
+    "office": 0.0,
+    "bathroom": 0.0
+  },
+  "speak_on_held_out": {
+    "all held-out photos": {
+      "corridor": {
+        "threshold": 0.0,
+        "real": 303,
+        "spoken_right": 281,
+        "spoken_as_other_class": 8,
+        "silent": 14,
+        "spoken": 297,
+        "precision": 0.9461
+      },
+      "elevator": {
+        "threshold": 0.0,
+        "real": 83,
+        "spoken_right": 73,
+        "spoken_as_other_class": 6,
+        "silent": 4,
+        "spoken": 79,
+        "precision": 0.9241
+      },
+      "classroom": {
+        "threshold": 0.0,
+        "real": 251,
+        "spoken_right": 234,
+        "spoken_as_other_class": 11,
+        "silent": 6,
+        "spoken": 247,
+        "precision": 0.9474
+      },
+      "office": {
+        "threshold": 0.0,
+        "real": 217,
+        "spoken_right": 194,
+        "spoken_as_other_class": 11,
+        "silent": 12,
+        "spoken": 214,
+        "precision": 0.9065
+      },
+      "bathroom": {
+        "threshold": 0.0,
+        "real": 247,
+        "spoken_right": 244,
+        "spoken_as_other_class": 2,
+        "silent": 1,
+        "spoken": 246,
+        "precision": 0.9919
+      }
+    },
+    "QU held-out photos": {
+      "corridor": {
+        "threshold": 0.0,
+        "real": 24,
+        "spoken_right": 23,
+        "spoken_as_other_class": 0,
+        "silent": 1,
+        "spoken": 23,
+        "precision": 1.0
+      },
+      "elevator": {
+        "threshold": 0.0,
+        "real": 0,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 0,
+        "spoken": 0,
+        "precision": null
+      },
+      "classroom": {
+        "threshold": 0.0,
+        "real": 24,
+        "spoken_right": 18,
+        "spoken_as_other_class": 5,
+        "silent": 1,
+        "spoken": 18,
+        "precision": 1.0
+      },
+      "office": {
+        "threshold": 0.0,
+        "real": 0,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 0,
+        "spoken": 5,
+        "precision": 0.0
+      },
+      "bathroom": {
+        "threshold": 0.0,
+        "real": 0,
+        "spoken_right": 0,
+        "spoken_as_other_class": 0,
+        "silent": 0,
+        "spoken": 0,
+        "precision": null
+      }
+    }
+  },
+  "final": {
+    "kernel": "rbf",
+    "C": 0.1,
+    "val_accuracy": 0.9624,
+    "tried": [
+      {
+        "kernel": "linear",
+        "C": 0.01,
+        "val_accuracy": 0.9474
+      },
+      {
+        "kernel": "linear",
+        "C": 0.1,
+        "val_accuracy": 0.8797
+      },
+      {
+        "kernel": "linear",
+        "C": 1,
+        "val_accuracy": 0.8797
+      },
+      {
+        "kernel": "linear",
+        "C": 10,
+        "val_accuracy": 0.8797
+      },
+      {
+        "kernel": "linear",
+        "C": 100,
+        "val_accuracy": 0.8797
+      },
+      {
+        "kernel": "rbf",
+        "C": 0.01,
+        "val_accuracy": 0.8797
+      },
+      {
+        "kernel": "rbf",
+        "C": 0.1,
+        "val_accuracy": 0.9624
+      },
+      {
+        "kernel": "rbf",
+        "C": 1,
+        "val_accuracy": 0.9549
+      },
+      {
+        "kernel": "rbf",
+        "C": 10,
+        "val_accuracy": 0.9624
+      },
+      {
+        "kernel": "rbf",
+        "C": 100,
+        "val_accuracy": 0.9624
+      }
+    ],
+    "train_rows": 8694
+  },
+  "v1_1_same_folds_max_difference": 0.0,
+  "scores": {
+    "v1.1: DINOv2 SVM, QU 1": {
+      "rank": [
+        0.947
+      ],
+      "rank_on_qu": [
+        0.9179
+      ],
+      "accuracy": 0.9484,
+      "accuracy_on_qu": 0.8542,
+      "macro_f1": 0.947,
+      "speak_thresholds": {
+        "corridor": 0.0,
+        "elevator": 0.0,
+        "classroom": 0.0,
+        "office": 0.0,
+        "bathroom": 0.0
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "corridor": {
+            "threshold": 0.0,
+            "real": 303,
+            "spoken_right": 291,
+            "spoken_as_other_class": 5,
+            "silent": 7,
+            "spoken": 307,
+            "precision": 0.9479
+          },
+          "elevator": {
+            "threshold": 0.0,
+            "real": 83,
+            "spoken_right": 76,
+            "spoken_as_other_class": 3,
+            "silent": 4,
+            "spoken": 79,
+            "precision": 0.962
+          },
+          "classroom": {
+            "threshold": 0.0,
+            "real": 251,
+            "spoken_right": 240,
+            "spoken_as_other_class": 9,
+            "silent": 2,
+            "spoken": 251,
+            "precision": 0.9562
+          },
+          "office": {
+            "threshold": 0.0,
+            "real": 217,
+            "spoken_right": 200,
+            "spoken_as_other_class": 10,
+            "silent": 7,
+            "spoken": 217,
+            "precision": 0.9217
+          },
+          "bathroom": {
+            "threshold": 0.0,
+            "real": 247,
+            "spoken_right": 244,
+            "spoken_as_other_class": 0,
+            "silent": 3,
+            "spoken": 245,
+            "precision": 0.9959
+          }
+        },
+        "QU held-out photos": {
+          "corridor": {
+            "threshold": 0.0,
+            "real": 24,
+            "spoken_right": 23,
+            "spoken_as_other_class": 0,
+            "silent": 1,
+            "spoken": 23,
+            "precision": 1.0
+          },
+          "elevator": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "classroom": {
+            "threshold": 0.0,
+            "real": 24,
+            "spoken_right": 18,
+            "spoken_as_other_class": 6,
+            "silent": 0,
+            "spoken": 18,
+            "precision": 1.0
+          },
+          "office": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 6,
+            "precision": 0.0
+          },
+          "bathroom": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      }
+    },
+    "DINOv2 SVM + lighting, QU 1": {
+      "rank": [
+        0.9281
+      ],
+      "rank_on_qu": [
+        0.9179
+      ],
+      "accuracy": 0.9316,
+      "accuracy_on_qu": 0.8542,
+      "macro_f1": 0.9281,
+      "speak_thresholds": {
+        "corridor": 0.0,
+        "elevator": 0.0,
+        "classroom": 0.0,
+        "office": 0.0,
+        "bathroom": 0.0
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "corridor": {
+            "threshold": 0.0,
+            "real": 303,
+            "spoken_right": 281,
+            "spoken_as_other_class": 8,
+            "silent": 14,
+            "spoken": 297,
+            "precision": 0.9461
+          },
+          "elevator": {
+            "threshold": 0.0,
+            "real": 83,
+            "spoken_right": 73,
+            "spoken_as_other_class": 6,
+            "silent": 4,
+            "spoken": 79,
+            "precision": 0.9241
+          },
+          "classroom": {
+            "threshold": 0.0,
+            "real": 251,
+            "spoken_right": 234,
+            "spoken_as_other_class": 11,
+            "silent": 6,
+            "spoken": 247,
+            "precision": 0.9474
+          },
+          "office": {
+            "threshold": 0.0,
+            "real": 217,
+            "spoken_right": 194,
+            "spoken_as_other_class": 11,
+            "silent": 12,
+            "spoken": 214,
+            "precision": 0.9065
+          },
+          "bathroom": {
+            "threshold": 0.0,
+            "real": 247,
+            "spoken_right": 244,
+            "spoken_as_other_class": 2,
+            "silent": 1,
+            "spoken": 246,
+            "precision": 0.9919
+          }
+        },
+        "QU held-out photos": {
+          "corridor": {
+            "threshold": 0.0,
+            "real": 24,
+            "spoken_right": 23,
+            "spoken_as_other_class": 0,
+            "silent": 1,
+            "spoken": 23,
+            "precision": 1.0
+          },
+          "elevator": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "classroom": {
+            "threshold": 0.0,
+            "real": 24,
+            "spoken_right": 18,
+            "spoken_as_other_class": 5,
+            "silent": 1,
+            "spoken": 18,
+            "precision": 1.0
+          },
+          "office": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 5,
+            "precision": 0.0
+          },
+          "bathroom": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      }
+    },
+    "DINOv2 SVM + lighting, QU 3": {
+      "rank": [
+        0.9268
+      ],
+      "rank_on_qu": [
+        0.9179
+      ],
+      "accuracy": 0.9302,
+      "accuracy_on_qu": 0.8542,
+      "macro_f1": 0.9268,
+      "speak_thresholds": {
+        "corridor": 0.0,
+        "elevator": 0.0,
+        "classroom": 0.0,
+        "office": 0.0,
+        "bathroom": 0.0
+      },
+      "speak_on_held_out": {
+        "all held-out photos": {
+          "corridor": {
+            "threshold": 0.0,
+            "real": 303,
+            "spoken_right": 281,
+            "spoken_as_other_class": 8,
+            "silent": 14,
+            "spoken": 298,
+            "precision": 0.943
+          },
+          "elevator": {
+            "threshold": 0.0,
+            "real": 83,
+            "spoken_right": 73,
+            "spoken_as_other_class": 7,
+            "silent": 3,
+            "spoken": 79,
+            "precision": 0.9241
+          },
+          "classroom": {
+            "threshold": 0.0,
+            "real": 251,
+            "spoken_right": 233,
+            "spoken_as_other_class": 11,
+            "silent": 7,
+            "spoken": 246,
+            "precision": 0.9472
+          },
+          "office": {
+            "threshold": 0.0,
+            "real": 217,
+            "spoken_right": 193,
+            "spoken_as_other_class": 11,
+            "silent": 13,
+            "spoken": 213,
+            "precision": 0.9061
+          },
+          "bathroom": {
+            "threshold": 0.0,
+            "real": 247,
+            "spoken_right": 244,
+            "spoken_as_other_class": 2,
+            "silent": 1,
+            "spoken": 246,
+            "precision": 0.9919
+          }
+        },
+        "QU held-out photos": {
+          "corridor": {
+            "threshold": 0.0,
+            "real": 24,
+            "spoken_right": 23,
+            "spoken_as_other_class": 0,
+            "silent": 1,
+            "spoken": 23,
+            "precision": 1.0
+          },
+          "elevator": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          },
+          "classroom": {
+            "threshold": 0.0,
+            "real": 24,
+            "spoken_right": 18,
+            "spoken_as_other_class": 5,
+            "silent": 1,
+            "spoken": 18,
+            "precision": 1.0
+          },
+          "office": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 5,
+            "precision": 0.0
+          },
+          "bathroom": {
+            "threshold": 0.0,
+            "real": 0,
+            "spoken_right": 0,
+            "spoken_as_other_class": 0,
+            "silent": 0,
+            "spoken": 0,
+            "precision": null
+          }
+        }
+      }
+    }
+  },
+  "held_out_per_level": {
+    "v1.1: DINOv2 SVM, QU 1": {
+      "1.0": {
+        "photos": 1375,
+        "accuracy": 0.9484
+      },
+      "1.5": {
+        "photos": 1375,
+        "accuracy": 0.9462
+      },
+      "0.7": {
+        "photos": 1375,
+        "accuracy": 0.952
+      },
+      "0.5": {
+        "photos": 1375,
+        "accuracy": 0.944
+      },
+      "0.3": {
+        "photos": 1375,
+        "accuracy": 0.9135
+      },
+      "0.15": {
+        "photos": 1375,
+        "accuracy": 0.7927
+      },
+      "0.08": {
+        "photos": 1375,
+        "accuracy": 0.4975
+      }
+    },
+    "DINOv2 SVM + lighting, QU 1": {
+      "1.0": {
+        "photos": 1375,
+        "accuracy": 0.9316
+      },
+      "1.5": {
+        "photos": 1375,
+        "accuracy": 0.9302
+      },
+      "0.7": {
+        "photos": 1375,
+        "accuracy": 0.9338
+      },
+      "0.5": {
+        "photos": 1375,
+        "accuracy": 0.936
+      },
+      "0.3": {
+        "photos": 1375,
+        "accuracy": 0.9207
+      },
+      "0.15": {
+        "photos": 1375,
+        "accuracy": 0.856
+      },
+      "0.08": {
+        "photos": 1375,
+        "accuracy": 0.7287
+      }
+    },
+    "DINOv2 SVM + lighting, QU 3": {
+      "1.0": {
+        "photos": 1375,
+        "accuracy": 0.9302
+      },
+      "1.5": {
+        "photos": 1375,
+        "accuracy": 0.9295
+      },
+      "0.7": {
+        "photos": 1375,
+        "accuracy": 0.9345
+      },
+      "0.5": {
+        "photos": 1375,
+        "accuracy": 0.9345
+      },
+      "0.3": {
+        "photos": 1375,
+        "accuracy": 0.9207
+      },
+      "0.15": {
+        "photos": 1375,
+        "accuracy": 0.8575
+      },
+      "0.08": {
+        "photos": 1375,
+        "accuracy": 0.7244
+      }
+    }
+  },
+  "versions": {
+    "v1.1: DINOv2 SVM, QU 1": {
+      "lighting_copies": false,
+      "qu_weight": 1,
+      "folds": [
+        "rbf, C=10",
+        "linear, C=0.01",
+        "linear, C=0.01",
+        "linear, C=0.01",
+        "linear, C=0.01"
+      ],
+      "minutes": 0.2
+    },
+    "DINOv2 SVM + lighting, QU 1": {
+      "lighting_copies": true,
+      "qu_weight": 1,
+      "folds": [
+        "linear, C=0.1",
+        "rbf, C=0.1",
+        "linear, C=1",
+        "rbf, C=100",
+        "linear, C=0.1"
+      ],
+      "minutes": 1.1
+    },
+    "DINOv2 SVM + lighting, QU 3": {
+      "lighting_copies": true,
+      "qu_weight": 3,
+      "folds": [
+        "linear, C=0.1",
+        "rbf, C=0.1",
+        "linear, C=1",
+        "rbf, C=10",
+        "linear, C=0.1"
+      ],
+      "minutes": 1.2
+    }
+  },
+  "minutes": 9.7
+}

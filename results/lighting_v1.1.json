@@ -1,0 +1,906 @@
+{
+  "version": "v1.1",
+  "levels": [
+    1.5,
+    1.0,
+    0.7,
+    0.5,
+    0.3,
+    0.15,
+    0.08
+  ],
+  "names": {
+    "1.5": "brighter (over-exposed)",
+    "1.0": "normal",
+    "0.7": "slightly dim",
+    "0.5": "half dark",
+    "0.3": "dark",
+    "0.15": "very dark",
+    "0.08": "almost fully dark"
+  },
+  "simulation": {
+    "noise": 12,
+    "blur_px": 1.0,
+    "jpeg_quality": 75
+  },
+  "dark_below": 0.2,
+  "heads": {
+    "stairs": {
+      "1.5": {
+        "combined": {
+          "photos": 221,
+          "accuracy": 0.9683,
+          "recall": {
+            "up": 0.9385,
+            "down": 0.9474,
+            "none": 0.9915
+          },
+          "answers": {
+            "up": 61,
+            "down": 40,
+            "none": 120
+          },
+          "down_photos": 38,
+          "down_found": 36,
+          "down_called_up": 0,
+          "up_called_down": 3
+        },
+        "public": {
+          "photos": 102,
+          "accuracy": 0.9608,
+          "recall": {
+            "up": 0.9302,
+            "down": 1.0,
+            "none": 0.9773
+          },
+          "answers": {
+            "up": 40,
+            "down": 18,
+            "none": 44
+          },
+          "down_photos": 15,
+          "down_found": 15,
+          "down_called_up": 0,
+          "up_called_down": 2
+        },
+        "QU": {
+          "photos": 119,
+          "accuracy": 0.9748,
+          "recall": {
+            "up": 0.9545,
+            "down": 0.913,
+            "none": 1.0
+          },
+          "answers": {
+            "up": 21,
+            "down": 22,
+            "none": 76
+          },
+          "down_photos": 23,
+          "down_found": 21,
+          "down_called_up": 0,
+          "up_called_down": 1
+        },
+        "dark_photos": 0,
+        "dark_share": 0.0,
+        "mean_V": 0.7358
+      },
+      "1.0": {
+        "combined": {
+          "photos": 221,
+          "accuracy": 0.9774,
+          "recall": {
+            "up": 0.9692,
+            "down": 0.9474,
+            "none": 0.9915
+          },
+          "answers": {
+            "up": 63,
+            "down": 39,
+            "none": 119
+          },
+          "down_photos": 38,
+          "down_found": 36,
+          "down_called_up": 0,
+          "up_called_down": 2
+        },
+        "public": {
+          "photos": 102,
+          "accuracy": 0.9804,
+          "recall": {
+            "up": 0.9767,
+            "down": 1.0,
+            "none": 0.9773
+          },
+          "answers": {
+            "up": 42,
+            "down": 17,
+            "none": 43
+          },
+          "down_photos": 15,
+          "down_found": 15,
+          "down_called_up": 0,
+          "up_called_down": 1
+        },
+        "QU": {
+          "photos": 119,
+          "accuracy": 0.9748,
+          "recall": {
+            "up": 0.9545,
+            "down": 0.913,
+            "none": 1.0
+          },
+          "answers": {
+            "up": 21,
+            "down": 22,
+            "none": 76
+          },
+          "down_photos": 23,
+          "down_found": 21,
+          "down_called_up": 0,
+          "up_called_down": 1
+        },
+        "dark_photos": 0,
+        "dark_share": 0.0,
+        "mean_V": 0.5278
+      },
+      "0.7": {
+        "combined": {
+          "photos": 221,
+          "accuracy": 0.9683,
+          "recall": {
+            "up": 0.9385,
+            "down": 0.9474,
+            "none": 0.9915
+          },
+          "answers": {
+            "up": 61,
+            "down": 41,
+            "none": 119
+          },
+          "down_photos": 38,
+          "down_found": 36,
+          "down_called_up": 0,
+          "up_called_down": 4
+        },
+        "public": {
+          "photos": 102,
+          "accuracy": 0.9706,
+          "recall": {
+            "up": 0.9535,
+            "down": 1.0,
+            "none": 0.9773
+          },
+          "answers": {
+            "up": 41,
+            "down": 18,
+            "none": 43
+          },
+          "down_photos": 15,
+          "down_found": 15,
+          "down_called_up": 0,
+          "up_called_down": 2
+        },
+        "QU": {
+          "photos": 119,
+          "accuracy": 0.9664,
+          "recall": {
+            "up": 0.9091,
+            "down": 0.913,
+            "none": 1.0
+          },
+          "answers": {
+            "up": 20,
+            "down": 23,
+            "none": 76
+          },
+          "down_photos": 23,
+          "down_found": 21,
+          "down_called_up": 0,
+          "up_called_down": 2
+        },
+        "dark_photos": 2,
+        "dark_share": 0.009,
+        "mean_V": 0.3696
+      },
+      "0.5": {
+        "combined": {
+          "photos": 221,
+          "accuracy": 0.9638,
+          "recall": {
+            "up": 0.9231,
+            "down": 0.9474,
+            "none": 0.9915
+          },
+          "answers": {
+            "up": 60,
+            "down": 42,
+            "none": 119
+          },
+          "down_photos": 38,
+          "down_found": 36,
+          "down_called_up": 0,
+          "up_called_down": 5
+        },
+        "public": {
+          "photos": 102,
+          "accuracy": 0.9608,
+          "recall": {
+            "up": 0.9302,
+            "down": 1.0,
+            "none": 0.9773
+          },
+          "answers": {
+            "up": 40,
+            "down": 19,
+            "none": 43
+          },
+          "down_photos": 15,
+          "down_found": 15,
+          "down_called_up": 0,
+          "up_called_down": 3
+        },
+        "QU": {
+          "photos": 119,
+          "accuracy": 0.9664,
+          "recall": {
+            "up": 0.9091,
+            "down": 0.913,
+            "none": 1.0
+          },
+          "answers": {
+            "up": 20,
+            "down": 23,
+            "none": 76
+          },
+          "down_photos": 23,
+          "down_found": 21,
+          "down_called_up": 0,
+          "up_called_down": 2
+        },
+        "dark_photos": 18,
+        "dark_share": 0.0814,
+        "mean_V": 0.264
+      },
+      "0.3": {
+        "combined": {
+          "photos": 221,
+          "accuracy": 0.9231,
+          "recall": {
+            "up": 0.7846,
+            "down": 0.9474,
+            "none": 0.9915
+          },
+          "answers": {
+            "up": 51,
+            "down": 51,
+            "none": 119
+          },
+          "down_photos": 38,
+          "down_found": 36,
+          "down_called_up": 0,
+          "up_called_down": 14
+        },
+        "public": {
+          "photos": 102,
+          "accuracy": 0.9118,
+          "recall": {
+            "up": 0.814,
+            "down": 1.0,
+            "none": 0.9773
+          },
+          "answers": {
+            "up": 35,
+            "down": 24,
+            "none": 43
+          },
+          "down_photos": 15,
+          "down_found": 15,
+          "down_called_up": 0,
+          "up_called_down": 8
+        },
+        "QU": {
+          "photos": 119,
+          "accuracy": 0.9328,
+          "recall": {
+            "up": 0.7273,
+            "down": 0.913,
+            "none": 1.0
+          },
+          "answers": {
+            "up": 16,
+            "down": 27,
+            "none": 76
+          },
+          "down_photos": 23,
+          "down_found": 21,
+          "down_called_up": 0,
+          "up_called_down": 6
+        },
+        "dark_photos": 209,
+        "dark_share": 0.9457,
+        "mean_V": 0.1594
+      },
+      "0.15": {
+        "combined": {
+          "photos": 221,
+          "accuracy": 0.8552,
+          "recall": {
+            "up": 0.6,
+            "down": 1.0,
+            "none": 0.9492
+          },
+          "answers": {
+            "up": 39,
+            "down": 69,
+            "none": 113
+          },
+          "down_photos": 38,
+          "down_found": 38,
+          "down_called_up": 0,
+          "up_called_down": 25
+        },
+        "public": {
+          "photos": 102,
+          "accuracy": 0.8333,
+          "recall": {
+            "up": 0.6977,
+            "down": 1.0,
+            "none": 0.9091
+          },
+          "answers": {
+            "up": 30,
+            "down": 31,
+            "none": 41
+          },
+          "down_photos": 15,
+          "down_found": 15,
+          "down_called_up": 0,
+          "up_called_down": 12
+        },
+        "QU": {
+          "photos": 119,
+          "accuracy": 0.8739,
+          "recall": {
+            "up": 0.4091,
+            "down": 1.0,
+            "none": 0.973
+          },
+          "answers": {
+            "up": 9,
+            "down": 38,
+            "none": 72
+          },
+          "down_photos": 23,
+          "down_found": 23,
+          "down_called_up": 0,
+          "up_called_down": 13
+        },
+        "dark_photos": 221,
+        "dark_share": 1.0,
+        "mean_V": 0.0826
+      },
+      "0.08": {
+        "combined": {
+          "photos": 221,
+          "accuracy": 0.5928,
+          "recall": {
+            "up": 0.3231,
+            "down": 0.8684,
+            "none": 0.6525
+          },
+          "answers": {
+            "up": 30,
+            "down": 110,
+            "none": 81
+          },
+          "down_photos": 38,
+          "down_found": 33,
+          "down_called_up": 2,
+          "up_called_down": 43
+        },
+        "public": {
+          "photos": 102,
+          "accuracy": 0.5588,
+          "recall": {
+            "up": 0.4651,
+            "down": 0.8667,
+            "none": 0.5455
+          },
+          "answers": {
+            "up": 27,
+            "down": 50,
+            "none": 25
+          },
+          "down_photos": 15,
+          "down_found": 13,
+          "down_called_up": 2,
+          "up_called_down": 22
+        },
+        "QU": {
+          "photos": 119,
+          "accuracy": 0.6218,
+          "recall": {
+            "up": 0.0455,
+            "down": 0.8696,
+            "none": 0.7162
+          },
+          "answers": {
+            "up": 3,
+            "down": 60,
+            "none": 56
+          },
+          "down_photos": 23,
+          "down_found": 20,
+          "down_called_up": 0,
+          "up_called_down": 21
+        },
+        "dark_photos": 221,
+        "dark_share": 1.0,
+        "mean_V": 0.0494
+      }
+    },
+    "place": {
+      "1.5": {
+        "combined": {
+          "photos": 230,
+          "accuracy": 0.9174,
+          "recall": {
+            "corridor": 0.9298,
+            "elevator": 0.8182,
+            "classroom": 1.0,
+            "office": 0.9167,
+            "bathroom": 0.8409,
+            "other": 0.8667
+          },
+          "answers": {
+            "corridor": 58,
+            "elevator": 13,
+            "classroom": 67,
+            "office": 24,
+            "bathroom": 37,
+            "other": 31
+          }
+        },
+        "public": {
+          "photos": 148,
+          "accuracy": 0.9257,
+          "recall": {
+            "corridor": 0.9032,
+            "elevator": 1.0,
+            "classroom": 1.0,
+            "office": 0.9167,
+            "bathroom": 0.9286,
+            "other": 0.8667
+          },
+          "answers": {
+            "corridor": 29,
+            "elevator": 9,
+            "classroom": 29,
+            "office": 24,
+            "bathroom": 26,
+            "other": 31
+          }
+        },
+        "QU": {
+          "photos": 82,
+          "accuracy": 0.9024,
+          "recall": {
+            "corridor": 0.9615,
+            "elevator": 0.0,
+            "classroom": 1.0,
+            "bathroom": 0.6875
+          },
+          "answers": {
+            "corridor": 29,
+            "elevator": 4,
+            "classroom": 38,
+            "office": 0,
+            "bathroom": 11,
+            "other": 0
+          }
+        },
+        "dark_photos": 1,
+        "dark_share": 0.0043,
+        "mean_V": 0.7194
+      },
+      "1.0": {
+        "combined": {
+          "photos": 230,
+          "accuracy": 0.9304,
+          "recall": {
+            "corridor": 0.9474,
+            "elevator": 0.8182,
+            "classroom": 1.0,
+            "office": 0.875,
+            "bathroom": 0.8636,
+            "other": 0.9333
+          },
+          "answers": {
+            "corridor": 59,
+            "elevator": 12,
+            "classroom": 68,
+            "office": 21,
+            "bathroom": 38,
+            "other": 32
+          }
+        },
+        "public": {
+          "photos": 148,
+          "accuracy": 0.9392,
+          "recall": {
+            "corridor": 0.9032,
+            "elevator": 1.0,
+            "classroom": 1.0,
+            "office": 0.875,
+            "bathroom": 0.9643,
+            "other": 0.9333
+          },
+          "answers": {
+            "corridor": 29,
+            "elevator": 9,
+            "classroom": 30,
+            "office": 21,
+            "bathroom": 27,
+            "other": 32
+          }
+        },
+        "QU": {
+          "photos": 82,
+          "accuracy": 0.9146,
+          "recall": {
+            "corridor": 1.0,
+            "elevator": 0.0,
+            "classroom": 1.0,
+            "bathroom": 0.6875
+          },
+          "answers": {
+            "corridor": 30,
+            "elevator": 3,
+            "classroom": 38,
+            "office": 0,
+            "bathroom": 11,
+            "other": 0
+          }
+        },
+        "dark_photos": 1,
+        "dark_share": 0.0043,
+        "mean_V": 0.5186
+      },
+      "0.7": {
+        "combined": {
+          "photos": 230,
+          "accuracy": 0.9217,
+          "recall": {
+            "corridor": 0.9474,
+            "elevator": 0.8182,
+            "classroom": 1.0,
+            "office": 0.875,
+            "bathroom": 0.8409,
+            "other": 0.9
+          },
+          "answers": {
+            "corridor": 59,
+            "elevator": 12,
+            "classroom": 68,
+            "office": 22,
+            "bathroom": 37,
+            "other": 32
+          }
+        },
+        "public": {
+          "photos": 148,
+          "accuracy": 0.9257,
+          "recall": {
+            "corridor": 0.9032,
+            "elevator": 1.0,
+            "classroom": 1.0,
+            "office": 0.875,
+            "bathroom": 0.9286,
+            "other": 0.9
+          },
+          "answers": {
+            "corridor": 29,
+            "elevator": 9,
+            "classroom": 30,
+            "office": 22,
+            "bathroom": 26,
+            "other": 32
+          }
+        },
+        "QU": {
+          "photos": 82,
+          "accuracy": 0.9146,
+          "recall": {
+            "corridor": 1.0,
+            "elevator": 0.0,
+            "classroom": 1.0,
+            "bathroom": 0.6875
+          },
+          "answers": {
+            "corridor": 30,
+            "elevator": 3,
+            "classroom": 38,
+            "office": 0,
+            "bathroom": 11,
+            "other": 0
+          }
+        },
+        "dark_photos": 5,
+        "dark_share": 0.0217,
+        "mean_V": 0.3631
+      },
+      "0.5": {
+        "combined": {
+          "photos": 230,
+          "accuracy": 0.9174,
+          "recall": {
+            "corridor": 0.9474,
+            "elevator": 0.8182,
+            "classroom": 0.9844,
+            "office": 0.875,
+            "bathroom": 0.8409,
+            "other": 0.9
+          },
+          "answers": {
+            "corridor": 60,
+            "elevator": 11,
+            "classroom": 67,
+            "office": 22,
+            "bathroom": 37,
+            "other": 33
+          }
+        },
+        "public": {
+          "photos": 148,
+          "accuracy": 0.9189,
+          "recall": {
+            "corridor": 0.9032,
+            "elevator": 1.0,
+            "classroom": 0.9615,
+            "office": 0.875,
+            "bathroom": 0.9286,
+            "other": 0.9
+          },
+          "answers": {
+            "corridor": 29,
+            "elevator": 9,
+            "classroom": 29,
+            "office": 22,
+            "bathroom": 26,
+            "other": 33
+          }
+        },
+        "QU": {
+          "photos": 82,
+          "accuracy": 0.9146,
+          "recall": {
+            "corridor": 1.0,
+            "elevator": 0.0,
+            "classroom": 1.0,
+            "bathroom": 0.6875
+          },
+          "answers": {
+            "corridor": 31,
+            "elevator": 2,
+            "classroom": 38,
+            "office": 0,
+            "bathroom": 11,
+            "other": 0
+          }
+        },
+        "dark_photos": 20,
+        "dark_share": 0.087,
+        "mean_V": 0.2595
+      },
+      "0.3": {
+        "combined": {
+          "photos": 230,
+          "accuracy": 0.9043,
+          "recall": {
+            "corridor": 1.0,
+            "elevator": 0.7273,
+            "classroom": 0.9844,
+            "office": 0.875,
+            "bathroom": 0.7955,
+            "other": 0.8
+          },
+          "answers": {
+            "corridor": 70,
+            "elevator": 9,
+            "classroom": 67,
+            "office": 23,
+            "bathroom": 35,
+            "other": 26
+          }
+        },
+        "public": {
+          "photos": 148,
+          "accuracy": 0.9122,
+          "recall": {
+            "corridor": 1.0,
+            "elevator": 0.8889,
+            "classroom": 0.9615,
+            "office": 0.875,
+            "bathroom": 0.9286,
+            "other": 0.8
+          },
+          "answers": {
+            "corridor": 36,
+            "elevator": 8,
+            "classroom": 29,
+            "office": 23,
+            "bathroom": 26,
+            "other": 26
+          }
+        },
+        "QU": {
+          "photos": 82,
+          "accuracy": 0.8902,
+          "recall": {
+            "corridor": 1.0,
+            "elevator": 0.0,
+            "classroom": 1.0,
+            "bathroom": 0.5625
+          },
+          "answers": {
+            "corridor": 34,
+            "elevator": 1,
+            "classroom": 38,
+            "office": 0,
+            "bathroom": 9,
+            "other": 0
+          }
+        },
+        "dark_photos": 217,
+        "dark_share": 0.9435,
+        "mean_V": 0.1568
+      },
+      "0.15": {
+        "combined": {
+          "photos": 230,
+          "accuracy": 0.7913,
+          "recall": {
+            "corridor": 0.9825,
+            "elevator": 0.8182,
+            "classroom": 0.875,
+            "office": 0.7917,
+            "bathroom": 0.5227,
+            "other": 0.6333
+          },
+          "answers": {
+            "corridor": 90,
+            "elevator": 9,
+            "classroom": 58,
+            "office": 21,
+            "bathroom": 23,
+            "other": 29
+          }
+        },
+        "public": {
+          "photos": 148,
+          "accuracy": 0.7703,
+          "recall": {
+            "corridor": 0.9677,
+            "elevator": 1.0,
+            "classroom": 0.7692,
+            "office": 0.7917,
+            "bathroom": 0.6071,
+            "other": 0.6333
+          },
+          "answers": {
+            "corridor": 51,
+            "elevator": 9,
+            "classroom": 22,
+            "office": 20,
+            "bathroom": 17,
+            "other": 29
+          }
+        },
+        "QU": {
+          "photos": 82,
+          "accuracy": 0.8293,
+          "recall": {
+            "corridor": 1.0,
+            "elevator": 0.0,
+            "classroom": 0.9474,
+            "bathroom": 0.375
+          },
+          "answers": {
+            "corridor": 39,
+            "elevator": 0,
+            "classroom": 36,
+            "office": 1,
+            "bathroom": 6,
+            "other": 0
+          }
+        },
+        "dark_photos": 230,
+        "dark_share": 1.0,
+        "mean_V": 0.0813
+      },
+      "0.08": {
+        "combined": {
+          "photos": 230,
+          "accuracy": 0.5609,
+          "recall": {
+            "corridor": 0.8947,
+            "elevator": 0.3636,
+            "classroom": 0.4844,
+            "office": 0.5417,
+            "bathroom": 0.1818,
+            "other": 0.7333
+          },
+          "answers": {
+            "corridor": 94,
+            "elevator": 6,
+            "classroom": 32,
+            "office": 19,
+            "bathroom": 9,
+            "other": 70
+          }
+        },
+        "public": {
+          "photos": 148,
+          "accuracy": 0.5541,
+          "recall": {
+            "corridor": 0.9032,
+            "elevator": 0.4444,
+            "classroom": 0.3077,
+            "office": 0.5417,
+            "bathroom": 0.25,
+            "other": 0.7333
+          },
+          "answers": {
+            "corridor": 52,
+            "elevator": 4,
+            "classroom": 9,
+            "office": 16,
+            "bathroom": 7,
+            "other": 60
+          }
+        },
+        "QU": {
+          "photos": 82,
+          "accuracy": 0.5732,
+          "recall": {
+            "corridor": 0.8846,
+            "elevator": 0.0,
+            "classroom": 0.6053,
+            "bathroom": 0.0625
+          },
+          "answers": {
+            "corridor": 42,
+            "elevator": 2,
+            "classroom": 23,
+            "office": 3,
+            "bathroom": 2,
+            "other": 10
+          }
+        },
+        "dark_photos": 230,
+        "dark_share": 1.0,
+        "mean_V": 0.0488
+      }
+    }
+  },
+  "x1_check": {
+    "stairs": {
+      "largest_feature_difference": 2.6226043701171875e-05,
+      "same_answers": true
+    },
+    "place": {
+      "largest_feature_difference": 2.7179718017578125e-05,
+      "same_answers": true
+    }
+  },
+  "dark_share_all": {
+    "1.5": 0.0022,
+    "1.0": 0.0022,
+    "0.7": 0.0155,
+    "0.5": 0.0843,
+    "0.3": 0.9446,
+    "0.15": 1.0,
+    "0.08": 1.0
+  }
+}

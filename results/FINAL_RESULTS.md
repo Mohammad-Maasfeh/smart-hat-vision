@@ -259,7 +259,10 @@ Version C. Version C's features on one QU staircase: `results/version_c_features
 
 ## 9. Limitations
 
-- **Dim light was not tested** with the hat camera (the camera test was done in room light only).
+- **Dim light was not tested** with the hat camera (the camera test was done in room light only). A simulated
+  lighting test of the test photos (2026-11-22, `results/lighting.md`): stairs 96 to 98 % from over-exposed (x1.5)
+  to half dark (x0.5), 59 % almost fully dark (x0.08); the light check says "too dark" from x0.3 on. A version
+  trained with darkened copies was better in the dark but not kept (it called some stairs going down "up").
 - **A textured wall can trigger a false "stairs going up"**: on the camera check the wall was read as "up" at about
   70 % and the hat said "stairs going up" 3 times in 8 minutes (the speak threshold for "up" is 0).
 - **Restrooms and elevators have few QU photos** (one restroom, 16 photos; one elevator, 2 photos): the QU
@@ -285,5 +288,6 @@ Version C. Version C's features on one QU staircase: `results/version_c_features
 | camera check, battery | `results/camera_fps_bright.json` (`25_camera_fps.py`), `results/camera_check_battery.txt`, `results/camera_check_battery_samples.txt` |
 | dataset counts and grids | `data/processed/<head>_manifest.csv`, `results/dataset_report.md` (`11_dataset_report.py`), `results/dataset_*.jpg` (`12_dataset_grids.py`) |
 | failure cases (example pictures) | `results/qu_mistakes.jpg` and `.csv` (`18_qu_mistakes.py`), `results/<head>_mistakes.jpg` (public test, `17_evaluate.py`), `results/version_c_mistakes.jpg` (`21_version_c.py`) |
+| lighting test (simulated light levels, v1.1 and the candidate v1.2) | `results/lighting_v1.1.json`, `results/lighting_v1.2.json` (`30_lighting_test.py`), `results/lighting.md`, `results/lighting_test.png` (`31_lighting_figure.py`) |
 | from-scratch checks | `tests/test_scratch.py`, `results/from_scratch.md` |
 | app checks (YOLO = Ultralytics, GPU = CPU, voice, start-up) | `tests/test_app.py` |

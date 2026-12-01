@@ -135,6 +135,7 @@ them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their l
 | `src/models/features.py` | ResNet-18 (ImageNet): features and the fine-tuned model, for the comparison of the models |
 | `src/models/train.py` | the training code shared by the cross-validation and the real training (SVM, fine-tuning) |
 | `src/models/version_c.py` | Version C: our hand-made features (HOG, line features, HSV histograms), no deep learning |
+| `src/models/lighting.py` | the lighting test: a photo at another light level, like a low-light camera (not used by the app) |
 | `src/dataset.py` | where the photos come from, how a photo is opened and cleaned, the label and review CSV files |
 | `src/scratch/*.py` | our from-scratch lecture functions in plain NumPy (section 3) |
 
@@ -157,6 +158,7 @@ The number is the run order over all four folders; inside a folder the scripts a
 | `10_team_review.py` | zips for the team review on other laptops, and reading them back | `..\SmartHat_extras\photo_packages\review\`, `rejected.csv` |
 | `11_dataset_report.py` | counts, class weights, the leak check below the near-copy rule | `results/dataset_report.md` |
 | `12_dataset_grids.py` | sample photos per class for the report (photos with a person skipped) | `results/dataset_*.jpg` |
+| `28_lighting_copies.py` | copies of the training photos at 6 other light levels (for the candidate v1.2) | `data/processed/lighting_train/` |
 
 **`scripts/2_training/`**: the models
 
@@ -167,6 +169,7 @@ The number is the run order over all four folders; inside a folder the scripts a
 | `15_train_svm.py` | trains the SVM heads (DINOv2 = the app's model; ResNet-18 for comparison) | `models/<head>_svm_dinov2.joblib` |
 | `16_finetune.py` | fine-tunes ResNet-18 (the model until 2026-11-16, for comparison; long on the CPU) | `models/<head>_resnet18.pt` |
 | `21_version_c.py` | Version C (no deep learning, our hand-made features), chosen, trained and tested like the others | `results/<head>_version_c.json` |
+| `29_lighting_train.py` | the candidate v1.2: the DINOv2 SVMs trained with the lighting copies (not kept) | `models/v1.2_candidate_not_kept/` |
 
 **`scripts/3_evaluation/`**: the numbers and figures of the report
 
@@ -178,6 +181,8 @@ The number is the run order over all four folders; inside a folder the scripts a
 | `22_version_c_figure.py` | one photo through Version C's features | `results/version_c_features.png` |
 | `23_overfitting.py` | train / CV / test, learning curves, shuffled labels, leak check | `results/overfitting.json` |
 | `24_overfitting_figure.py` | the "no overfitting" figure | `results/overfitting_proof.png` |
+| `30_lighting_test.py` | the test photos at 7 light levels: accuracy, stairs going down, the "too dark" check | `results/lighting_<version>.json` |
+| `31_lighting_figure.py` | the lighting figure and table | `results/lighting_test.png`, `results/lighting.md` |
 
 **`scripts/4_demo_and_tools/`**: the laptop, the camera and the demo
 

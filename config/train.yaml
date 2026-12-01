@@ -70,3 +70,15 @@ learning_curve_fractions: [0.25, 0.5, 0.75, 1.0]   # parts of the train split (s
 learning_curve_repeats: 3    # different random parts per fraction (seeds 42, 43, 44), averaged
 shuffle_repeats: 100         # shuffled-labels test: train on shuffled labels this many times, averaged (the QU test
                              # photos come from only 11 rooms: one run swings from 0 to 58 %, so 5 or 20 runs were too few)
+
+# lighting test and lighting copies (2026-11-22; src/models/lighting.py, scripts 28 to 31): a photo as the hat camera
+# would see it with more or less light. Every pixel x the level (brighter or darker); below 1 also a slight blur and
+# camera noise, both growing as it gets darker; every changed photo then gets the camera's JPEG compression.
+lighting:
+  levels: [1.5, 1.0, 0.7, 0.5, 0.3, 0.15, 0.08]   # 1.0 = the photo as it is (the test photos of the report)
+  names: {1.5: brighter (over-exposed), 1.0: normal, 0.7: slightly dim, 0.5: half dark, 0.3: dark, 0.15: very dark,
+          0.08: almost fully dark}
+  noise: 12                  # camera noise: standard deviation (0-255) = noise x (1 - level): 3.6 at x0.7, 11 at x0.08
+  blur_px: 1.0               # blur: Gaussian sigma (pixels of the stored photo) = blur_px x (1 - level), at most 0.9
+  jpeg_quality: 75           # the camera's JPEG (MJPG) compression; assumed, typical for webcams (not measured: the
+                             # hat camera gives OpenCV decoded pictures only)
