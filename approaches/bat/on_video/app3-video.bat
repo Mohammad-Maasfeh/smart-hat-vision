@@ -1,10 +1,10 @@
 @echo off
-rem Approach 1: classic stair detector (lecture code only, no learning).
+rem Approach 3: fine-tuned ResNet-18.
 rem The same app as app-run, only the stairs and rooms model is another one (src\models\approaches.py).
 rem It plays the test video (backup when the hat camera cannot be used). Close the window (or press q) to stop.
-rem %* passes extra options on, e.g.  app1-video.bat --device cpu
-title Smart Hat app1 (test video)
-cd /d "%~dp0..\.."
+rem %* passes extra options on, e.g.  app3-video.bat --device cpu
+title Smart Hat app3 (test video)
+cd /d "%~dp0..\..\.."
 
 if not exist ".venv\Scripts\python.exe" (
     echo.
@@ -21,10 +21,10 @@ if not exist "data\demo\demo_walk.mp4" (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" app.py --method app1 --video data\demo\demo_walk.mp4 %*
+".venv\Scripts\python.exe" app.py --method app3 --video data\demo\demo_walk.mp4 %*
 if errorlevel 1 (
     echo.
-    echo   app1 stopped with a problem: read the message above.
+    echo   app3 stopped with a problem: read the message above.
     echo   Common causes: a model file is missing, or Windows blocked a file: then start it again.
     echo.
     pause

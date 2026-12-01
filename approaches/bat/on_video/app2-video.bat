@@ -1,10 +1,10 @@
 @echo off
-rem Approach 5: DINOv2 + SVM (the hat's model, the same as app-run).
+rem Approach 2: ResNet-18 + SVM.
 rem The same app as app-run, only the stairs and rooms model is another one (src\models\approaches.py).
 rem It plays the test video (backup when the hat camera cannot be used). Close the window (or press q) to stop.
-rem %* passes extra options on, e.g.  app5-video.bat --device cpu
-title Smart Hat app5 (test video)
-cd /d "%~dp0..\.."
+rem %* passes extra options on, e.g.  app2-video.bat --device cpu
+title Smart Hat app2 (test video)
+cd /d "%~dp0..\..\.."
 
 if not exist ".venv\Scripts\python.exe" (
     echo.
@@ -21,10 +21,10 @@ if not exist "data\demo\demo_walk.mp4" (
     pause
     exit /b 1
 )
-".venv\Scripts\python.exe" app.py --method app5 --video data\demo\demo_walk.mp4 %*
+".venv\Scripts\python.exe" app.py --method app2 --video data\demo\demo_walk.mp4 %*
 if errorlevel 1 (
     echo.
-    echo   app5 stopped with a problem: read the message above.
+    echo   app2 stopped with a problem: read the message above.
     echo   Common causes: a model file is missing, or Windows blocked a file: then start it again.
     echo.
     pause

@@ -4,7 +4,7 @@ rem The same app as app-run, only the stairs and rooms model is another one (src
 rem It plays the test video (backup when the hat camera cannot be used). Close the window (or press q) to stop.
 rem %* passes extra options on, e.g.  app4-video.bat --device cpu
 title Smart Hat app4 (test video)
-cd /d "%~dp0..\.."
+cd /d "%~dp0..\..\.."
 
 if not exist ".venv\Scripts\python.exe" (
     echo.
