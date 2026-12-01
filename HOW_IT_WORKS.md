@@ -99,8 +99,8 @@ against about 13 on the CPU. Linux and a Raspberry Pi use the CPU. The live app 
 
 ### The project folder: what is visible and what is hidden
 
-**Visible:** `app-run.bat`, `app-run-video.bat`, `app.py`, `HOW_IT_WORKS.md`, `src/`, `scripts/`, `tests/` and `data/`
-(the whole dataset). The desktop shortcuts **app-run** and **app-run-video** start the two run files.
+**Visible:** `app-run.bat`, `app-run-video.bat`, `approaches/`, `app.py`, `HOW_IT_WORKS.md`, `src/`, `scripts/`,
+`tests/` and `data/` (the whole dataset). The desktop shortcuts **app-run** and **app-run-video** start the two run files.
 
 **Hidden, but still there and used** (the Windows hidden attribute, and `files.exclude` in `.vscode/settings.json`
 for VS Code): `.venv/` (Python and the packages), `models/`, `config/`, `results/`, `docs/`, `README.md`,
@@ -112,6 +112,7 @@ them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their l
 | `app.py` | the live app: the three loops, the window, the start-up checks (section 1) |
 | `app-run.bat` | Windows: double-click to start the app with the hat camera |
 | `app-run-video.bat` | Windows: the same on the test video `data/demo/demo_walk.mp4` (the backup for the demo) |
+| `approaches/app1.bat` ... `app5.bat` | the five approaches we compared, in the SAME app with the hat camera (`app.py --method app1` ... `app5`): classic stair detector, ResNet-18 + SVM, fine-tuned ResNet-18, Version C, DINOv2 + SVM (the hat's model); `approaches/on_video/` runs them on the test video |
 | `app-run.sh` (hidden) | Linux: `./app-run.sh` (camera) or `./app-run.sh --video` |
 | `requirements.txt` (hidden) | the Python packages, pinned to the versions that run on our laptop |
 | `README.md` (hidden) | setup on Windows and Linux, starting the demo, common problems |
@@ -130,6 +131,7 @@ them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their l
 | `src/app/screen.py` | draws the boxes, answers and warnings on the frame |
 | `src/app/checks.py` | the start-up checks (libraries, voice, camera) and clear error messages |
 | `src/app/config.py` | reads the YAML settings from `config/` |
+| `src/models/approaches.py` | the one place where the approach is chosen (`--method`): loads the saved models of app1 to app5; without `--method` the hat's own model |
 | `src/models/backbone.py` | DINOv2 ViT-S/14: the same preprocessing for training and live; frame -> 384 numbers |
 | `src/models/heads.py` | which model each head uses (from cross-validation) and the two SVM heads of the app |
 | `src/models/features.py` | ResNet-18 (ImageNet): features and the fine-tuned model, for the comparison of the models |

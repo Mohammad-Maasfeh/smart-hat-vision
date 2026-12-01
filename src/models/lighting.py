@@ -23,12 +23,14 @@ ROOT = Path(__file__).resolve().parents[2]          # project folder
 def relight_jpeg(bgr, level, cfg, key):
     """A BGR photo at another light level, as the bytes of the camera's JPEG (what a copy file holds).
     key = the photo's path: it fixes the noise, so the same photo and level always give the same picture."""
+    # why the seed comes from the path: every run makes the same noise, so a result can be repeated
     seed = int(hashlib.md5(f"{key}|{level}".encode()).hexdigest()[:8], 16)
     rng = np.random.default_rng(seed)
     img = bgr.astype(np.float32) * level            # brighter or darker: image arithmetic, pixel by pixel
     if level < 1:
         dark = 1 - level                             # 0 in full light, 0.92 at x0.08
         img = cv2.GaussianBlur(img, (0, 0), cfg["blur_px"] * dark)   # slight blur first (lens, shake) ...
+        # why noise: in the dark a camera raises its gain, and the gain also makes the sensor's noise bigger
         img += rng.normal(0, cfg["noise"] * dark, img.shape)          # ... then the sensor's noise, per colour
     img = np.clip(np.round(img), 0, 255).astype(np.uint8)   # back to 0..255 (x1.5 cuts the bright parts)
     ok, jpeg = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, cfg["jpeg_quality"]])

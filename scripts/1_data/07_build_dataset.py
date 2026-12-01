@@ -122,6 +122,8 @@ def clean_and_hash(cands, dropped):
             dropped.append(dict(c, reason=f"too small: {w}x{h}"))
             continue
         c["pixels"] = w * h
+        # why a picture hash: two files can hold the same picture (saved again, shrunk, mirrored); the hash
+        # looks at the picture itself, not at the file
         c["hash"] = int(str(imagehash.phash(img)), 16)
         c["hash_mirror"] = int(str(imagehash.phash(ImageOps.mirror(img))), 16)
         kept.append(c)
@@ -150,6 +152,7 @@ def resnet_features(cands):
                     cache[rel(c["src"])] = f
         np.savez(FEATURE_CACHE, paths=np.array(list(cache)), features=np.array(list(cache.values())))
     feats = np.array([cache[rel(c["src"])] for c in cands])
+    # why length 1: then a simple dot product of two photos is their cosine similarity (1 = the same)
     return feats / np.linalg.norm(feats, axis=1, keepdims=True)
 
 
@@ -160,6 +163,7 @@ def duplicate_groups(cands, feats=None):
        - (only when feats is given) their ResNet-18 features have cosine similarity >= near_copy_min_cosine:
          crops and burst photos of the same scene, which phash does not catch.
     Returns the group number of every candidate."""
+    # why groups and not pairs: if A is like B and B is like C, all three must stay together (union-find)
     parent = list(range(len(cands)))
 
     def find(i):                                     # the group "leader" of photo i
@@ -187,6 +191,7 @@ def duplicate_groups(cands, feats=None):
     h_mirror = np.array([c["hash_mirror"] for c in cands], dtype=np.uint64)
     t = cfg["phash_max_distance"]
     for i in range(len(cands) - 1):
+        # why also the mirror image: some datasets contain flipped copies, and a flipped copy is still the same photo
         near = (np.bitwise_count(h[i + 1:] ^ h[i]) <= t) | (np.bitwise_count(h_mirror[i + 1:] ^ h[i]) <= t)
         for j in np.nonzero(near)[0]:
             join(i, i + 1 + int(j))
@@ -194,6 +199,7 @@ def duplicate_groups(cands, feats=None):
     # near-copy: cosine similarity of the features (one photo against all later ones)
     if feats is not None:
         for i in range(len(cands) - 1):
+            # why 0.95: crops and burst photos of one scene are this similar, and the hash does not find them
             near = feats[i + 1:] @ feats[i] >= cfg["near_copy_min_cosine"]
             for j in np.nonzero(near)[0]:
                 join(i, i + 1 + int(j))
@@ -220,6 +226,7 @@ def keep_one_per_group(head, cands, groups, copies, rejected, dropped):
         # the review reasons of the copies a human rejected (rejected.csv uses the processed path, c["out"])
         marked = [rejected[rel(c["out"])] for c in group if rel(c["out"]) in rejected]
         # a label conflict or a rejected copy: the whole group goes
+        # why the whole group goes: if two copies have different labels, we cannot know which label is right
         if len(labels) > 1 or marked:
             reason = ("label conflict: copies say " + " vs ".join(labels) if len(labels) > 1
                       else f"rejected in review: {marked[0]}")
@@ -241,6 +248,8 @@ def only_checked(kept, checked, dropped):
     photos that were never checked do not slip in to fill a class up to its cap. QU photos always count."""
     out = []
     for c in kept:
+        # why only checked photos: a wrong label teaches the model something wrong,
+        # so a person must have seen the photo
         if c["source"] == "qu" or rel(c["out"]) in checked:
             out.append(c)
         else:
@@ -256,6 +265,7 @@ def pick(items, n):
         by_class[c["group_class"]].append(c)
     queues = [by_class[k] for k in sorted(by_class)]
     chosen = []
+    # why in turns: no single MIT class (for example only libraries) may fill a whole class of ours
     while len(chosen) < n and any(queues):
         for q in queues:
             if q and len(chosen) < n:
@@ -270,6 +280,7 @@ def apply_caps(head, kept, dropped):
         if c["source"] != "qu":
             public[c["label"]].append(c)
     if head == "stairs":
+        # why caps: one very big class would teach the model to guess it all the time
         up = pick(public["up"], cfg["cap_stairs"])
         down = pick(public["down"], cfg["cap_stairs"])
         none = pick(public["none"], max(len(up), len(down)))   # balanced with the larger of up / down

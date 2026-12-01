@@ -46,6 +46,7 @@ def export_onnx(model, val_photos):
     with torch.no_grad():
         expected = model(x).numpy()
     got = ort.InferenceSession(str(path)).run(None, {"image": x.numpy()})[0]
+    # why compare: the app runs the ONNX copy, so it must give the same answers as the PyTorch model we tested
     diff = float(np.abs(expected - got).max())
     same = bool((expected.argmax(1) == got.argmax(1)).all())
     print(f"ONNX check on 10 photos: max difference {diff:.2e}, same predicted class: {same}")
@@ -74,6 +75,7 @@ if __name__ == "__main__":
     parser.add_argument("--head", choices=list(HEAD_CLASSES), required=True)
     head = parser.parse_args().head
     settings = choice_setting(head, "finetune_settings", {})      # chosen by 14 (cross-validation)
+    # why a second dictionary on top: only the settings that cross-validation (14) found better are changed
     cfg = {**load_config("train"), **settings}
     seed = load_config("data")["seed"]
     classes = HEAD_CLASSES[head]
@@ -81,6 +83,7 @@ if __name__ == "__main__":
     # data: train split (public + QU train) and val split, kept in memory
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
     w = qu_weight(head, "fine-tuned")                # QU train photos counted w times (oversampling)
+    # why the test photos are not even loaded here: what is not loaded cannot leak into training
     train_rows = oversample_qu([r for r in manifest if r["split"] == "train"], w)
     val_rows = [r for r in manifest if r["split"] == "val"]
     train_labels = [classes.index(r["label"]) for r in train_rows]
@@ -95,6 +98,7 @@ if __name__ == "__main__":
         train_photos, train_labels, val_photos, val_labels, classes, cfg, seed, cfg["max_minutes_per_head"])
     print("class weights:", {c: round(float(w), 2) for c, w in zip(classes, weights)})
     minutes = (time.time() - t_start) / 60
+    # the weights of the BEST epoch, not of the last one (finetune gives them back)
     torch.save(model.state_dict(), ROOT / "models" / f"{head}_resnet18.pt")
     print(f"best epoch {best_epoch}: val accuracy {best_acc:.3f}; saved models/{head}_resnet18.pt ({minutes:.1f} min)")
     diff, same = export_onnx(model, val_photos)

@@ -22,9 +22,11 @@ SUSPECT_REVIEW = PROCESSED / "suspect_review.csv"   # Claude's verdict on the st
 SUSPECT_COLUMNS = ["path", "head", "label", "claude_says", "model_says", "p_label", "decided_by"]
 # decided_by: claude_suggested (not checked yet), human_confirmed / human_rejected (team review, 10),
 # human_labelled (typed in 06_label_stairs.py). Only labels a human gave or confirmed are used.
+# why: an AI suggestion alone is not a label; a person must have typed it or confirmed it
 HUMAN_OK = ("human_confirmed", "human_labelled")
 HEAD_CLASSES = {"stairs": ["up", "down", "none"],
                 "place": ["corridor", "elevator", "classroom", "office", "bathroom", "other"]}
+STAIRS_ONLY = ["stairs", "none"]                     # app1 only (the classic detector cannot tell up from down)
 IMAGE_EXT = (".jpg", ".jpeg", ".png", ".gif", ".bmp")
 FOLDER_LABELS = {"upstair": "up", "downstair": "down"}   # Roboflow "folder format" (staircaseclassify)
 
@@ -56,6 +58,7 @@ def clean_image(path, long_side):
     palette GIF and transparent PNG files), shrink so the long side is long_side (never enlarge).
     Returns (image, (width, height) before shrinking)."""
     with Image.open(path) as im:
+        # why: phones save photos lying on their side with a note "turn me"; without this stairs would lie sideways
         im = ImageOps.exif_transpose(im)             # phone photos: turn them the right way up
         if im.mode in ("RGBA", "LA", "PA") or "transparency" in im.info:
             im = im.convert("RGBA")
@@ -104,6 +107,7 @@ def direction(box_names):
     both -> "both", only the generic "Stairs" box -> "generic"."""
     up = any("up" in n.lower() for n in box_names)
     down = any("down" in n.lower() for n in box_names)
+    # why "both" is not used: the hat must say ONE direction, so a photo with both cannot teach it anything
     if up and down:
         return "both"
     return "up" if up else "down" if down else "generic"
@@ -183,8 +187,11 @@ def split_group(row):
     - a QU photo: its whole place (QU photos are split by place)
     - a Mendeley WhatsApp photo "IMG-<date>-WA<n>": the whole series of that date (shots of the same staircase)
     - any other photo: its duplicate / near-copy group (dup_group)"""
+    # why the whole PLACE: photos of one staircase look almost the same; with some in training and some in the test
+    # the model would already know the test staircase and the score would be too good
     if row["source"] == "qu":
         return "qu/" + row["place"]
+    # why the whole WhatsApp series: these are shots of the same staircase, taken one after the other
     series = re.search(r"IMG-(\d{8})-WA\d+", row["path"])
     if series:
         return "whatsapp/" + series.group(1)
@@ -194,6 +201,7 @@ def split_group(row):
 def train_val_id(manifest):
     """Short fingerprint of the train + val photos of a manifest: 17_evaluate.py checks with it that the
     model choice of 14_choose_model.py was made on the same photos."""
+    # why sorted: the same photos must give the same fingerprint, in whatever order they are listed
     paths = sorted(r["path"] for r in manifest if r["split"] in ("train", "val"))
     return hashlib.md5("\n".join(paths).encode()).hexdigest()[:12]
 

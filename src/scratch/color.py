@@ -15,6 +15,7 @@ def rgb_to_hsv(rgb):
     channel that is largest (red 0, green 120, blue 240 degrees)."""
     x = rgb.astype(np.float64) / 255
     r, g, b = x[..., 0], x[..., 1], x[..., 2]
+    # V is the largest of the three colours, so a strongly coloured light also counts as light
     v = x.max(axis=2)
     c = v - x.min(axis=2)                            # chroma: max - min
     s = np.where(v > 0, c / np.maximum(v, 1e-12), 0.0)
@@ -30,6 +31,7 @@ def rgb_to_hsv(rgb):
 def light_level(rgb, dark_below, dim_below):
     """How much light there is, from the mean V channel (0-1): "dark", "dim" or "bright".
     The two limits come from config/app.yaml. Returns (level, mean V)."""
+    # why the MEAN of V: one lamp in a dark room must not make the whole picture "bright"
     mean_v = float(rgb_to_hsv(rgb)[2].mean())
     if mean_v < dark_below:
         return "dark", mean_v

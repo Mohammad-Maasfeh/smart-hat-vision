@@ -50,6 +50,7 @@ def frames(kind, value, cfg):
         if not cap.isOpened():
             raise SystemExit(f"cannot open the video {value}")
         # the video's own frame rate (30 when the file does not give one) and the start time
+        # why in real time: the decision averages over SECONDS, so the test video must run as fast as a real camera
         fps, t0 = cap.get(cv2.CAP_PROP_FPS) or 30.0, time.time()
         try:
             n = 0                                    # the number of the frame, for the timing and the name
@@ -67,6 +68,7 @@ def frames(kind, value, cfg):
 
     else:
         # a folder: every photo file in it (IMAGE_EXT: .jpg, .png, ...), sorted by name
+        # why sorted: the same order on every run, so a test can be repeated
         photos = sorted(p for p in Path(value).iterdir() if p.suffix.lower() in IMAGE_EXT)
         if not photos:
             raise SystemExit(f"no photos in {value}")

@@ -64,11 +64,16 @@ def train_svm(X_train, y_train, X_val, y_val, cfg, log=say):
     results, best = [], None
     for kernel in cfg["svm_kernels"]:
         for C in cfg["svm_C"]:
+            # why StandardScaler: an SVM compares distances; without it features with big numbers would count more.
+            # why class_weight="balanced": "down" is rare (121 public train photos, "up" 354); without it the SVM
+            # could ignore "down" and still look good, and "down" is the dangerous class
             model = make_pipeline(StandardScaler(), SVC(kernel=kernel, C=C, class_weight="balanced"))
             model.fit(X_train, y_train)
+            # why score on val: a strong SVM is always good on the photos it learned; only new photos tell the truth
             val_acc = float((model.predict(X_val) == y_val).mean())
             results.append({"kernel": kernel, "C": C, "val_accuracy": round(val_acc, 4)})
             log(f"  {kernel:6s} C={C:<6} val accuracy {val_acc:.3f}")
+            # why ">" and not ">=": on a tie the earlier, simpler setting stays (linear before RBF, small C first)
             if best is None or val_acc > best[0]:
                 best = (val_acc, kernel, C, model)
     val_acc, kernel, C, model = best
@@ -78,6 +83,7 @@ def train_svm(X_train, y_train, X_val, y_val, cfg, log=say):
 def oversample_qu(rows, weight):
     """The rows with every QU photo (our hat-camera photos) repeated `weight` times in total: weight 3 = the
     QU photos count 3 times in training (oversampling). Weight 1 = unchanged."""
+    # why repeat QU photos: we have few of them, but the hat camera is what the user really wears
     return rows + [r for r in rows if r["source"] == "qu"] * (weight - 1)
 
 
@@ -93,12 +99,14 @@ def load_photos(rows):
 
 def class_weights(labels, n_classes):
     """All train photos / (number of classes x photos of the class): rare classes count more in the loss."""
+    # a class with half as many photos gets twice the weight, so every class counts the same in the loss
     counts = np.bincount(labels, minlength=n_classes)
     return len(labels) / (n_classes * counts)
 
 
 def set_mode(model, train, cfg):
     """Train mode only for the layers that learn; frozen layers keep their ImageNet batch-norm statistics."""
+    # why frozen layers stay in eval mode: their batch-norm numbers come from ImageNet and must not change
     model.eval()
     if train:
         for name in cfg["train_layers"]:
@@ -178,6 +186,7 @@ def finetune(train_photos, train_labels, val_photos, val_labels, classes, cfg, s
         if cfg["stop_on"] == "val_loss":
             better = val_loss < best_loss
         else:
+            # why early stopping: after some epochs the network only learns the training photos by heart (overfitting)
             better = val_acc > best_acc or (val_acc == best_acc and val_loss < best_loss)
         if better:
             best_acc, best_loss, best_epoch, waited = val_acc, val_loss, epoch, 0
@@ -197,6 +206,7 @@ def finetune(train_photos, train_labels, val_photos, val_labels, classes, cfg, s
 def svm_probs(svm, X, classes):
     """SVM "probabilities": softmax of its decision scores (a relative score, not calibrated), one column per
     class in the order of `classes` (the SVM itself keeps its classes in alphabetical order)."""
+    # why softmax of the scores: the app needs numbers it can average over time; the best class stays the best
     scores = svm.decision_function(X)
     e = np.exp(scores - scores.max(axis=1, keepdims=True))
     probs = e / e.sum(axis=1, keepdims=True)
@@ -222,6 +232,7 @@ def speak_threshold(probs, true, classes, c, target):
     None when no threshold reaches the target (then c is never said)."""
     i = classes.index(c)
     top = probs.argmax(1) == i
+    # why the SMALLEST threshold that is safe enough: then the voice stays silent as rarely as possible
     for t in np.round(np.arange(0, 1.0005, 0.001), 3):
         said = top & (probs[:, i] >= t)
         if said.any() and (true[said] == c).mean() >= target:

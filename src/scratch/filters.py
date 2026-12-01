@@ -10,6 +10,7 @@ def conv2d(img, kernel):
     kernel = np.flip(kernel)                         # flip up-down AND left-right
     kh, kw = kernel.shape
     py, px = kh // 2, kw // 2
+    # why padding: at the border the kernel would look outside the image; there we put zeros
     padded = np.pad(img.astype(np.float64), ((py, py), (px, px)))   # zeros around the image
     h, w = img.shape
     out = np.zeros((h, w))
@@ -24,6 +25,7 @@ def gaussian_kernel(size, sigma):
     ax = np.arange(size) - size // 2
     g = np.exp(-ax ** 2 / (2 * sigma ** 2))
     kernel = np.outer(g, g)
+    # why divide by the sum: the weights then add up to 1, so the picture keeps its brightness
     return kernel / kernel.sum()
 
 
@@ -39,6 +41,7 @@ def sobel(gray):
     kx = np.array([[1, 0, -1], [2, 0, -2], [1, 0, -1]], dtype=np.float64)   # right minus left
     ky = kx.T                                                                # below minus above
     gx, gy = conv2d(gray, kx), conv2d(gray, ky)
+    # strength = length of the arrow (gx, gy), direction = its angle
     return np.hypot(gx, gy), np.degrees(np.arctan2(gy, gx))
 
 
@@ -49,4 +52,5 @@ def median_filter(gray, k):
     padded = np.pad(gray, p, mode="edge")
     h, w = gray.shape
     windows = np.stack([padded[i:i + h, j:j + w] for i in range(k) for j in range(k)])   # k*k shifted copies
+    # why the median: one wrong white or black pixel cannot change the MIDDLE value, but it would change a mean
     return np.median(windows, axis=0)

@@ -11,6 +11,8 @@ def otsu_threshold(gray):
     mu = np.cumsum(p * np.arange(256))               # their mean grey level x share
     mu_total = mu[-1]
     with np.errstate(divide="ignore", invalid="ignore"):
+        # why this formula: the best threshold makes the two groups as different as possible; the cumulative sums give
+        # the answer for all 256 thresholds at once, without a loop
         between = (mu_total * omega - mu) ** 2 / (omega * (1 - omega))
     t = int(np.argmax(np.nan_to_num(between)))
     return t, levels > t
@@ -26,6 +28,7 @@ def erode(binary, se):
     for i in range(kh):
         for j in range(kw):
             if se[i, j]:
+                # AND: one 0 under the structuring element is enough to make the pixel 0 (shapes shrink)
                 out &= padded[i:i + h, j:j + w]
     return out
 
@@ -39,6 +42,7 @@ def dilate(binary, se):
     for i in range(kh):
         for j in range(kw):
             if se[i, j]:
+                # OR: one 1 under the structuring element is enough to make the pixel 1 (shapes grow)
                 out |= padded[i:i + h, j:j + w]
     return out
 
@@ -46,6 +50,7 @@ def dilate(binary, se):
 def opening(binary, se):
     """Erode, then dilate: removes everything smaller than the structuring element, keeps the rest.
     With a long horizontal line as se, only horizontal edges survive."""
+    # why this order: erode removes the small things, dilate gives the things that survived their size back
     return dilate(erode(binary, se), se)
 
 

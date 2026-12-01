@@ -40,6 +40,7 @@ from src.models import backbone, version_c          # noqa: E402
 from src.models.heads import svm_file               # noqa: E402
 from src.models.train import oversample_qu, spoken, svm_probs, train_svm  # noqa: E402
 
+# why import script 14 and not copy it: the same folds, scores and rules, so the comparison is fair
 spec = importlib.util.spec_from_file_location("choose", ROOT / "scripts" / "2_training" / "14_choose_model.py")
 choose = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(choose)                      # 14's functions only: its main part does not run
@@ -141,6 +142,7 @@ if __name__ == "__main__":
     if old["train_val_id"] != train_val_id(manifest) or list(saved["paths"]) != [r["path"] for r in rows]:
         sys.exit(f"results/{head}_choice.json was made on other train / val photos: run 14 first")
     dino_X = backbone.cached_features(head, [r["path"] for r in manifest])[idx]
+    # why train DINOv2 once more here: if it gives exactly 14's saved numbers, the folds really are the same
     check, _ = cross_validate(dino_X, old["qu_weight"]["DINOv2 SVM"])
     same_folds = float(np.abs(check - saved[choose.key(old["best_version_per_model"]["DINOv2 SVM"])]).max())
     print(f"same folds as 14: DINOv2 SVM held-out probabilities differ from 14's by at most {same_folds:.1e}")
@@ -162,6 +164,7 @@ if __name__ == "__main__":
     # rule (1)+(2): the best version on the QU held-out photos (a tie keeps the earlier one)
     kept = None
     for version in scores:
+        # why ">": on a tie the earlier version stays (the same rule as in script 14)
         if kept is None or scores[version]["rank_on_qu"] > scores[kept]["rank_on_qu"]:
             kept = version
     # rule (3): next to the other models' best versions on all held-out photos
@@ -180,6 +183,7 @@ if __name__ == "__main__":
     for i, r in enumerate(manifest):
         r["i"] = i
     train = np.array([r["i"] for r in oversample_qu([r for r in manifest if r["split"] == "train"], w)])
+    # the final training: train split only, kernel and C on val, exactly like script 15 does it for the hat's model
     svm, kernel, C, val_acc, tried = train_svm(X_all[train], y_all[train], X_all[split == "val"],
                                                y_all[split == "val"], cfg, log=lambda text: None)
     joblib.dump({"model": svm, "classes": classes, "setting": setting, "kernel": kernel, "C": C, "qu_weight": w},
@@ -187,6 +191,7 @@ if __name__ == "__main__":
     print(f"final Version C SVM: {setting}, QU weight {w}, {kernel}, C={C}, val accuracy {val_acc:.3f}")
 
     # judged once on the test sets (public, QU, combined), like 17
+    # why only now: everything is chosen, so the test photos are looked at once, at the end
     p_all = svm_probs(svm, X_all, classes)
     pred = np.array(classes)[p_all.argmax(1)]
     sets = {"public test": [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] != "qu"],

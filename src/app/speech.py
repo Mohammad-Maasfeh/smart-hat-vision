@@ -19,6 +19,7 @@ def speak_once(text, stop_now=None):
     token = None
     if stop_now is not None:
         def on_word(name, location, length):        # pyttsx3 calls this at the start of every word
+            # why at a word: pyttsx3 calls us at the start of every word, so this is the first moment we can stop it
             if stop_now.is_set():
                 engine.stop()
         token = engine.connect("started-word", on_word)
@@ -40,6 +41,7 @@ def _speech_worker(q, stop_now, voice, log):
             break
         if urgent:
             stop_now.clear()                        # the "stop" was for the message before this urgent one
+        # why try twice: the error is often a short one (Windows blocked a file), and a fresh engine then works
         for attempt in (1, 2):
             try:
                 speak_once(text, stop_now)
@@ -57,6 +59,7 @@ def start_speaker(log=print):
     message is never replaced. urgent=True also stops the message being spoken (at its next word).
     voice = {"error": None or the last error text}: the app shows "VOICE FAILED" while there is an error.
     log(text) writes the voice errors (the app's log file)."""
+    # why room for only ONE message: an old message would be wrong by the time it is spoken
     q = queue.Queue(maxsize=1)
     stop_now = threading.Event()
     voice = {"error": None, "thread": None}

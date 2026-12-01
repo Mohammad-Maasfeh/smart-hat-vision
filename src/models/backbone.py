@@ -23,8 +23,10 @@ def to_input(bgr):
     """A BGR picture (camera frame or photo) -> the network input, 1 x 3 x 224 x 224: the whole picture squeezed to
     224 x 224 (no crop: stairs at the edge of the view must stay in; INTER_AREA = averaging, no flicker when
     shrinking), BGR -> RGB, 0..1, minus the ImageNet mean, divided by the standard deviation."""
+    # why squeeze and not crop: a crop would lose stairs at the edge of the view
     small = cv2.resize(bgr, (224, 224), interpolation=cv2.INTER_AREA)
     rgb = small[:, :, ::-1].astype(np.float32) / 255
+    # why this mean and std: DINOv2 was trained with exactly these numbers; other numbers would give other features
     return np.ascontiguousarray(((rgb - MEAN) / STD).transpose(2, 0, 1)[None])
 
 
@@ -40,6 +42,8 @@ def cached_features(head, paths):
     cache = PROCESSED / f"features_{head}_dinov2.npz"
     if cache.exists():
         data = np.load(cache)
+        # why a cache: the network is frozen, so a photo always gives the same 384
+        # numbers; new photos = computed again
         if list(data["paths"]) == list(paths):
             return data["features"]
     if not ONNX_PATH.exists():

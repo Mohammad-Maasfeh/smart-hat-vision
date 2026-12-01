@@ -124,6 +124,8 @@ if __name__ == "__main__":
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
 
     # which model we keep: chosen by cross-validation on train + val (14_choose_model.py), never by test
+    # why the choice is only READ here: if this script chose the model, the test
+    # photos would decide, and that is cheating
     kept, why_not = read_choice(head)
     if why_not:
         sys.exit(why_not)
@@ -143,6 +145,7 @@ if __name__ == "__main__":
     used = kept
     # what the voice says for each photo: the kept model with the speak thresholds of config/app.yaml
     limits = {c: t for c, t in load_config("app")["speak_min_prob"].items() if c in classes}
+    # why also what the voice says: a right answer that is never spoken does not help the wearer
     said = spoken(probs[kept], classes, limits)
 
     # val accuracy of the final training runs (for the report; the choice was made above)
@@ -151,6 +154,7 @@ if __name__ == "__main__":
     val_acc["fine-tuned"] = json.loads((RESULTS / f"{head}_finetune.json").read_text())["val_accuracy"]
 
     # scores on each test set, separately
+    # why two test sets: public photos come from datasets, QU photos from our hat in places the model never saw
     test_sets = {"public test": [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] != "qu"],
                  "QU test": [i for i, r in enumerate(manifest) if r["split"] == "test" and r["source"] == "qu"]}
     test_sets = {name: idx for name, idx in test_sets.items() if idx}   # no QU photos yet -> skipped
@@ -182,6 +186,7 @@ if __name__ == "__main__":
     cells, rows = [], []
     p_kept, pred_kept = probs[kept], preds[kept]
     for c, name in enumerate(classes):
+        # why the lowest probability for the own label: these photos are either hard or have a wrong label
         idx = sorted(np.nonzero(labels == name)[0], key=lambda i: p_kept[i, c])[:15]
         cells += [(paths[i], [f"{name} p={p_kept[i, c]:.2f}", f"says {pred_kept[i]} ({manifest[i]['split']})"])
                   for i in idx]

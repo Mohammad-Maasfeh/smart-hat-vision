@@ -23,9 +23,11 @@ def load_yolo(path, device="cpu", gpu_index=0):
 def letterbox(frame, width, height):
     """The frame shrunk to fit width x height, keeping its shape, with grey (114) bars, like Ultralytics.
     Returns (network input: 1 x 3 x height x width, RGB, 0..1), the scale, and the width of the left / top bar."""
+    # why keep the shape (and not squeeze): YOLO learned from pictures with their real shape
     scale = min(width / frame.shape[1], height / frame.shape[0])
     w, h = round(frame.shape[1] * scale), round(frame.shape[0] * scale)
     left, top = round((width - w) / 2 - 0.1), round((height - h) / 2 - 0.1)
+    # grey 114 is the value of the bars in Ultralytics' own code, so our input looks the same
     canvas = np.full((height, width, 3), 114, np.uint8)
     canvas[top:top + h, left:left + w] = cv2.resize(frame, (w, h), interpolation=cv2.INTER_LINEAR)
     x = canvas[:, :, ::-1].transpose(2, 0, 1)[None].astype(np.float32) / 255     # BGR -> RGB, channels first
@@ -36,6 +38,7 @@ def nms(boxes, scores, iou_max):
     """Non-maximum suppression: keep the most confident box, drop every box that overlaps it by more than iou_max
     (the same object found again), repeat with the boxes left. boxes: N x 4 (x1, y1, x2, y2).
     Returns the row numbers of the kept boxes, most confident first."""
+    # why the most confident first: it is the best box of its object, the others are compared with it
     order = np.argsort(-scores)
     keep = []
     while len(order):
@@ -46,6 +49,7 @@ def nms(boxes, scores, iou_max):
         h = np.clip(np.minimum(boxes[best, 3], boxes[rest, 3]) - np.maximum(boxes[best, 1], boxes[rest, 1]), 0, None)
         area = (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
         iou = w * h / (area[best] + area[rest] - w * h)
+        # a box that overlaps the best one a lot is the same object found again: drop it
         order = rest[iou <= iou_max]
     return keep
 
@@ -59,6 +63,7 @@ def detect(yolo, frame, conf_min, keep_ids, iou_max):
     out = yolo["session"].run(None, {yolo["input"]: x})[0][0]   # 84 x 2184: centre x, y, width, height, 80 scores
     scores = out[4:]
     cls, conf = scores.argmax(0), scores.max(0)                 # each candidate: its best class and that score
+    # why throw away early: of the 2184 candidates almost all are empty; then NMS has only a few boxes to compare
     ok = conf > conf_min
     if keep_ids is not None:                         # only the classes we want
         ok &= np.isin(cls, keep_ids)

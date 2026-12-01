@@ -29,6 +29,8 @@ qu_split = load_config("qu_split") or {}
 def split_off(rows, fraction):
     """Split rows into (rest, part), part = about `fraction` of the rows, stratified by label,
     never cutting a split_group in two (StratifiedGroupKFold; its first fold is the part)."""
+    # why stratified: every split gets the same share of each class. why group: copies of one photo never end up in
+    # two splits (that would be cheating). 10 % = the first of 10 folds
     folds = StratifiedGroupKFold(n_splits=round(1 / fraction), shuffle=True, random_state=cfg["seed"])
     labels = [r["label"] for r in rows]
     groups = [split_group(r) for r in rows]
@@ -43,6 +45,7 @@ for head in HEAD_CLASSES:
 
     # public photos: test first, then val out of train
     public = [r for r in rows if r["source"] != "qu"]
+    # why the test photos first: they are put away before anything is chosen or trained
     train, test = split_off(public, cfg["public_test_fraction"])
     train, val = split_off(train, cfg["val_fraction_of_train"])
     for part, name in [(train, "train"), (val, "val"), (test, "test")]:
@@ -53,6 +56,7 @@ for head in HEAD_CLASSES:
     places = qu_split.get(head) or {}
     for r in rows:
         if r["source"] == "qu":
+            # why by place: the test then measures staircases and rooms the model has NEVER seen, like a new building
             r["split"] = places.get(r["place"], "test")
             if r["split"] not in ("train", "test", "final"):
                 sys.exit(f"config/qu_split.yaml: {head} / {r['place']} must be train, test or final")
@@ -62,6 +66,7 @@ for head in HEAD_CLASSES:
     for r in rows:
         splits_of_group[r["dup_group"]].add(r["split"])
         splits_of_group[split_group(r)].add(r["split"])
+    # why stop here: a leak between train and test would make every number of the report too good
     assert all(len(s) == 1 for s in splits_of_group.values()), "a duplicate group / series / place is in two splits"
 
     write_csv(PROCESSED / f"{head}_manifest.csv", rows, ["path", "label", "source", "place", "split", "dup_group"])

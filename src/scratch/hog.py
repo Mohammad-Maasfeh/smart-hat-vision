@@ -7,6 +7,7 @@ def l2_hys(v, clip=0.2, eps=1e-5):
     """Block normalisation "L2-Hys": divide by the length of the vector, cut every value at 0.2 (so one very
     strong edge cannot dominate), divide by the length again. Makes the feature independent of the contrast."""
     v = v / np.sqrt(np.sum(v ** 2) + eps ** 2)
+    # why cut at 0.2: one very strong edge (a window frame) must not drown all the others in its block
     v = np.minimum(v, clip)
     return v / np.sqrt(np.sum(v ** 2) + eps ** 2)
 
@@ -15,6 +16,7 @@ def cell_histograms(magnitude, direction, cell, bins=9):
     """The first half of HOG: in every cell (cell x cell pixels; whole cells only) the histogram of the gradient
     directions (bins over 0-180 degrees: an edge from dark to bright and one from bright to dark count the same),
     each pixel counted with its edge strength, averaged per pixel. Returns (cell rows, cell columns, bins)."""
+    # why 0-180 and not 0-360: an edge from dark to bright and one from bright to dark are the same shape
     angle = direction % 180                          # unsigned direction, 0 <= angle < 180
     rows, cols = magnitude.shape[0] // cell, magnitude.shape[1] // cell     # whole cells only
     m = magnitude[:rows * cell, :cols * cell]
@@ -38,5 +40,6 @@ def hog(magnitude, direction, cell, bins=9, block=2):
     out = np.zeros((rows - block + 1, cols - block + 1, block * block * bins))
     for r in range(rows - block + 1):
         for c in range(cols - block + 1):
+            # why blocks: each group of 2 x 2 cells is normalised on its own, so a shadow on one side matters less
             out[r, c] = l2_hys(hist[r:r + block, c:c + block].ravel())
     return out

@@ -26,6 +26,7 @@ def read_choice(head):
     if not path.exists():
         return None, f"no results/{head}_choice.json (run 14_choose_model.py --head {head})"
     choice = json.loads(path.read_text())
+    # why this check: a choice made on other photos says nothing about the photos we have now
     if choice["train_val_id"] != train_val_id(read_csv(PROCESSED / f"{head}_manifest.csv")):
         return None, f"results/{head}_choice.json was made on other train / val photos (run 14_choose_model.py again)"
     return choice["kept"], None
@@ -94,11 +95,13 @@ def load_heads(device="cpu", gpu_index=0):
     for head in ("stairs", "place"):
         # the app only runs the DINOv2 SVM: stop with a clear error when 14_choose_model.py chose another model
         kept, source = chosen_model(head)
+        # why stop: the app must never silently run another model than the one that was chosen and tested
         if kept != APP_MODEL:
             raise RuntimeError(f"14_choose_model.py kept '{kept}' for the {head} head, the app runs '{APP_MODEL}'")
         # this head's SVM, made by 15_train_svm.py (the file holds a dict: the SVM is under "model")
         path = svm_file(head, kept)
         svm = joblib.load(path)["model"]
+        # why reorder: the SVM sorts its classes by name, the app uses the order of HEAD_CLASSES
         order = [list(svm.classes_).index(c) for c in HEAD_CLASSES[head]]   # the SVM keeps its classes alphabetical
 
         # this head's predict: SVM scores -> softmax -> probabilities, as svm_probs does in training;

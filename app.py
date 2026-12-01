@@ -31,6 +31,8 @@ Run: python app.py                     the hat webcam (camera_index in config/ap
                                        YOLO sees a person; the file name is the time, like the --log lines
      --device cpu                      where the networks run for this run: auto / cpu / gpu (default: device in
                                        config/app.yaml; the GPU needs Windows and onnxruntime-directml)
+     --method app2                     run one of the five approaches we compared (app1 ... app5, approaches/*.bat,
+                                       src/models/approaches.py); without it: the hat's own model, as always
      q or closing the window quits
 """
 import sys
@@ -59,6 +61,7 @@ from src.app.pipeline import load_models, process   # noqa: E402
 from src.app.screen import draw, percents, text     # noqa: E402
 from src.app.source import frames                   # noqa: E402
 from src.app.speech import start_speaker            # noqa: E402
+from src.models.approaches import METHODS, app_settings, title  # noqa: E402
 
 SNAPSHOTS = ROOT / "results" / "snapshots"
 PRIVACY = "PRIVACY: check that no face is recognisable in {} before committing it (blur or delete it)."
@@ -74,7 +77,7 @@ def build_app(args, cfg):
     message); the camera is the hat camera (else "wrong camera" on the screen and by voice); the voice starts
     (else "VOICE FAILED" on the screen and a beep). When all is fine the voice says "hat ready"."""
     warnings = {}                                    # short name on the video -> the whole text in the side panel
-    models, loaded = load_on_device(cfg, args.device or cfg["device"], warnings)
+    models, loaded = load_on_device(cfg, args.device or cfg["device"], warnings, args.method)
     if args.video:
         kind, value = "video", args.video
     elif args.images:
@@ -93,10 +96,13 @@ def build_app(args, cfg):
     for warning in warnings.values():
         print("WARNING: " + warning)
     ui = {"cfg": cfg, "models": models, "source": (kind, value), "state": new_state(), "warnings": warnings,
+          "method": args.method, "ms": None,         # the approach (--method) and its time per picture
           # shared by the three loops (always with ui["lock"]): the newest frame and the newest model answers
           "latest": {"frame": None, "name": "", "frame_id": 0, "camera_frames": 0, "ended": False,
                      "objects": [], "ignored": [], "result": None, "view": NO_ANSWER, "answers": 0,
                      "message": None, "message_t": 0.0},
+          # why a lock: three loops use the same dictionary; without it one loop could
+          # read data that is only half written
           "lock": threading.Lock(), "log_lock": threading.Lock(), "running": True, "models_done": False,
           "switches": {"voice": True, "obstacles": True, "stairs": True, "place": True, "ignored": False},
           "cleared": set(),
@@ -111,16 +117,25 @@ def build_app(args, cfg):
     if voice_problem:
         ui["voice"]["error"] = voice_problem
     write_log(ui, f"source: {kind} {value}")
+    if args.method:
+        write_log(ui, f"approach: {title(args.method)}")
     for line in loaded + [f"WARNING: {w}" for w in warnings.values()]:
         write_log(ui, line)
 
     root = tk.Tk()
     root.title("Smart Hat - live")
     ui["root"] = root
+    top = 0                                          # the first row of the window
+    if args.method:                                  # --method: a banner above the video says which approach runs
+        ui["banner"] = tk.Label(root, font=("Arial", 13, "bold"), fg="white",
+                                bg="#1f5fa8" if args.method == "app5" else "#a83232")
+        ui["banner"].grid(row=0, column=0, columnspan=2, sticky="we")
+        top = 1
+        show_method(ui)
     ui["video"] = tk.Label(root, bg="black")
-    ui["video"].grid(row=0, column=0, rowspan=2)
+    ui["video"].grid(row=top, column=0, rowspan=2)
     panel = tk.Frame(root, padx=10)
-    panel.grid(row=0, column=1, sticky="n")
+    panel.grid(row=top, column=1, sticky="n")
 
     # what the app sees now
     ui["info"] = {}
@@ -153,7 +168,7 @@ def build_app(args, cfg):
     ui["log_box"] = tk.Listbox(panel, width=42, height=14, font=FONT)
     ui["log_box"].pack(anchor="w")
     tk.Label(root, text=f"source: {kind} {value}\n" + "\n".join(loaded), justify="left", anchor="w",
-             font=("Arial", 8), wraplength=cfg["display_width"]).grid(row=2, column=0, columnspan=2, sticky="w")
+             font=("Arial", 8), wraplength=cfg["display_width"]).grid(row=top + 2, column=0, columnspan=2, sticky="w")
 
     root.protocol("WM_DELETE_WINDOW", lambda: close(ui))
     root.bind("q", lambda event: close(ui))
@@ -163,7 +178,7 @@ def build_app(args, cfg):
     return ui
 
 
-def load_on_device(cfg, setting, warnings):
+def load_on_device(cfg, setting, warnings, method=None):
     """The models on the GPU or the CPU (device auto / cpu / gpu, src/app/onnx_models.py). A GPU that fails at the
     start: the CPU is used and "GPU FAILED" is shown (not said: the hat still works, only slower). A model that
     fails on the CPU too: the app stops with a clear message."""
@@ -171,13 +186,13 @@ def load_on_device(cfg, setting, warnings):
     if warning:
         warnings["NO GPU"] = f"NO GPU: {warning}"
     try:
-        return load_models(cfg, device)
+        return load_models(cfg, device, method)
     except RuntimeError as e:
         if device == "cpu":
             stop_with([str(e)])
         gpu_error = e
     try:
-        models = load_models(cfg, "cpu")             # the GPU did not work: try the CPU
+        models = load_models(cfg, "cpu", method)     # the GPU did not work: try the CPU
     except RuntimeError as e:
         stop_with([str(e)])                          # the CPU fails too: the model is the problem, not the GPU
     warnings["GPU FAILED"] = f"GPU FAILED, the CPU is used (slower): {gpu_error}"
@@ -208,6 +223,8 @@ def camera_loop(ui):
         for frame, name in frames(kind, value, ui["cfg"]):
             with ui["lock"]:
                 latest = ui["latest"]
+                # why overwrite and not queue: a blind user needs what is in front
+                # NOW, not what was there a second ago
                 latest["frame"], latest["name"], latest["frame_id"] = frame, name, latest["frame_id"] + 1
                 if frame is not None:
                     latest["camera_frames"] += 1     # for the camera FPS
@@ -231,6 +248,7 @@ def model_loop(ui):
         if frame is None or frame_id == done:        # no new frame yet (or the camera gives none): wait a moment
             if ended:
                 break
+            # a very short pause: without it this waiting loop would keep one CPU core busy for nothing
             time.sleep(0.002)
             continue
         done = frame_id
@@ -256,7 +274,10 @@ def analyse(ui, frame, name):
     # YOLO on every yolo_every-th frame only (config/app.yaml); the heads on every frame
     result = process(frame, ui["models"], cfg, switches, run_yolo=ui["n"] % cfg["yolo_every"] == 0)
     ui["n"] += 1
+    if result["ms"] is not None:                     # the time per picture, smoothed so it can be read (--method)
+        ui["ms"] = result["ms"] if ui["ms"] is None else 0.9 * ui["ms"] + 0.1 * result["ms"]
     save_test_frame(ui, frame, result)
+    # the models only give numbers; decide() turns them into at most ONE message (averages, rules, priorities)
     message, view = decide(state, result, now, cfg)
     if switches["stairs"]:                           # no silent failures: too few stairs answers -> "hat slow"
         rate, slow, slow_message = hat_speed(state, result["stairs"] is not None, now, cfg)
@@ -295,11 +316,12 @@ def model_error(ui, error):
     on the screen, the error in the log (again only when it changes or after a minute) and "hat error" said (at most
     every hat_slow_repeat_s); the next frame is tried again."""
     now = time.time()
+    # why go on with the CPU and not stop: a slower hat still helps, a hat that stops without a word is dangerous
     if ui["models"]["device"] == "gpu":
         warn(ui, "GPU FAILED", f"GPU FAILED while running, now on the CPU (slower): {why(error)}")
         write_log(ui, f"{datetime.datetime.now():%H:%M:%S}  GPU FAILED while running: {why(error)}")
         try:
-            ui["models"], _ = load_models(ui["cfg"], "cpu")
+            ui["models"], _ = load_models(ui["cfg"], "cpu", ui["method"])
             return
         except RuntimeError as e:
             error = e
@@ -352,6 +374,7 @@ def say_and_log(ui, message, name):
     with ui["lock"]:
         ui["new_lines"].append(f"{stamp}  {message}")
     if ui["switches"]["voice"]:
+        # why only this message is urgent: falling down a staircase is the worst thing that can happen to the wearer
         ui["say"](message, urgent=message == "stairs going down")
     write_log(ui, f"{stamp}  SAID  {message}")
 
@@ -382,7 +405,8 @@ def window_loop(ui):
             ui["lost_said"] = False
             message = latest["message"] if now - latest["message_t"] < 2 else None
             show(ui, draw(latest["frame"], latest["objects"], latest["view"], message, cfg, list(warnings),
-                          latest["ignored"] if ui["switches"]["ignored"] else []))
+                          latest["ignored"] if ui["switches"]["ignored"] else [],
+                          latest["result"]["lines"] if latest["result"] else None))
             ui["shown"] += 1
 
     # every second: the speeds; every 0.25 s: the side panel
@@ -401,6 +425,7 @@ def window_loop(ui):
             ui["info"]["Speed"].configure(text=ui["info"]["Speed"].cget("text") + " (end of source)")
             print(f"end of source: {ui['n']} frames analysed, {ui['n'] / (now - ui['t_start']):.1f} per second")
         return
+    # why after() and not a while loop: Tkinter has one main loop; a loop here would freeze the window
     ui["root"].after(5, window_loop, ui)
 
 
@@ -410,7 +435,8 @@ def update_panel(ui, latest, warnings):
     view, result = latest["view"], latest["result"]
     for head in ("stairs", "place"):
         sure = view[f"{head}_certain"]
-        ui["info"][head.capitalize()].configure(text=f"{percents(view[head], head)}"
+        none = head == "place" and ui["cfg"].get("no_rooms_model")   # app1 has no rooms model
+        ui["info"][head.capitalize()].configure(text=f"{'no rooms model' if none else percents(view[head], head)}"
                                                      f"{'  -> certain: ' + sure if sure else ''}")
     close = view["obstacle"]
     ui["info"]["Close ahead"].configure(text=f"{close[0]} {close[1]:.0%}{'  -> certain' if view['obstacle_certain'] else ''}"
@@ -424,6 +450,17 @@ def update_panel(ui, latest, warnings):
     ui["info"]["Speed"].configure(text=f"camera {s['camera']:.0f} FPS, screen {s['screen']:.0f} FPS, "
                                        f"answers {s['answers']:.1f} per s ({ui['models']['device']})")
     ui["warning_label"].configure(text="\n".join(warnings.values()))
+    if ui["method"]:
+        show_method(ui)
+
+
+def show_method(ui):
+    """--method: the window title and the banner say which approach runs, and its time per picture."""
+    words = title(ui["method"])
+    if ui["ms"] is not None:
+        words += f"  |  {ui['ms']:.0f} ms per picture"
+    ui["root"].title(f"Smart Hat - {words}")
+    ui["banner"].configure(text=words)
 
 
 def voice_check(ui):
@@ -509,6 +546,8 @@ def close(ui):
     write_log(ui, f"end: {ui['n']} frames analysed in {seconds:.0f} s = {ui['n'] / seconds:.1f} per second; camera "
                   f"{ui['latest']['camera_frames'] / seconds:.1f} FPS, screen {ui['shown'] / seconds:.1f} FPS "
                   f"(networks on the {ui['models']['device']})")
+    if ui["method"] and ui["ms"] is not None:
+        write_log(ui, f"approach: {title(ui['method'])}: {ui['ms']:.1f} ms per picture (stairs + rooms model)")
     if ui["frames_dir"]:
         write_log(ui, f"frames: {ui['frames_saved']} saved to {ui['frames_dir']}, {ui['frames_skipped']} skipped "
                       f"(a person in view)")
@@ -527,14 +566,17 @@ if __name__ == "__main__":
     source.add_argument("--images", help="a folder of photos")
     parser.add_argument("--device", choices=["auto", "cpu", "gpu"],
                         help="where the networks run, for this run only (default: device in config/app.yaml)")
+    parser.add_argument("--method", choices=list(METHODS),
+                        help="run one of the five approaches we compared (default: the hat's own model)")
     parser.add_argument("--log", help="text file for the spoken messages, status lines and speeds")
     parser.add_argument("--seconds", type=float, help="close by itself after this many seconds")
     parser.add_argument("--frames-dir", help="walking tests: save 1 frame per second (no persons) to this folder, "
                                              "outside the project")
     args = parser.parse_args()
     # load the models, run the start-up checks, build the window (a failed check stops with a clear message)
-    app = build_app(args, load_config("app"))
+    app = build_app(args, app_settings(load_config("app"), args.method))
     # start loop 1 (camera) and loop 2 (models) as threads; loop 3 (window) runs in Tkinter's main loop
+    # daemon=True: if the program ends, these threads end with it (no hidden program keeps the camera)
     app["threads"] = [threading.Thread(target=camera_loop, args=(app,), daemon=True),
                       threading.Thread(target=model_loop, args=(app,), daemon=True)]
     for t in app["threads"]:

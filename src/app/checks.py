@@ -8,6 +8,7 @@ Only the standard library is imported at the top: the other libraries are what w
 import importlib
 import sys
 
+# why really import each one: Windows can block a single file of a package that is installed correctly
 LIBRARIES = {"numpy": "NumPy", "cv2": "OpenCV", "onnxruntime": "ONNX Runtime", "sklearn.svm": "scikit-learn",
              "joblib": "joblib", "PIL.ImageTk": "Pillow (the window)", "yaml": "PyYAML"}
 
@@ -38,6 +39,7 @@ def check_voice():
         import pyttsx3
         engine = pyttsx3.init()
         engine.stop()
+        # why free it now: pyttsx3 would give this old engine to the speech thread, and there it would stay silent
         del engine
         return None
     except Exception as e:
@@ -67,6 +69,8 @@ def check_camera(index, cfg):
     finally:
         cap.release()
     # the size it really gave (width, height): another size = probably not the hat camera (a warning, not a stop)
+    # why the size decides: Windows does not tell OpenCV the camera's name, but their
+    # largest pictures have different sizes
     got = (frame.shape[1], frame.shape[0])
     if got != (width, height):
         return (None, f"WRONG CAMERA? camera {index} gives at most {got[0]} x {got[1]}, the hat camera {width} x "
@@ -82,6 +86,7 @@ def stop_with(problems):
     print(text, file=sys.stderr)
     try:
         from src.app.speech import speak_once
+        # why say it as well: the wearer cannot read the screen
         speak_once("hat not ready")
     except Exception as e:
         print(f"(the voice does not work either: {why(e)})", file=sys.stderr)

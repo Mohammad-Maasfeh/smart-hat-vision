@@ -18,7 +18,7 @@ The voice speaks only when it is almost certain (2026-11-15):
 import collections
 import numpy as np
 
-from src.dataset import HEAD_CLASSES
+from src.dataset import HEAD_CLASSES, STAIRS_ONLY
 
 
 def new_state():
@@ -40,6 +40,7 @@ def new_state():
 
 def recent(history, now, window):
     """Forget the checks older than `window` seconds; return the values of the others."""
+    # the checks are in the order of time, so the old ones are always at the left end
     while history and history[0][0] < now - window:
         history.popleft()
     return [v for _, v in history]
@@ -48,6 +49,7 @@ def recent(history, now, window):
 def average(history, now, window, min_checks):
     """The probabilities averaged over the checks of the last `window` seconds (None: fewer than min_checks)."""
     values = recent(history, now, window)
+    # why the average: one blurred frame alone can never make the hat speak, the whole window has to agree
     return np.mean(values, axis=0) if len(values) >= min_checks else None
 
 
@@ -56,6 +58,7 @@ def certain(mean, classes, limits):
     a limit (stairs "none", place "other") is never certain."""
     if mean is None:
         return None
+    # only the top class can be spoken, and only when it reaches its limit (speak_min_prob in config/app.yaml)
     c = classes[int(mean.argmax())]
     return c if limits.get(c) is not None and mean.max() >= limits[c] else None
 
@@ -64,6 +67,8 @@ def close_ahead(objects, cfg):
     """{obstacle type: highest YOLO confidence} of the objects of one frame that are ahead and close."""
     found = {}
     for o in objects:
+        # why ahead AND close: the hat's ultrasonic sensors feel things at the side;
+        # the voice names what is in the way
         if o["zone"] == "ahead" and o["bottom"] >= cfg["obstacle_close_bottom"]:
             found[o["name"]] = max(found.get(o["name"], 0.0), o["conf"])
     return found
@@ -85,7 +90,8 @@ def decide(state, result, now, cfg):
     # 2. what is certain now
     stairs_mean = average(state["stairs"], now, cfg["stairs_window_s"], cfg["min_checks"])
     place_mean = average(state["place"], now, cfg["place_window_s"], cfg["min_checks"])
-    stairs = certain(stairs_mean, HEAD_CLASSES["stairs"], limits)
+    two = stairs_mean is not None and len(stairs_mean) == 2   # app1 (the classic detector): only stairs / none
+    stairs = certain(stairs_mean, STAIRS_ONLY if two else HEAD_CLASSES["stairs"], limits)
     place = certain(place_mean, HEAD_CLASSES["place"], limits)
     lights = recent(state["light"], now, cfg["light_window_s"])
     light, count = collections.Counter(lights).most_common(1)[0]
@@ -93,6 +99,7 @@ def decide(state, result, now, cfg):
     frames = recent(state["obstacle"], now, cfg["obstacle_window_s"])
     obstacle = None                                  # (type, confidence averaged over the window; 0 when not seen)
     if len(frames) >= cfg["min_checks"]:
+        # an object that is missing in a frame counts as 0, so an object seen only once gets a low average
         means = {name: sum(f.get(name, 0.0) for f in frames) / len(frames) for f in frames for name in f}
         if means:
             name = max(means, key=means.get)
@@ -107,18 +114,22 @@ def decide(state, result, now, cfg):
 
     # 3. the candidate messages, most important first
     candidates = []
+    # the order of the next ifs is the order of danger: stairs, obstacle, too dark, place
     same_staircase = now - state["stairs_seen_t"] <= cfg["stairs_again_after_s"]
     if stairs is not None and stairs == state["stairs_said"] and same_staircase:
         state["stairs_seen_t"] = now                 # the stairs already announced: stay quiet
     elif stairs is not None:
+        # why "up" after "down" must wait: on one staircase the answer can flicker; "down" itself is never held back
         up_after_down = stairs == "up" and state["stairs_said"] == "down" and same_staircase
         if not up_after_down or (now - state["stairs_since"] >= cfg["stairs_flip_hold_s"]
                                  and now - state["stairs_said_t"] >= cfg["stairs_flip_gap_s"]):
-            candidates.append((f"stairs going {stairs}", "stairs"))
+            candidates.append(("stairs" if two else f"stairs going {stairs}", "stairs"))   # app1: no direction
     if obstacle_sure and now - state["obstacle_t"].get(obstacle_sure, -1e9) >= cfg["obstacle_repeat_s"]:
         candidates.append((f"{obstacle_sure} ahead", "obstacle"))
+    # why at most once a minute: the wearer cannot change the light, and repeating it would cover other messages
     if light == "dark" and now - state["dark_t"] >= cfg["too_dark_repeat_s"]:
         candidates.append(("too dark", "dark"))
+    # why only a NEW place that held for 2 s: naming the same room again and again would only be noise
     if place is not None and place != state["place_said"] and now - state["place_since"] >= cfg["place_hold_s"]:
         candidates.append((place, "place"))
 
@@ -153,6 +164,7 @@ def hat_speed(state, stairs_ran, now, cfg):
     while times and times[0] < now - window:
         times.popleft()
     rate = len(times) / window
+    # why wait until the window is full: right after the start every hat would look slow
     slow = now - state["first_t"] >= window and rate < cfg["min_checks"] / cfg["stairs_window_s"]
     if slow and not state["was_slow"]:
         state["slow_said"] = False                   # a new slow spell starts

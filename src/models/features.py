@@ -11,6 +11,7 @@ from torchvision.transforms import v2 as T
 ROOT = Path(__file__).resolve().parents[2]          # project folder
 PROCESSED = ROOT / "data" / "processed"
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]   # ImageNet mean / std (RGB)
+# why the same steps everywhere: a model only works on pictures prepared like its training pictures
 EVAL_TRANSFORM = T.Compose([T.Resize((224, 224), antialias=True), T.ToImage(),
                             T.ToDtype(torch.float32, scale=True), T.Normalize(MEAN, STD)])
 
@@ -37,6 +38,7 @@ def open_photo(path):
 def feature_extractor():
     """The frozen ImageNet ResNet-18 with its last layer removed: photo -> 512 features."""
     model = load_resnet18()
+    # why remove the last layer: it names 1000 ImageNet things; we want the 512 numbers just before it
     model.fc = torch.nn.Identity()
     return model.eval()
 
@@ -45,6 +47,7 @@ def extract_features(paths, batch_size=32):
     """512 features per photo (batches of 32)."""
     model = feature_extractor()
     feats = []
+    # no_grad: we only use the network here, nothing is learned, so it is faster
     with torch.no_grad():
         for i in range(0, len(paths), batch_size):
             x = torch.stack([EVAL_TRANSFORM(open_photo(p)) for p in paths[i:i + batch_size]])

@@ -16,6 +16,7 @@ def hough_lines(binary, thetas_deg, n_lines=10, min_votes=1, min_gap=5, min_angl
     acc = np.zeros((len(rhos), len(thetas)), dtype=np.int64)
     for t, theta in enumerate(thetas):              # one angle at a time: all pixels vote at once
         rho = np.round(xs * np.cos(theta) + ys * np.sin(theta)).astype(np.int64) + diag
+        # all pixels vote at once: bincount counts how many of them chose each rho
         acc[:, t] = np.bincount(rho, minlength=len(rhos))
 
     # strongest lines: take the highest cell, then blank its neighbourhood so the same line is not found twice
@@ -26,5 +27,7 @@ def hough_lines(binary, thetas_deg, n_lines=10, min_votes=1, min_gap=5, min_angl
         if votes[r, t] < min_votes:
             break
         lines.append((int(rhos[r]), float(thetas_deg[t]), int(votes[r, t])))
+        # why set the neighbours to 0: one long edge gets many votes next to its
+        # peak, we would find it again and again
         votes[max(0, r - min_gap):r + min_gap + 1, max(0, t - min_angle_gap):t + min_angle_gap + 1] = 0
     return acc, rhos, lines

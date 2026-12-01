@@ -30,6 +30,7 @@ def features(bgr, cfg, stairs_cfg):
     stair_lines in config/app.yaml (the classic detector's settings, chosen on the val split)."""
     size = cfg["size"]
     # the picture squeezed to size x size (no crop, like the networks' input), RGB; gray and its Sobel gradient
+    # why every photo gets the same size: the SVM needs the same number of features from every photo
     small = np.ascontiguousarray(cv2.resize(bgr, (size, size), interpolation=cv2.INTER_AREA)[:, :, ::-1])
     magnitude, direction = sobel(to_gray(small))
     magnitude[[0, -1], :] = 0                        # the zero border of our convolution makes fake edges there:
@@ -45,6 +46,8 @@ def features(bgr, cfg, stairs_cfg):
         blocks = hog(magnitude, direction, s["cell"], cfg["orientations"])          # (block rows, cols, 36)
         centres = (np.arange(blocks.shape[0]) + 1) * s["cell"] / size     # height of each block row's centre, 0-1
         parts = [blocks.ravel()]                     # the whole HOG grid: where in the picture which edges are
+        # why the thirds: the same line means a step when it is low in the picture,
+        # and a lamp or a shelf when it is high
         for top, bottom in REGIONS.values():
             rows = slice(round(top * size), round(bottom * size))
             parts.append(blocks[(centres >= top) & (centres < bottom)].mean(axis=(0, 1)))   # the region's mean HOG
@@ -62,6 +65,7 @@ def cached_features(head, paths, cfg=None):
     cfg = cfg or load_config("train")["version_c"]
     stairs_cfg = load_config("app")["stair_lines"]
     cache = PROCESSED / f"features_{head}_version_c.npz"
+    # why a stamp: with other settings the saved features would be wrong, so they are computed again
     stamp = repr((cfg, stairs_cfg))                  # the settings the cache was made with
     if cache.exists():
         data = np.load(cache)

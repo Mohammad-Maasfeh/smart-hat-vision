@@ -62,11 +62,14 @@ from src.models.features import EVAL_TRANSFORM      # noqa: E402
 from src.models.train import (SVM_FEATURES, finetune, load_photos, oversample_qu, say, speak_report,  # noqa: E402
                               speak_threshold, spoken, svm_probs, train_svm)
 
+# why never said: "no stairs" and "other place" do not help the wearer, they would only be noise
 NEVER_SAID = ("none", "other")                        # stairs "none" and place "other" are never spoken
 
 
 def folds(rows, k, seed):
     """k (fit, held-out) pairs of row numbers: stratified by class, a whole group always in one fold."""
+    # why 5 folds: every train + val photo is held out exactly once, so we can test
+    # on all of them without the test set
     sgkf = StratifiedGroupKFold(n_splits=k, shuffle=True, random_state=seed)
     return list(sgkf.split(np.zeros(len(rows)), [r["label"] for r in rows], [split_group(r) for r in rows]))
 
@@ -78,6 +81,7 @@ def score(name, true, pred, said, classes):
     if name == "accuracy":
         return accuracy_score(true, pred)
     if name == "macro_f1":
+        # why macro F1 for rooms: every class counts the same, so the small elevator class is not forgotten
         return f1_score(true, pred, labels=sorted(set(true)), average="macro", zero_division=0)
     if name.startswith("recall_") and name[7:] in classes:
         return recall_score(true, pred, labels=[name[7:]], average="macro", zero_division=0)
@@ -85,6 +89,7 @@ def score(name, true, pred, said, classes):
         a, b = name[6:].split("_as_")
         return -int(((true == a) & (pred == b)).sum())
     if name.endswith("_spoken") and name[:-7] in classes:
+        # why count what the voice SAYS: for the wearer only a spoken "stairs going down" is worth something
         return int(((true == name[:-7]) & (said == name[:-7])).sum())
     sys.exit(f"config/train.yaml choose_by: unknown score '{name}'")
 
@@ -173,6 +178,7 @@ if __name__ == "__main__":
     # train + val photos (public and QU train); the test sets and the QU "final" places stay out
     manifest = read_csv(PROCESSED / f"{head}_manifest.csv")
     idx = [i for i, r in enumerate(manifest) if r["split"] in ("train", "val")]   # their rows in the manifest
+    # why only train + val: whoever chooses with the test photos gets a score that is too good
     rows = [manifest[i] for i in idx]
     labels = np.array([r["label"] for r in rows])   # the true class of every photo
     is_qu = np.array([r["source"] == "qu" for r in rows])   # our QU photos, scored apart too
@@ -212,6 +218,7 @@ if __name__ == "__main__":
     splits = []
     for fit, held in folds(rows, cfg["cv_folds"], seed):
         # the first of 10 folds (1 / val_fraction_of_train) of the fit rows = about 10 % val, groups kept whole
+        # why an inner val split: kernel and C must not be chosen on the held-out fold that gives the score
         inner_train, inner_val = folds([rows[i] for i in fit], round(1 / data_cfg["val_fraction_of_train"]), seed)[0]
         splits.append((fit[inner_train], fit[inner_val], held))   # back to row numbers of `rows`
     t_start = time.time()
@@ -248,6 +255,8 @@ if __name__ == "__main__":
             for tr, va, held in splits:
                 tr_w = np.array([r["i"] for r in oversample_qu([rows[i] for i in tr], w)])   # QU photos w times
                 # the inner val split picks kernel and C (no log lines: too many for the terminal)
+                # only the fold's own training photos are used here; the held-out
+                # photos are predicted in the next line
                 svm, kernel, C, _, _ = train_svm(X[tr_w], labels[tr_w], X[va], labels[va], cfg, log=lambda text: None)
                 probs[name][held] = svm_probs(svm, X[held], classes)
                 info[name]["folds"].append(f"{kernel}, C={C}")   # what each fold chose, for the JSON
@@ -301,11 +310,13 @@ if __name__ == "__main__":
     best = {}
     for name in scores:                              # in the order they were trained
         m = info[name]["model"]
+        # why decide on the QU photos: they come from the hat camera, so they are the nearest to the real use
         if m not in best or scores[name]["rank_on_qu"] > scores[best[m]]["rank_on_qu"]:
             best[m] = name
     # (3) the best model on all held-out photos (a tie keeps the earlier, simpler one)
     kept = None
     for m in best:
+        # why ">": on a tie the earlier, simpler model stays
         if kept is None or scores[best[m]]["rank"] > scores[best[kept]]["rank"]:
             kept = m
     # everything for results/<head>_choice.json (15 to 19 and the app read it)

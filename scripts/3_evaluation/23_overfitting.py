@@ -75,6 +75,7 @@ def the_models(head, manifest):
 def answers(model, X):
     """The answer of the SVM for every photo: the class with the highest decision score, the same rule as the app,
     14, 17 and 21 (svm_probs; SVC.predict votes class against class and can differ on a close photo)."""
+    # why not model.predict: it lets the classes vote against each other and can differ from what the app says
     return model.classes_[model.decision_function(X).argmax(axis=1)]
 
 
@@ -132,6 +133,7 @@ def leak_check(head, manifest, train_idx, test_idx):
     closest = {}
     for name, X in (("DINOv2 cosine", backbone.cached_features(head, paths)),
                     ("ResNet-18 cosine", resnet_features(head, paths))):
+        # why look for the closest pair: if even the closest train and test photos are different, no copy is in both
         Xn = X / np.linalg.norm(X, axis=1, keepdims=True)   # length 1: a dot product is the cosine
         sim = Xn[test_idx] @ Xn[train_idx].T          # every test photo against every train photo
         t, k = np.unravel_index(np.argmax(sim), sim.shape)   # row (test) and column (train) of the highest cosine
@@ -176,6 +178,8 @@ if __name__ == "__main__":
             # a. train / cross-validation / test accuracy; flag a train - test gap above overfit_gap_points
             train_acc = accuracies(m["final"], X, y, {"train": train_idx})["train"]
             test_acc = accuracies(m["final"], X, y, sets)
+            # why the gap: a model that is much better on its own training photos than on
+            # new ones has learned them by heart
             gaps = {s: round(100 * (train_acc - a), 1) for s, a in test_acc.items() if s != "combined test"}   # points
             # all numbers of check a., for the JSON
             a = {"train": train_acc, "cross-validation (all held-out)": m["cv"]["accuracy"],
@@ -191,6 +195,7 @@ if __name__ == "__main__":
             for fraction in cfg["learning_curve_fractions"]:
                 runs = []
                 for k in range(cfg["learning_curve_repeats"]):
+                    # why several random parts: one lucky or unlucky part must not decide, so the mean of 3 is drawn
                     part = stratified_part(train_idx, y, fraction, np.random.default_rng(seed + k))   # seed 42, 43, ...
                     # a new SVM on this part only, QU photos counted as in the final training
                     model = svm(m["kernel"], m["C"]).fit(X[with_qu_weight(part, manifest, m["qu_weight"])],
@@ -211,6 +216,8 @@ if __name__ == "__main__":
             for k in range(cfg["shuffle_repeats"]):
                 # only the train labels are shuffled; the test labels stay true
                 y_shuffled = y.copy()
+                # why shuffle: with random labels there is nothing to learn; a score above
+                # chance would mean that something leaks
                 y_shuffled[train_idx] = np.random.default_rng(seed + k).permutation(y[train_idx])
                 rows = with_qu_weight(train_idx, manifest, m["qu_weight"])
                 pred = answers(svm(m["kernel"], m["C"]).fit(X[rows], y_shuffled[rows]), X)
@@ -231,6 +238,7 @@ if __name__ == "__main__":
                  for s in sets}
             chance = 1 / len(classes)               # balanced accuracy of pure guessing
             # more than 10 points above chance on shuffled labels: the SVM found a shortcut, so something leaks
+            # why balanced accuracy: always saying the biggest class must not look better than guessing
             leak = any(v["balanced accuracy"] > chance + 0.10 for v in c.values())
             print("  shuffled labels: " + "; ".join(f"{s} accuracy {v['accuracy']:.2f} (chance for its answers "
                   f"{v['chance accuracy for its answers']:.2f}), balanced {v['balanced accuracy']:.2f} (chance "

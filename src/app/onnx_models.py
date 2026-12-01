@@ -16,6 +16,7 @@ def choose_device(setting):
     gpu:  the same, but a warning when there is no GPU; cpu: always the CPU."""
     if setting == "cpu":
         return "cpu", None
+    # why the GPU when there is one: DINOv2 takes about 8 ms on it and about 65 ms on the CPU
     if gpu_available():
         return "gpu", None
     if setting == "gpu":
@@ -31,6 +32,7 @@ def open_model(path, device="cpu", gpu_index=0):
     take the CPU away from the next one. Measured 2026-11-16: YOLO -> stairs -> place
     128 ms per frame with spinning, 89 ms without; the answers are exactly the same."""
     options = ort.SessionOptions()
+    # why no spinning: our networks take turns, and waiting threads of one would slow the next one down
     options.add_session_config_entry("session.intra_op.allow_spinning", "0")
     if device != "gpu":
         return ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])

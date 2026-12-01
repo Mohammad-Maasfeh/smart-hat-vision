@@ -7,12 +7,15 @@ def pixel_to_angle(x, width, fov_deg):
     """Horizontal angle (degrees) of the ray through pixel column x, pinhole camera model:
     focal length f = (width / 2) / tan(fov / 2) in pixels, angle = atan((x - centre) / f).
     Negative = left of the camera's centre line, positive = right."""
+    # why tan and arctan (and not a simple rule of three): a lens maps angles to a FLAT sensor, so
+    # pixels far from the centre cover a smaller angle
     f = (width / 2) / np.tan(np.radians(fov_deg) / 2)
     return np.degrees(np.arctan((x - width / 2) / f))
 
 
 def angle_to_zone(angle_deg, ahead_half_deg):
     """"left", "ahead" or "right": ahead = within +- ahead_half_deg of straight ahead."""
+    # negative = left of the middle, positive = right (see pixel_to_angle)
     if angle_deg < -ahead_half_deg:
         return "left"
     if angle_deg > ahead_half_deg:
@@ -38,6 +41,7 @@ def rotate(img, angle_deg):
     # inverse rotation (y axis points down in images, hence the signs)
     src_x = np.cos(a) * (xs - cx) - np.sin(a) * (ys - cy) + cx
     src_y = np.sin(a) * (xs - cx) + np.cos(a) * (ys - cy) + cy
+    # why backward (from output to input): going forward would leave holes between the rounded pixels
     src_x, src_y = np.round(src_x).astype(int), np.round(src_y).astype(int)
     inside = (src_x >= 0) & (src_x < w) & (src_y >= 0) & (src_y < h)
     out = np.zeros_like(img)

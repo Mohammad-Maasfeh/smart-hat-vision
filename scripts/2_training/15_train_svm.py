@@ -35,19 +35,24 @@ y = np.array([r["label"] for r in manifest])
 split = np.array([r["split"] for r in manifest])
 for i, r in enumerate(manifest):
     r["i"] = i
+# why three splits: train to learn, val to choose kernel and C, test only once at the very end
 val = split == "val"
 
 for model in cfg["svm_models"]:
     X = SVM_FEATURES[model](head, [r["path"] for r in manifest])   # frozen features of every photo (cached)
     w = qu_weight(head, model)                       # QU train photos counted w times (oversampling)
+    # why only TRAIN photos are repeated: val and test must stay as they are, or their score would change its meaning
     train = np.array([r["i"] for r in oversample_qu([r for r in manifest if r["split"] == "train"], w)])
     print(f"{head}, {model}: {len(train)} train (QU photos counted {w} times), {val.sum()} val photos, "
           f"{X.shape[1]} features each")
 
     # try every kernel x C (src/models/train.py; scaling first: SVMs need features on the same scale)
+    # why let the photos decide (and not a rule of thumb): 2 kernels x 5 values of
+    # C are tried, the best on val is kept
     svm, kernel, C, val_acc, results = train_svm(X[train], y[train], X[val], y[val], cfg)
     print(f"best on val: {kernel}, C={C}, val accuracy {val_acc:.3f}")
     path = svm_file(head, model)
+    # the scaler is saved inside the model (a pipeline), so the app scales its features exactly like in training
     joblib.dump({"model": svm, "classes": HEAD_CLASSES[head], "kernel": kernel, "C": C, "qu_weight": w}, path)
     (ROOT / "results" / f"{head}_{SVM_FILES[model]}.json").write_text(json.dumps(
         {"model": model, "qu_weight": w, "best": {"kernel": kernel, "C": C, "val_accuracy": round(val_acc, 4)},

@@ -17,6 +17,7 @@ def main_lines(lines, width, s, min_share):
     strongest = max(lines, key=lambda ln: ln[2])
     kept = []
     for rho, theta, votes in sorted(lines, key=lambda ln: -ln[2]):        # strongest first
+        # why these two tests: the edges of steps are parallel, and a weak line is usually only noise
         if abs(theta - strongest[1]) > s["parallel_deg"] or votes < min_share * strongest[2]:
             continue
         y = line_y(rho, theta, width / 2)
@@ -36,6 +37,7 @@ def line_features(lines, width, height, top=0.0, bottom=1.0):
     bottom (they shrink toward the top), < 0 = they grow toward the top, 0 = fewer than 3 lines."""
     ys = sorted(line_y(rho, theta, width / 2) / height for rho, theta, _ in lines)   # height of each line, 0-1
     ys = np.array([y for y in ys if top <= y < bottom])
+    # why gaps: steps that are further away look smaller, so the gaps change from bottom to top
     gaps = np.diff(ys)
     mean_gap = float(gaps.mean()) if len(gaps) else 0.0
     trend = 0.0
