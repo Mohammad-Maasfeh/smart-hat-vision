@@ -99,22 +99,20 @@ against about 13 on the CPU. Linux and a Raspberry Pi use the CPU. The live app 
 
 ### The project folder: what is visible and what is hidden
 
-**Visible:** `app-run.bat`, `app-run-video.bat`, `approaches/`, `app.py`, `HOW_IT_WORKS.md`, `src/`, `scripts/`,
-`tests/` and `data/` (the whole dataset). The desktop shortcuts **app-run** and **app-run-video** start the two run files.
+**Visible:** `app.py`, `approaches/`, `HOW_IT_WORKS.md`, `src/`, `scripts/`, `tests/` and `data/` (the whole
+dataset). Everything is started from VS Code: open `app.py` (the hat) or `approaches/appN.py` (an approach) and
+press **Run**.
 
 **Hidden, but still there and used** (the Windows hidden attribute, and `files.exclude` in `.vscode/settings.json`
 for VS Code): `.venv/` (Python and the packages), `models/`, `config/`, `results/`, `docs/`, `README.md`,
-`requirements.txt`, `app-run.sh`, `.gitignore`, `.gitattributes`, `.vscode/` and the `__pycache__` folders. To see
+`requirements.txt`, `.gitignore`, `.vscode/` and the `__pycache__` folders. To see
 them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their lines in `.vscode/settings.json`.
 
 | file | what it does |
 |---|---|
-| `app.py` | the live app: the three loops, the window, the start-up checks (section 1) |
-| `app-run.bat` | Windows: double-click to start the app with the hat camera |
-| `app-run-video.bat` | Windows: the same on the test video `data/demo/demo_walk.mp4` (the backup for the demo) |
+| `app.py` | the live app: the three loops, the window, the start-up checks (section 1). Open it and press Run: the hat with the hat camera, no options needed; `USE_VIDEO = True` at its top plays the test video `data/demo/demo_walk.mp4` instead (the backup for the demo) |
 | `approaches/app1.py` ... `app6.py` | the six approaches we compared, one file each, in the SAME app (`app.py --method app1` ... `app6`): classic stair detector, ResNet-18 + SVM, fine-tuned ResNet-18, Version C, DINOv2 + SVM (the hat's model), DINOv2 fine-tuned + softmax (comparison only). Open one in VS Code and press Run (see "The six approaches" below) |
 | `approaches/recordings/` | each approach on the test video, and all six side by side (videos, not in git: they show our QU photos) |
-| `app-run.sh` (hidden) | Linux: `./app-run.sh` (camera) or `./app-run.sh --video` |
 | `requirements.txt` (hidden) | the Python packages, pinned to the versions that run on our laptop |
 | `README.md` (hidden) | setup on Windows and Linux, starting the demo, common problems |
 
@@ -126,7 +124,7 @@ them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their l
       app2.py            ResNet-18 + SVM
       app3.py            fine-tuned ResNet-18
       app4.py            Version C (hand-made features + SVM, no deep learning)
-      app5.py            DINOv2 + SVM (the hat's model: the same answers as app-run.bat)
+      app5.py            DINOv2 + SVM (the hat's model: the same answers as app.py)
       app6.py            DINOv2 fine-tuned + softmax layer (comparison only)
       recordings/        app1_classic.mp4 ... app6_dinov2_finetuned.mp4, all_six_side_by_side.mp4 (not in git)
 

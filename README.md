@@ -10,16 +10,21 @@ Qatar University, Computer Vision course, team of 5.
 
 ## Start the demo
 
-**Windows:** plug in the hat camera, then double-click **`app-run.bat`** (or the **app-run** shortcut on the
-desktop). The window opens after a few seconds and the hat says **"hat ready"**. Close the window to stop
-everything.
+Plug in the hat camera, open the project folder in VS Code, open **`app.py`** and press **Run**. No options are
+needed: it starts the hat with the hat camera and the voice (with any Python VS Code picks, it starts itself again
+with the project's `.venv`). The window opens after a few seconds and the hat says **"hat ready"**. Close the window
+to stop everything. On Windows, if the hat camera is not plugged in, it stops before any camera is opened and says
+how to fix it.
 
-**Backup without the camera:** double-click **`app-run-video.bat`** (or the **app-run-video** desktop shortcut):
-the same app on a 48 s test video
-(stairs up and down, rooms). It needs `data/demo/demo_walk.mp4`; make it once with
-`.venv\Scripts\python scripts\4_demo_and_tools\26_demo_video.py`.
+**Backup without the camera:** set `USE_VIDEO = True` at the top of `app.py` and press Run: the same app on a 48 s
+test video (stairs up and down, rooms). Set it back to `False` for the camera. It needs `data/demo/demo_walk.mp4`;
+make it once with `.venv\Scripts\python scripts\4_demo_and_tools\26_demo_video.py`.
 
-**Linux / Raspberry Pi:** `./app-run.sh` (the camera) or `./app-run.sh --video` (the test video).
+**The six approaches we compared:** open `approaches/app1.py` ... `app6.py` and press Run, the same way
+(`approaches/README.md`).
+
+**Linux / Raspberry Pi:** the same in VS Code, or in a terminal: `.venv/bin/python app.py` (the camera) or
+`.venv/bin/python app.py --video data/demo/demo_walk.mp4` (the test video).
 
 In the window: the video with boxes and the answers with their %, a side panel, the list of spoken messages and
 switches (voice, obstacles, stairs, place, and "show ignored objects": the other objects YOLO sees, never spoken).
@@ -27,7 +32,7 @@ From a terminal, `python` below means the project's Python: `.venv\Scripts\pytho
 on Linux. `python app.py` (the camera), `python app.py --video <file>`, `python app.py --images <folder>`; all
 options: `python app.py -h`.
 
-**The folder view** shows only what the instructor needs: the run files, `app.py`, `HOW_IT_WORKS.md`,
+**The folder view** shows only what the instructor needs: `app.py`, `approaches/`, `HOW_IT_WORKS.md`,
 `src/`, `scripts/`, `tests/` and `data/`. Everything else (this README, `.venv`, `models`, `config`, `results`,
 `docs`, ...) is hidden but still there and used: File Explorer, View -> Show -> Hidden items; in VS Code, the
 list is `files.exclude` in `.vscode/settings.json`.
@@ -60,6 +65,9 @@ HOW_IT_WORKS.md, section 4); the demo needs only the models.
 
 - The app opens `camera_index` from `config/app.yaml` (0 on our laptop = the hat camera, a Thronmax Stream Go
   Pro) at 1280 x 720, 30 FPS (MJPG).
+- Before any camera is opened, `app.py` (and `approaches/appN.py`) asks Windows whether the hat camera (a
+  Thronmax) is plugged in; if not, it stops with **"hat not ready"** and says to plug it in or to set
+  `USE_VIDEO = True`. So the laptop's own camera is not used by mistake.
 - At the start it checks that the camera is the hat camera and not the laptop's own camera (by the largest picture
   size it can give). If not, it says **"wrong camera"** and the screen shows how to fix it.
 - To find the right index: `python scripts/4_demo_and_tools/03_camera_test.py` lists the cameras that open and shows a preview.
@@ -86,7 +94,8 @@ HOW_IT_WORKS.md, section 4); the demo needs only the models.
 | "HAT SLOW" / "hat slow" | plug in the charger, close heavy programs; the GPU path is about 2 times faster |
 | "VOICE FAILED" and a beep | check the sound output; on Linux install `espeak-ng`; the app keeps trying by itself |
 | the picture is darker than usual after `25_camera_fps.py` | that test changes the exposure and puts auto exposure back at its end; if it was stopped early, run it again to the end |
-| `app-run-video.bat` says the test video is missing | `.venv\Scripts\python scripts\4_demo_and_tools\26_demo_video.py` |
+| "the hat camera is not plugged in" | plug it in, or set `USE_VIDEO = True` at the top of `app.py` (or of `approaches/appN.py`) for the test video |
+| "the demo video data/demo/demo_walk.mp4 is missing" (`USE_VIDEO = True`) | `.venv\Scripts\python scripts\4_demo_and_tools\26_demo_video.py` |
 
 ## Licences and privacy
 

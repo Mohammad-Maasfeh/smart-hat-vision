@@ -1,6 +1,7 @@
 # The six approaches
 
-Each file starts the same app (`app.py`) with another stairs and rooms model; everything else (YOLO, the light check,
+The hat itself: open `app.py` (in the main folder) and press Run. Each file here starts the same app (`app.py`)
+with another stairs and rooms model; everything else (YOLO, the light check,
 the decision rules, the window) is the same. Close the window to stop.
 
 | file | approach | main file | how to run |

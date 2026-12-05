@@ -7,7 +7,7 @@ the comparison is fair. This file is the only place where the approach is chosen
   app4  Version C: hand-made features + SVM           models made by 21
   app5  DINOv2 (frozen) + SVM: the hat's model        models made by 13 and 15 (src/models/heads.py)
   app6  DINOv2 fine-tuned + softmax: its last 2 blocks + our new layer, trained together; made by 32 (comparison only)
-Without --method the app runs app5's models with no banner: exactly the normal hat (app-run).
+Without --method the app runs app5's models with no banner: exactly the normal hat (app.py).
 Nothing is trained here: the saved models are only loaded. No PyTorch in the app: the networks run with onnxruntime."""
 import cv2
 import joblib

@@ -1,3 +1,6 @@
+# app.py: the Smart Hat live app with the hat's own model (DINOv2 + SVM). Open it in VS Code and press Run.
+USE_VIDEO = False   # True = the demo video data/demo/demo_walk.mp4
+
 """
 The live app (the demo). Frames from the hat webcam (or a video / a folder of photos for testing)
 -> our light check, YOLO11n obstacles, the stairs and place heads (src/app/pipeline.py)
@@ -15,13 +18,19 @@ for voice, obstacles, stairs and place; the log of spoken messages; "Save frame"
 (results/snapshots/). Settings: config/app.yaml. Tkinter is part of Python: runs on Windows and Linux.
 Once before the first run: python scripts/2_training/13_export_models.py (YOLO11n and DINOv2 as ONNX, see there).
 No silent failures (2026-11-17): at the start every library, model and the voice must load (else a clear message
-and "hat not ready"), and the camera must be the hat camera (else "wrong camera"); "hat ready" when all is fine.
+and "hat not ready"), the hat camera must be plugged in (Windows is asked by name before any camera is opened; else
+"hat not ready") and the camera must be the hat camera (else "wrong camera"); "hat ready" when all is fine.
 While running: "HAT SLOW" on the screen and "hat slow" said when the stairs answers come too rarely, "VOICE FAILED"
 and a beep when the voice has an error (it keeps trying), "stairs going down" stops a message being spoken, a GPU
 that fails is replaced by the CPU, any other model error is shown and "hat error" said.
 
-Run: python app.py                     the hat webcam (camera_index in config/app.yaml); same as --camera
-     python app.py --video walk.mp4    a video file, played in real time like a camera
+Run: open app.py in VS Code and press Run (no options needed): the hat with the hat camera (camera_index in
+     config/app.yaml). USE_VIDEO = True at the top of this file plays the demo video data/demo/demo_walk.mp4 instead.
+     Any Python VS Code picks works: app.py starts itself again with the project's own Python (.venv).
+     The six approaches we compared: open approaches/app1.py ... app6.py and press Run.
+From a terminal (an option given here always wins over USE_VIDEO):
+     python app.py                     the hat webcam (camera_index in config/app.yaml); same as --camera
+     python app.py --video walk.mp4   a video file, played in real time like a camera
      python app.py --images <folder>   photos, each one in front of the "camera" for image_hold_s seconds
      --log results/walk.txt            also write the spoken messages (with time), a status line every 2 s
                                        and the speeds to a text file (text only, no pictures)
@@ -38,19 +47,32 @@ Run: python app.py                     the hat webcam (camera_index in config/ap
 # ---------- imports ----------
 # What: the standard Python libraries first; they come with Python, so they are always there.
 # Why first: the start-up check below needs only these, so it can run before the big libraries are loaded.
+import os
 import sys
 import time
 import datetime
 import argparse
 import threading
+import subprocess
 from pathlib import Path
 import tkinter as tk
 
 # ROOT = the project folder, found from where this file is, so the app works whatever folder it is started from.
-# Putting ROOT on sys.path lets Python find our own code in src/.
 ROOT = Path(__file__).resolve().parent              # project folder
+
+# VS Code can start app.py with any Python. If it is not the project's own (.venv), start app.py again with .venv's
+# Python and the same options, so the libraries and models of the project are used. (Only when app.py is started,
+# not when it is imported.)
+VENV = ROOT / ".venv"
+VENV_PYTHON = VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+if __name__ == "__main__" and VENV_PYTHON.exists() and not os.path.samefile(sys.prefix, VENV):
+    # -E: the other Python's own settings (PYTHONHOME, PYTHONPATH) must not leak into ours
+    sys.exit(subprocess.call([str(VENV_PYTHON), "-E", str(Path(__file__).resolve())] + sys.argv[1:]))
+
+# Putting ROOT on sys.path lets Python find our own code in src/.
 sys.path.insert(0, str(ROOT))
-from src.app.checks import check_camera, check_libraries, check_voice, stop_with, why  # noqa: E402 (standard lib.)
+from src.app.checks import (check_camera, check_libraries, check_voice, hat_camera_plugged_in,  # noqa: E402
+                            stop_with, why)         # (standard library only)
 
 # start-up check 1: every library loads (Windows Smart App Control can block a file: then say so clearly)
 LIBRARY_PROBLEMS = check_libraries()
@@ -606,7 +628,8 @@ def close(ui):
 
 
 # ---------- the program starts here ----------
-# Read the command-line options, build the app (the start above), start loops 1 and 2 as threads, and run
+# Read the command-line options (and the USE_VIDEO switch at the top), check that the hat camera is plugged in
+# when the camera is used, build the app (the start above), start loops 1 and 2 as threads, and run
 # loop 3 in the window until it closes. (This part runs only when app.py is started, not when it is imported.)
 if __name__ == "__main__":
     # the command-line options (see "Run:" at the top of this file)
@@ -619,12 +642,28 @@ if __name__ == "__main__":
     parser.add_argument("--device", choices=["auto", "cpu", "gpu"],
                         help="where the networks run, for this run only (default: device in config/app.yaml)")
     parser.add_argument("--method", choices=list(METHODS),
-                        help="run one of the five approaches we compared (default: the hat's own model)")
+                        help="run one of the six approaches we compared (default: the hat's own model)")
     parser.add_argument("--log", help="text file for the spoken messages, status lines and speeds")
     parser.add_argument("--seconds", type=float, help="close by itself after this many seconds")
     parser.add_argument("--frames-dir", help="walking tests: save 1 frame per second (no persons) to this folder, "
                                              "outside the project")
     args = parser.parse_args()
+    # USE_VIDEO (the switch at the top): with no --camera / --video / --images, the demo video instead of the camera.
+    # An option given on the command line always wins over the switch.
+    if USE_VIDEO and not (args.camera or args.video or args.images):
+        demo = ROOT / "data" / "demo" / "demo_walk.mp4"
+        if not demo.exists():
+            stop_with(["the demo video data/demo/demo_walk.mp4 is missing: run "
+                       "scripts/4_demo_and_tools/26_demo_video.py once"])
+        try:
+            args.video = os.path.relpath(demo)       # short, as shown in the window (data\demo\demo_walk.mp4)
+        except ValueError:                           # Windows: started from another drive
+            args.video = str(demo)
+    # the camera: only the hat camera. Windows is asked by name whether it is plugged in BEFORE any camera is
+    # opened, so the laptop's own camera is never used by mistake (None = cannot tell: check_camera still runs)
+    if not (args.video or args.images) and hat_camera_plugged_in() is False:
+        stop_with(["the hat camera is not plugged in: plug it in, or set USE_VIDEO = True at the top of app.py "
+                   "(the demo video)"])
     # load the models, run the start-up checks, build the window (a failed check stops with a clear message)
     app = build_app(args, app_settings(load_config("app"), args.method))
     # start loop 1 (camera) and loop 2 (models) as threads; loop 3 (window) runs in Tkinter's main loop

@@ -1,5 +1,5 @@
 """
-Live app, the backup for the live demo: a test video with stairs and rooms, played by app-run-video.bat
+Live app, the backup for the live demo: a test video with stairs and rooms, played by app.py with USE_VIDEO = True
 (python app.py --video data/demo/demo_walk.mp4) when the hat camera cannot be used.
   - 12 test photos (never used for training), each shown DEMO_SECONDS seconds at 30 frames per second, like a
     30 FPS camera looking at it: QU and public photos, stairs going up / down and rooms (the list DEMO below)

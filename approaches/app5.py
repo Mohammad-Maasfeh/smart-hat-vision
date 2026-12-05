@@ -1,4 +1,4 @@
-# app5: DINOv2 + SVM (the hat's model, the same answers as app-run.bat)
+# app5: DINOv2 + SVM (the hat's model, the same answers as app.py)
 USE_VIDEO = False   # False = the hat camera, True = the demo video data/demo/demo_walk.mp4
 
 # Main file to open: src/models/backbone.py
