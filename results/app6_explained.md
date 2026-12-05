@@ -22,7 +22,7 @@ picture but cannot say "stairs going down". Something has to be added on top:
 
 ## 2. The layer we added
 
-At [32_dinov2_finetune.py line 136](../scripts/2_training/32_dinov2_finetune.py#L136):
+At [32_dinov2_finetune.py line 138](../scripts/2_training/32_dinov2_finetune.py#L138):
 
 ```python
 self.fc = torch.nn.Linear(384, n_classes)      # OUR CLASSIFIER: scores = W x + b
@@ -40,13 +40,13 @@ to 100 %:
 > percentage of class k = e^(score k) / (e^(score 1) + e^(score 2) + ... )
 
 The biggest score gets the biggest percentage. Softmax is in `predict` at
-[line 306](../scripts/2_training/32_dinov2_finetune.py#L306) (training) and in `softmax` at
+[line 308](../scripts/2_training/32_dinov2_finetune.py#L308) (training) and in `softmax` at
 [src/models/approaches.py:57](../src/models/approaches.py#L57), used for app6 at
 [line 138](../src/models/approaches.py#L138) (the app). The layer starts with random weights; training finds W and b.
 
 ## 3. What was trained and what stayed frozen, and why
 
-`class Top` at [line 127](../scripts/2_training/32_dinov2_finetune.py#L127):
+`class Top` at [line 129](../scripts/2_training/32_dinov2_finetune.py#L129):
 
 | part of the network | weights | during training |
 |---|---|---|
@@ -65,26 +65,26 @@ Why not train everything?
   every photo. The last blocks put these together into "what the picture is about", and that is the part worth
   adapting to stairs and rooms.
 - **Time:** we train on the laptop's CPU. Blocks 1 to 10 are frozen, so for an unchanged photo their output is
-  computed once and saved (`tokens_of`, line 169). Only the augmented copies (`how_we_balanced.md`) go through
+  computed once and saved (`tokens_of`, line 171). Only the augmented copies (`how_we_balanced.md`) go through
   blocks 1 to 10 again during training.
 
 ## 4. How it learns
 
-`fit` at [line 310](../scripts/2_training/32_dinov2_finetune.py#L310). Training takes a **batch** of 32 pictures at a
+`fit` at [line 312](../scripts/2_training/32_dinov2_finetune.py#L312). Training takes a **batch** of 32 pictures at a
 time:
 
 1. **The answer:** the pictures go through blocks 11-12 and our layer: scores, then softmax percentages.
 2. **The error (loss):** cross-entropy, `loss_fn = torch.nn.CrossEntropyLoss()` at
-   [line 325](../scripts/2_training/32_dinov2_finetune.py#L325). For one picture it is
+   [line 327](../scripts/2_training/32_dinov2_finetune.py#L327). For one picture it is
    *-log(the percentage given to the right class)*: 88.4 % on the right class gives a loss of 0.12; 11.6 % gives
    2.16. The more sure and right the network is, the smaller the loss. No class weights: every class already has
    the same number of pictures in every epoch.
-3. **The blame:** `loss.backward()` at [line 336](../scripts/2_training/32_dinov2_finetune.py#L336) works out, for
+3. **The blame:** `loss.backward()` at [line 338](../scripts/2_training/32_dinov2_finetune.py#L338) works out, for
    every one of the 3.55 million learning weights, how much the loss would grow if that weight grew a little (the
    gradient, computed backwards from our layer through blocks 12 and 11).
-4. **The update:** `opt.step()` at [line 337](../scripts/2_training/32_dinov2_finetune.py#L337) moves every weight a
+4. **The update:** `opt.step()` at [line 339](../scripts/2_training/32_dinov2_finetune.py#L339) moves every weight a
    small step against its blame, so the loss gets smaller. The size of the step is the **learning rate** (AdamW,
-   line 322). Two learning rates:
+   line 324). Two learning rates:
    - blocks 11-12: **1e-5 or 3e-5** (0.00001 or 0.00003), small steps, because they already know a lot;
    - our new layer: **1e-3** (0.001), bigger steps, because it starts from nothing.
 5. One **epoch** = every picture of the balanced training set once (stairs: 1191 pictures, 38 batches). After each

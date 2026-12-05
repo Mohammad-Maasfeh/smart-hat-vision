@@ -69,36 +69,36 @@ became 1302 to 1314 (312 to 324 augmented), or 1386 to 1590 with QU x3.
 All in [scripts/2_training/32_dinov2_finetune.py](../scripts/2_training/32_dinov2_finetune.py):
 
 - **Balanced epochs:** `balanced_epoch` at
-  [line 265](../scripts/2_training/32_dinov2_finetune.py#L265), called once per epoch in `fit` (line 329). The
+  [line 267](../scripts/2_training/32_dinov2_finetune.py#L267), called once per epoch in `fit` (line 331). The
   largest class is used as it is; every smaller class keeps all its own photos and is filled up to the size of the
   largest class with copies of its photos (a shuffled list of the class, repeated as needed, so every photo is used
   about equally often). A copy is not the same picture again: `augment` makes a **new random version** of it every
   time (section 4). The order is then shuffled.
 - **No class weights:** `loss_fn = torch.nn.CrossEntropyLoss()` at
-  [line 325](../scripts/2_training/32_dinov2_finetune.py#L325), without the `weight=` option.
+  [line 327](../scripts/2_training/32_dinov2_finetune.py#L327), without the `weight=` option.
 - **QU weight:** chosen by cross-validation like the hat's, from the versions tried: **stairs x1, rooms x3**
-  (`oversample` at line 357 repeats the QU training photos before balancing).
-- **Training photos only:** the augmented copies are made in `Data.batch` (line 290) only for the training rows of
-  the epoch. Validation accuracy and loss are computed by `predict` on the photos as they are (line 339). The test
-  photos are not even loaded by the augmentation code (`small_photos`, line 187, keeps the train and val photos
+  (`oversample` at line 359 repeats the QU training photos before balancing).
+- **Training photos only:** the augmented copies are made in `Data.batch` (line 292) only for the training rows of
+  the epoch. Validation accuracy and loss are computed by `predict` on the photos as they are (line 341). The test
+  photos are not even loaded by the augmentation code (`small_photos`, line 189, keeps the train and val photos
   only).
 
 ## 4. The augmentation: only operations from our lectures, all mild
 
-The settings are `AUG` at [line 79](../scripts/2_training/32_dinov2_finetune.py#L79); the code is `augment` at
-[line 226](../scripts/2_training/32_dinov2_finetune.py#L226). Each copy goes through these steps in this order, each
+The settings are `AUG` at [line 81](../scripts/2_training/32_dinov2_finetune.py#L81); the code is `augment` at
+[line 228](../scripts/2_training/32_dinov2_finetune.py#L228). Each copy goes through these steps in this order, each
 with its own new random value. Pixels are 0-255; the picture is 224 x 224 (the size the app gives DINOv2), so blur
 sizes are in those pixels.
 
 | step | lecture | range | made with |
 |---|---|---|---|
-| 1. mirror left <-> right | flipping | half of the copies; **never upside down** (stairs going up would look like going down) | NumPy (columns in reverse order), line 233 |
-| 2. rotation | geometric transformations | a random angle from -10 to +10 degrees (the hat tilts while walking) | **our own** `geometry.rotate` (`src/scratch/geometry.py`), line 237 |
-| 3. brightness | image arithmetic, Q = P + C | C from -20 to +20 | NumPy, line 239 |
-| 4. contrast | image arithmetic, Q = P x C | C from 0.85 to 1.15 | NumPy, line 241 |
-| 5. colour | colour models (HSV) | hue moved by -10 to +10 degrees (of 360), saturation x 0.9 to 1.1 | **OpenCV** `cv2.cvtColor`, line 247: our `src/scratch/color.py` converts RGB to HSV but not back |
-| 6. blur | convolution, blur | one third none, one third Gaussian (5 x 5 kernel, sigma 0.5 to 1.0), one third motion blur (a line of 3 or 5 pixels: horizontal, vertical or diagonal) | **our own** `filters.conv2d` and `filters.gaussian_kernel` (`src/scratch/filters.py`), lines 255-257; the motion kernel is `motion_kernel`, line 203 |
-| 7. Gaussian noise | noise | standard deviation from 0 to 6 | NumPy `rng.normal`, line 261 |
+| 1. mirror left <-> right | flipping | half of the copies; **never upside down** (stairs going up would look like going down) | NumPy (columns in reverse order), line 235 |
+| 2. rotation | geometric transformations | a random angle from -10 to +10 degrees (the hat tilts while walking) | **our own** `geometry.rotate` (`src/scratch/geometry.py`), line 239 |
+| 3. brightness | image arithmetic, Q = P + C | C from -20 to +20 | NumPy, line 241 |
+| 4. contrast | image arithmetic, Q = P x C | C from 0.85 to 1.15 | NumPy, line 243 |
+| 5. colour | colour models (HSV) | hue moved by -10 to +10 degrees (of 360), saturation x 0.9 to 1.1 | **OpenCV** `cv2.cvtColor`, line 249: our `src/scratch/color.py` converts RGB to HSV but not back |
+| 6. blur | convolution, blur | one third none, one third Gaussian (5 x 5 kernel, sigma 0.5 to 1.0), one third motion blur (a line of 3 or 5 pixels: horizontal, vertical or diagonal) | **our own** `filters.conv2d` and `filters.gaussian_kernel` (`src/scratch/filters.py`), lines 257-259; the motion kernel is `motion_kernel`, line 205 |
+| 7. Gaussian noise | noise | standard deviation from 0 to 6 | NumPy `rng.normal`, line 263 |
 
 Our own functions were fast enough (about 16 ms per copy in all), so OpenCV is used only for the colour step.
 
