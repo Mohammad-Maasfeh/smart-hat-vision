@@ -6,6 +6,7 @@ the comparison is fair. This file is the only place where the approach is chosen
   app3  ResNet-18 fine-tuned on our photos            models made by 16
   app4  Version C: hand-made features + SVM           models made by 21
   app5  DINOv2 (frozen) + SVM: the hat's model        models made by 13 and 15 (src/models/heads.py)
+  app6  DINOv2 fine-tuned + softmax: its last 2 blocks + our new layer, trained together; made by 32 (comparison only)
 Without --method the app runs app5's models with no banner: exactly the normal hat (app-run).
 Nothing is trained here: the saved models are only loaded. No PyTorch in the app: the networks run with onnxruntime."""
 import cv2
@@ -22,7 +23,7 @@ from src.scratch.stair_lines import detect_stairs, line_y
 
 METHODS = {"app1": "classic stair detector (lecture code, no learning)", "app2": "ResNet-18 + SVM",
            "app3": "fine-tuned ResNet-18", "app4": "Version C (hand-made features + SVM, no deep learning)",
-           "app5": "DINOv2 + SVM"}
+           "app5": "DINOv2 + SVM", "app6": "DINOv2 fine-tuned + softmax layer"}
 
 
 def title(method):
@@ -125,6 +126,20 @@ def version_c_svm():
              + ", models/<head>_svm_version_c.joblib"])
 
 
+# ---------- app6 ----------
+def dinov2_fine_tuned(device, gpu_index):
+    """DINOv2 fine-tuned + softmax, trained by scripts/2_training/32_dinov2_finetune.py (results/app6_explained.md).
+    One whole network per head (two networks run on every frame, like app3). No SVM: the network classifies by itself."""
+    heads = {}
+    for head in HEAD_CLASSES:
+        # the ONNX file = DINOv2 (blocks 1-10 as Meta made them, 11-12 trained by us) + our layer: scores = W x + b
+        session = open_model(need(MODELS / f"{head}_dinov2_finetuned.onnx", "32_dinov2_finetune.py"), device, gpu_index)
+        # picture -> one score per class -> softmax -> percentages that add up to 1 (the app speaks the largest)
+        heads[head] = lambda x, session=session: softmax(session.run(None, {"image": x})[0][0])
+    # the picture is prepared exactly like the hat's (backbone.to_input: 224 x 224, ImageNet mean and std)
+    return backbone.to_input, heads, ["heads: DINOv2 fine-tuned + softmax layer, models/<head>_dinov2_finetuned.onnx"]
+
+
 # ---------- app5 and the normal app ----------
 def dinov2_svm(device, gpu_index):
     """The hat's model: DINOv2 + SVM (src/models/heads.py), one DINOv2 pass per frame for both heads."""
@@ -144,4 +159,6 @@ def load_approach(method=None, device="cpu", gpu_index=0):
         return fine_tuned(device, gpu_index)
     if method == "app4":
         return version_c_svm()
+    if method == "app6":
+        return dinov2_fine_tuned(device, gpu_index)
     return dinov2_svm(device, gpu_index)             # app5, and no --method: the hat's own model
