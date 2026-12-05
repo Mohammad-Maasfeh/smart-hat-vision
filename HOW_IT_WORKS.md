@@ -112,10 +112,68 @@ them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their l
 | `app.py` | the live app: the three loops, the window, the start-up checks (section 1) |
 | `app-run.bat` | Windows: double-click to start the app with the hat camera |
 | `app-run-video.bat` | Windows: the same on the test video `data/demo/demo_walk.mp4` (the backup for the demo) |
-| `approaches/app1.bat` ... `app5.bat` | the five approaches we compared, in the SAME app with the hat camera (`app.py --method app1` ... `app5`): classic stair detector, ResNet-18 + SVM, fine-tuned ResNet-18, Version C, DINOv2 + SVM (the hat's model); `approaches/on_video/` runs them on the test video |
+| `approaches/app1.py` ... `app6.py` | the six approaches we compared, one file each, in the SAME app (`app.py --method app1` ... `app6`): classic stair detector, ResNet-18 + SVM, fine-tuned ResNet-18, Version C, DINOv2 + SVM (the hat's model), DINOv2 fine-tuned + softmax (comparison only). Open one in VS Code and press Run (see "The six approaches" below) |
+| `approaches/recordings/` | each approach on the test video, and all six side by side (videos, not in git: they show our QU photos) |
 | `app-run.sh` (hidden) | Linux: `./app-run.sh` (camera) or `./app-run.sh --video` |
 | `requirements.txt` (hidden) | the Python packages, pinned to the versions that run on our laptop |
 | `README.md` (hidden) | setup on Windows and Linux, starting the demo, common problems |
+
+### `approaches/`: the six approaches
+
+    approaches/
+      README.md          one line per approach: its name, its main file, how to run it
+      app1.py            classic stair detector (lecture code only, no learning, no rooms)
+      app2.py            ResNet-18 + SVM
+      app3.py            fine-tuned ResNet-18
+      app4.py            Version C (hand-made features + SVM, no deep learning)
+      app5.py            DINOv2 + SVM (the hat's model: the same answers as app-run.bat)
+      app6.py            DINOv2 fine-tuned + softmax layer (comparison only)
+      recordings/        app1_classic.mp4 ... app6_dinov2_finetuned.mp4, all_six_side_by_side.mp4 (not in git)
+
+**How to run one:** open `approaches/appN.py` in VS Code and press **Run**. No options are needed, and it works
+from any folder and with any Python that VS Code picks (it starts itself again with the project's `.venv`). The top
+of each file has one switch:
+
+    USE_VIDEO = False   # False = the hat camera, True = the demo video data/demo/demo_walk.mp4
+
+With `False` the camera is always the hat camera (`camera_index` in `config/app.yaml`). Before any camera is opened
+the file asks Windows whether the hat camera (a Thronmax) is plugged in (`hat_camera_plugged_in` in
+`src/app/checks.py`); if it is not, it stops with a message, so the laptop's own camera is never used by mistake.
+Every approach changes only the stairs and rooms model (`src/models/approaches.py`); YOLO, the light check, the
+decision rules and the window are the same, so the comparison is fair. The numbers: `results/FINAL_RESULTS.md`
+(app1 to app5) and `results/dinov2_finetune_comparison.md` (app6).
+
+**app6 in short** (explained for students in `results/app6_explained.md`). The hat's DINOv2, but its last 2 blocks
+are trained again on our photos together with a new layer of our own (scores = W x + b, then softmax gives the
+percentages), instead of the SVM. Kept for the comparison only: as good as the hat on the QU stairs (97.5 %),
+better on the QU rooms (95.1 % against 91.5 %), but it found one staircase going down fewer, once called one "up",
+and needs two networks per frame.
+
+- **Main file:** `scripts/2_training/32_dinov2_finetune.py` (training: `--head stairs`, `--head place`, then `--compare`). In the app:
+  `dinov2_fine_tuned` in `src/models/approaches.py` (line 130) loads `models/stairs_dinov2_finetuned.onnx` and
+  `models/place_dinov2_finetuned.onnx`; `softmax` (line 57) turns the scores into percentages (used at line 138).
+- **The important code** (lines of `scripts/2_training/32_dinov2_finetune.py`):
+
+| line | code | what it does |
+|---|---|---|
+| 129 | `class Top` | what learns: DINOv2's blocks 11 and 12, the final norm, and our new layer |
+| 138 | `self.fc = torch.nn.Linear(384, n_classes)` | our new layer: one score per class |
+| 171 | `tokens_of` | blocks 1 to 10 are frozen, so their output is computed once per photo and saved |
+| 228 | `augment` | a new random copy of a photo: mirror, turn, light, contrast, colour, blur, noise (lecture operations) |
+| 267 | `balanced_epoch` | every epoch every class gets the same number of pictures (small classes filled with copies) |
+| 312 | `fit` | the training: cross-entropy loss (327), `loss.backward()` (338), AdamW's `opt.step()` (339), early stopping |
+| 359 | `oversample` | counts the QU training photos 1 or 3 times |
+
+- **Its settings:**
+
+| setting | value | where | chosen by |
+|---|---|---|---|
+| frozen blocks | 10 of 12 (`FROZEN = 10`) | `scripts/2_training/32_dinov2_finetune.py` line 74 | hand |
+| learning rate of blocks 11-12 | 1e-5 (stairs), 3e-5 (rooms), from `LRS = [1e-5, 3e-5]` | line 75 | 5-fold cross-validation |
+| learning rate of our new layer | 1e-3 (`HEAD_LR`) | line 76 | hand |
+| QU photos counted | once (stairs), 3 times (rooms), from `QU_WEIGHTS = [1, 3]` | line 77 | 5-fold cross-validation |
+| augmentation | mirror 50 %, turn up to 10 degrees, light +-20, contrast x0.85-1.15, hue +-10 degrees, saturation x0.9-1.1, blur, noise sigma 0-6 (`AUG`) | line 81 | hand (mild) |
+| batch, epochs, early stopping | 32 pictures, at most 15 epochs, stop after 4 without a better val score | `config/train.yaml` lines 11-13 | the same as the fine-tuned ResNet-18 |
 
 ### `src/`: the shared code
 
@@ -131,7 +189,7 @@ them: in File Explorer, View -> Show -> Hidden items; in VS Code, delete their l
 | `src/app/screen.py` | draws the boxes, answers and warnings on the frame |
 | `src/app/checks.py` | the start-up checks (libraries, voice, camera) and clear error messages |
 | `src/app/config.py` | reads the YAML settings from `config/` |
-| `src/models/approaches.py` | the one place where the approach is chosen (`--method`): loads the saved models of app1 to app5; without `--method` the hat's own model |
+| `src/models/approaches.py` | the one place where the approach is chosen (`--method`): loads the saved models of app1 to app6; without `--method` the hat's own model |
 | `src/models/backbone.py` | DINOv2 ViT-S/14: the same preprocessing for training and live; frame -> 384 numbers |
 | `src/models/heads.py` | which model each head uses (from cross-validation) and the two SVM heads of the app |
 | `src/models/features.py` | ResNet-18 (ImageNet): features and the fine-tuned model, for the comparison of the models |
@@ -172,6 +230,7 @@ The number is the run order over all four folders; inside a folder the scripts a
 | `16_finetune.py` | fine-tunes ResNet-18 (the model until 2026-11-16, for comparison; long on the CPU) | `models/<head>_resnet18.pt` |
 | `21_version_c.py` | Version C (no deep learning, our hand-made features), chosen, trained and tested like the others | `results/<head>_version_c.json` |
 | `29_lighting_train.py` | the candidate v1.2: the DINOv2 SVMs trained with the lighting copies (not kept) | `models/v1.2_candidate_not_kept/` |
+| `32_dinov2_finetune.py` | app6: DINOv2's last 2 blocks + our new softmax layer, trained together (comparison only) | `models/<head>_dinov2_finetuned.onnx`, `results/<head>_dinov2_finetune.json` |
 
 **`scripts/3_evaluation/`**: the numbers and figures of the report
 

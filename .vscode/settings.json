@@ -1,6 +1,6 @@
 {
-    // The folder view for the demo: only app-run.bat, app-run-video.bat, app.py, HOW_IT_WORKS.md, src/, scripts/,
-    // tests/ and data/ are shown. Everything below is hidden, NOT deleted: the app and the scripts still use it.
+    // The folder view for the demo: only app-run.bat, app-run-video.bat, app.py, HOW_IT_WORKS.md, approaches/, src/,
+    // scripts/, tests/ and data/ are shown. Everything below is hidden, NOT deleted: the app and the scripts still use it.
     // To see a hidden item again, delete its line (Windows File Explorer: View -> Show -> Hidden items).
     "files.exclude": {
         "**/.git": true,

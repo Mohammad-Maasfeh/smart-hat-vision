@@ -31,10 +31,13 @@ Run: python app.py                     the hat webcam (camera_index in config/ap
                                        YOLO sees a person; the file name is the time, like the --log lines
      --device cpu                      where the networks run for this run: auto / cpu / gpu (default: device in
                                        config/app.yaml; the GPU needs Windows and onnxruntime-directml)
-     --method app2                     run one of the five approaches we compared (app1 ... app5, approaches/*.bat,
-                                       src/models/approaches.py); without it: the hat's own model, as always
+     --method app2                     run one of the six approaches we compared (app1 ... app6, approaches/app1.py
+                                       ... app6.py, src/models/approaches.py); without it: the hat's own model
      q or closing the window quits
 """
+# ---------- imports ----------
+# What: the standard Python libraries first; they come with Python, so they are always there.
+# Why first: the start-up check below needs only these, so it can run before the big libraries are loaded.
 import sys
 import time
 import datetime
@@ -43,6 +46,8 @@ import threading
 from pathlib import Path
 import tkinter as tk
 
+# ROOT = the project folder, found from where this file is, so the app works whatever folder it is started from.
+# Putting ROOT on sys.path lets Python find our own code in src/.
 ROOT = Path(__file__).resolve().parent              # project folder
 sys.path.insert(0, str(ROOT))
 from src.app.checks import check_camera, check_libraries, check_voice, stop_with, why  # noqa: E402 (standard lib.)
@@ -51,6 +56,8 @@ from src.app.checks import check_camera, check_libraries, check_voice, stop_with
 LIBRARY_PROBLEMS = check_libraries()
 if LIBRARY_PROBLEMS:
     stop_with(LIBRARY_PROBLEMS)
+# the check passed: now the big libraries (OpenCV, NumPy, Pillow) and our own parts of the app (src/app/,
+# src/models/) can be loaded safely
 import cv2                                          # noqa: E402
 import numpy as np                                  # noqa: E402
 from PIL import Image, ImageTk                      # noqa: E402
@@ -63,7 +70,10 @@ from src.app.source import frames                   # noqa: E402
 from src.app.speech import start_speaker            # noqa: E402
 from src.models.approaches import METHODS, app_settings, title  # noqa: E402
 
-SNAPSHOTS = ROOT / "results" / "snapshots"
+# ---------- fixed values ----------
+# Values that never change while the app runs: where "Save frame" and "Record" put their files, the privacy
+# reminder, the window's fonts, and what the side panel shows before the models give their first answer.
+SNAPSHOTS =ROOT / "results" / "snapshots"
 PRIVACY = "PRIVACY: check that no face is recognisable in {} before committing it (blur or delete it)."
 FONT, BOLD = ("Arial", 11), ("Arial", 11, "bold")
 NO_ANSWER = {"stairs": None, "stairs_certain": None, "place": None, "place_certain": None, "obstacle": None,
@@ -71,6 +81,10 @@ NO_ANSWER = {"stairs": None, "stairs_certain": None, "place": None, "place_certa
 
 
 # ---------- start ----------
+# What: everything that happens once, before the loops start: load the models, check the camera and the voice,
+# and build the window (the video, the side panel, the switches and the buttons).
+# Why: a problem found here stops the app with a clear message (or shows a warning), so the hat never runs
+# half-broken without a word.
 def build_app(args, cfg):
     """Load the models, check the camera and the voice, and build the window. Returns the ui dict of the loops.
     Start-up checks 2 to 4 (no silent failures): every model loads and runs once (else the app stops with a clear
@@ -78,12 +92,15 @@ def build_app(args, cfg):
     (else "VOICE FAILED" on the screen and a beep). When all is fine the voice says "hat ready"."""
     warnings = {}                                    # short name on the video -> the whole text in the side panel
     models, loaded = load_on_device(cfg, args.device or cfg["device"], warnings, args.method)
+    # where the frames come from: a video, a folder of photos, or (the default) the hat camera from config/app.yaml
     if args.video:
         kind, value = "video", args.video
     elif args.images:
         kind, value = "images", args.images
     else:
         kind, value = "camera", cfg["camera_index"]
+    # the camera must be the hat camera (src/app/checks.py checks the picture size): a camera that does not open
+    # stops the app; another camera (e.g. the laptop's) gives the "WRONG CAMERA" warning
     if kind == "camera":
         problem, warning, camera_text = check_camera(value, cfg)
         if problem:
@@ -95,6 +112,8 @@ def build_app(args, cfg):
     print("loaded:\n  " + "\n  ".join(loaded) + f"\nsource: {kind} {value}")
     for warning in warnings.values():
         print("WARNING: " + warning)
+    # ui: ONE dictionary that holds everything the app needs (settings, models, the newest frame and answers,
+    # the switches, the counters). Every function below gets it, so nothing is hidden in global variables.
     ui = {"cfg": cfg, "models": models, "source": (kind, value), "state": new_state(), "warnings": warnings,
           "method": args.method, "ms": None,         # the approach (--method) and its time per picture
           # shared by the three loops (always with ui["lock"]): the newest frame and the newest model answers
@@ -122,6 +141,7 @@ def build_app(args, cfg):
     for line in loaded + [f"WARNING: {w}" for w in warnings.values()]:
         write_log(ui, line)
 
+    # the window (Tkinter): the banner (only with --method), the video on the left, the side panel on the right
     root = tk.Tk()
     root.title("Smart Hat - live")
     ui["root"] = root
@@ -178,6 +198,8 @@ def build_app(args, cfg):
     return ui
 
 
+# the models on the GPU if it works, else on the CPU (used by build_app above). Why: the GPU is faster, but the
+# hat must still work (only slower) on a laptop where the GPU fails
 def load_on_device(cfg, setting, warnings, method=None):
     """The models on the GPU or the CPU (device auto / cpu / gpu, src/app/onnx_models.py). A GPU that fails at the
     start: the CPU is used and "GPU FAILED" is shown (not said: the hat still works, only slower). A model that
@@ -200,6 +222,8 @@ def load_on_device(cfg, setting, warnings, method=None):
     return models
 
 
+# --frames-dir (walking tests only): the folder for the saved camera frames, checked once at the start. Why outside
+# the project: frames of real corridors must never end up in git
 def frames_folder(folder):
     """The --frames-dir folder, made if needed; it must be outside the project, so frames never get into git."""
     if not folder:
@@ -214,6 +238,9 @@ def frames_folder(folder):
 
 
 # ---------- loop 1: the camera ----------
+# What: a thread that reads the frames of the camera (or of the video / photos) as fast as they come.
+# Why a thread of its own: reading the camera means waiting for the next frame; in its own thread that wait never
+# slows the models or the window. It keeps only the NEWEST frame, so the models always see what is in front now.
 def camera_loop(ui):
     """Loop 1 (thread): read the frames of the source (the camera; a video or photos in real time) and keep only
     the NEWEST one in ui["latest"]. A camera problem is kept the same way: frame None + what is wrong
@@ -238,6 +265,10 @@ def camera_loop(ui):
 
 
 # ---------- loop 2: the models ----------
+# What: a thread that takes the newest frame, runs the models on it (light check, YOLO obstacles, stairs, place),
+# decides what to say (src/app/decide.py) and leaves the answers for the window.
+# Why a thread of its own: the models need some milliseconds per frame; meanwhile the window keeps showing new
+# frames, so the picture on the screen stays smooth.
 def model_loop(ui):
     """Loop 2 (thread): the models and the decision on the newest frame, again and again. While the models work,
     the camera loop keeps replacing the newest frame; the frames in between are skipped."""
@@ -259,6 +290,8 @@ def model_loop(ui):
     ui["models_done"] = True
 
 
+# one frame through the models and the decision (called by the model loop above): the models give numbers,
+# decide() turns them into at most one message, then the voice, the log and the window get it
 def analyse(ui, frame, name):
     """One frame: the models, the decision, "hat slow", the voice; the answers go to ui["latest"] for the window."""
     cfg, state = ui["cfg"], ui["state"]
@@ -311,6 +344,8 @@ def analyse(ui, frame, name):
                       f"answers {speeds['answers']:.1f} per s ({ui['models']['device']})")
 
 
+# what to do when a model fails on a frame. Why: a hat that stops without a word is dangerous for a blind user,
+# so it moves to the CPU, or shows the error and says "hat error", and keeps trying
 def model_error(ui, error):
     """The models failed on a frame. On the GPU: go on with the CPU (automatic fallback). On the CPU: "MODEL ERROR"
     on the screen, the error in the log (again only when it changes or after a minute) and "hat error" said (at most
@@ -334,6 +369,8 @@ def model_error(ui, error):
         say_and_log(ui, "hat error", "models")
 
 
+# --frames-dir (walking tests): keep one camera frame now and then, to check the answers later; never a frame
+# with a person in it (privacy)
 def save_test_frame(ui, frame, result):
     """--frames-dir: one camera frame every frames_every_s, unless YOLO sees a person in it, or did not check
     (obstacles off, or YOLO did not run on this frame: then the next frame is tried). The name is the time, so it
@@ -350,6 +387,8 @@ def save_test_frame(ui, frame, result):
 
 
 # ---------- shared by the loops ----------
+# Small helpers that more than one loop uses: write a line to the --log file, show or remove a warning, and say a
+# message. Why in one place: every message goes the same way (voice + log file + screen), so none is lost.
 def write_log(ui, line):
     """One line in the --log file (if there is one), written at once. The lock: several loops write."""
     with ui["log_lock"]:
@@ -380,6 +419,9 @@ def say_and_log(ui, message, name):
 
 
 # ---------- loop 3: the window (Tkinter, main thread) ----------
+# What: every 5 ms, show the newest frame with its boxes and answers, and update the side panel.
+# Why in the main thread: Tkinter lets only the main thread change the window, so loops 1 and 2 never touch it;
+# they only leave their newest results in ui["latest"].
 def window_loop(ui):
     """Loop 3: every few ms, show the newest camera frame with the newest answers, and update the side panel."""
     if not ui["running"]:
@@ -429,6 +471,8 @@ def window_loop(ui):
     ui["root"].after(5, window_loop, ui)
 
 
+# the window loop's helpers: the side panel, the banner (--method), the voice check, putting a picture on the
+# screen, and what the screen shows when the camera gives no frame
 def update_panel(ui, latest, warnings):
     """The side panel: every answer with its % (averaged over its time window), also when the voice is quiet;
     "-> certain" = sure enough for the voice (it still speaks only on a change, see src/app/decide.py)."""
@@ -496,6 +540,8 @@ def camera_problem(ui, status):
         say_and_log(ui, "camera lost", status)
 
 
+# ---------- the switches and the buttons ----------
+# What happens when the user turns a switch off, or presses "Save frame" or "Record" in the side panel.
 def switched(ui, name):
     """A switch was turned off: the model loop forgets that part's old checks (in analyse), so nothing stale is
     said later."""
@@ -533,6 +579,9 @@ def record(ui):
         print(f"saved {ui['record_path'].relative_to(ROOT).as_posix()}\n" + PRIVACY.format("this video"))
 
 
+# ---------- the end ----------
+# Stop everything in a safe order: the loops first, then a running recording, then the last lines of the log
+# (the speeds of the whole run), then the window. Why this order: nothing may still write after it is closed.
 def close(ui):
     """Stop the loops, stop a running recording, finish the log and close the window."""
     if not ui["running"]:
@@ -556,6 +605,9 @@ def close(ui):
     ui["root"].destroy()
 
 
+# ---------- the program starts here ----------
+# Read the command-line options, build the app (the start above), start loops 1 and 2 as threads, and run
+# loop 3 in the window until it closes. (This part runs only when app.py is started, not when it is imported.)
 if __name__ == "__main__":
     # the command-line options (see "Run:" at the top of this file)
     parser = argparse.ArgumentParser(description="Smart Hat live app")

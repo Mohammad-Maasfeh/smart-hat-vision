@@ -42,7 +42,9 @@ def draw(frame, objects, view, message, cfg, warnings=(), ignored=(), lines=None
     bottom. The boxes and answers are the newest ones of the model loop (from a frame a moment older).
     ignored: with "show ignored objects" on, YOLO's other COCO objects as thin grey boxes with their name (never
     spoken: they only show that the model sees more than the hat says).
-    lines: only in app1, the lines of the classic detector: red = every line found, green = the stair lines."""
+    lines: only in app1, the lines of the classic detector (src/scratch/stair_lines.py, which looks only for nearly
+    horizontal lines): green = the stair lines it counted as steps, red = the other lines it found, not counted;
+    a small key at the bottom right says so."""
     img, scale, ox, oy = fit_to_screen(frame, cfg["display_width"], cfg["display_height"])
     if lines:
         w, h = int(frame.shape[1] * scale), int(frame.shape[0] * scale)
@@ -71,4 +73,10 @@ def draw(frame, objects, view, message, cfg, warnings=(), ignored=(), lines=None
         text(img, warning, 10, 80 + 30 * i, 0.8, (0, 0, 255))
     if message:
         text(img, f"said: {message}", 10, cfg["display_height"] - 15, 0.8)
+    if lines:                                        # app1: the key of the line colours, at the bottom right
+        key = (("green = stair lines (counted as steps)", (0, 255, 0)),
+               ("red = other lines found (not counted)", (0, 0, 255)))
+        width = max(cv2.getTextSize(words, cv2.FONT_HERSHEY_SIMPLEX, 0.45, 1)[0][0] for words, _ in key)
+        for i, (words, colour) in enumerate(key):
+            text(img, words, img.shape[1] - width - 10, img.shape[0] - 32 + 20 * i, 0.45, colour)
     return img

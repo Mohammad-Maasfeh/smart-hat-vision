@@ -100,3 +100,22 @@ def stop_with(problems):
     except Exception:
         pass                                        # no screen: the printed text is enough
     sys.exit(1)
+
+
+def hat_camera_plugged_in(name="Thronmax"):
+    """Used by approaches/app1.py ... app6.py before they start the app with the camera. Is the hat camera (a
+    Thronmax, see camera_index in config/app.yaml) plugged in? Windows is asked for the names of the cameras that
+    are plugged in, and NO camera is opened, so the laptop's own camera is never switched on by mistake.
+    True / False; None = cannot tell (not Windows, or no answer): then app.py's own check (check_camera) still runs."""
+    if sys.platform != "win32":
+        return None
+    import subprocess
+    command = "Get-PnpDevice -PresentOnly -Class Camera,Image -ErrorAction SilentlyContinue | ForEach-Object FriendlyName"
+    try:
+        answer = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", command],
+                                capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if answer.returncode != 0:
+        return None
+    return name.lower() in answer.stdout.lower()

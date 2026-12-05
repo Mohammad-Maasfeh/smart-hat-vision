@@ -1,4 +1,4 @@
-"""The five approaches we compared, each one runnable in the SAME app: app.py --method app1 ... app5 (approaches/*.bat).
+"""The six approaches we compared, each one runnable in the SAME app: app.py --method app1 ... app6 (approaches/appN.py).
 Only the stairs and rooms model changes. The window, YOLO, the light check and the decision rules stay the same, so
 the comparison is fair. This file is the only place where the approach is chosen (load_approach):
   app1  the classic stair detector (src/scratch/stair_lines.py): lecture code only, no learning, no rooms, no direction
