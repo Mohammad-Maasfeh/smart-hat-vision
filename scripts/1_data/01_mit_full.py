@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[2]          # project folder (scripts/<g
 RESULTS = ROOT / "results"
 CFG = yaml.safe_load(open(ROOT / "config" / "data.yaml", encoding="utf-8"))
 MIT_DIR = ROOT / CFG["mit_dir"]                     # relative to the project (an absolute path also works)
-os.environ["HF_HOME"] = CFG["hf_home"]              # must be set before huggingface_hub is imported
+os.environ["HF_HOME"] = str(ROOT / CFG["hf_home"])  # relative to the project; set before huggingface_hub is imported
 
 from huggingface_hub import snapshot_download      # noqa: E402  (after HF_HOME on purpose)
 from PIL import Image                               # noqa: E402
@@ -92,7 +92,7 @@ def check():
         "# MIT Indoor 67: full download check",
         "",
         f"- date: {datetime.date.today()}",
-        f"- folder: `{MIT_DIR}` (mit_dir in config/data.yaml)",
+        f"- folder: `{CFG['mit_dir']}` (mit_dir in config/data.yaml)",
         f"- source: https://huggingface.co/datasets/{REPO}",
         f"- images listed in samples.json: {len(samples)} in {len(listed)} classes",
         f"- image files on disk: {len(on_disk)} ({size_gb:.2f} GB)",

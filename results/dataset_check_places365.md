@@ -1,7 +1,7 @@
 # Places365 validation set (small, 256 px): download check
 
 - date: 2026-11-03
-- folder: `data\raw\places365` (places365_dir in config/data.yaml)
+- folder: `data/raw/places365` (places365_dir in config/data.yaml)
 - source: http://places2.csail.mit.edu/ (downloaded with torchvision.datasets.Places365, split="val", small=True)
 - photos listed: 36500 in 365 categories; files in val_256/: 36500
 - categories we use: opened OK 900, missing 0, broken 0

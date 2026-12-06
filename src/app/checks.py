@@ -103,9 +103,11 @@ def stop_with(problems):
 
 
 def hat_camera_plugged_in(name="Thronmax"):
-    """Used by approaches/app1.py ... app6.py before they start the app with the camera. Is the hat camera (a
-    Thronmax, see camera_index in config/app.yaml) plugged in? Windows is asked for the names of the cameras that
-    are plugged in, and NO camera is opened, so the laptop's own camera is never switched on by mistake.
+    """Used by app.py (and so by approaches/app1.py ... app6.py) before it opens the camera. Is the hat camera (a
+    Thronmax, see camera_index in config/app.yaml) plugged in? Another camera: put (part of) its name as Windows shows
+    it (Device Manager, "Cameras") in name above, and its number in camera_index. Windows is asked for the names of
+    the cameras that are plugged in, and NO camera is opened, so the laptop's own camera is never switched on by
+    mistake.
     True / False; None = cannot tell (not Windows, or no answer): then app.py's own check (check_camera) still runs."""
     if sys.platform != "win32":
         return None

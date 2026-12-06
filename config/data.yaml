@@ -26,7 +26,8 @@ stairs_none_from: [corridor, office, classroom, elevator, bathroom]         # st
 # MIT Indoor 67 (2.6 GB): MIT lives on D:, reached through the junction data/raw/mit_indoor67
 # (C: is nearly full). Paths are relative to the project folder.
 mit_dir: data/raw/mit_indoor67
-hf_home: 'D:\<folder>\hf_cache'     # Hugging Face cache; scripts set HF_HOME to this (change on Linux)
+hf_home: data/raw/hf_cache     # Hugging Face cache (01_mit_full.py sets HF_HOME to it), relative to the project like
+                               # mit_dir; on our laptop data/raw/hf_cache is a junction to D: (data/raw/README.md)
 
 # Places365 validation set, small 256 px (100 photos per category). Lives on D:, reached through the
 # junction data/raw/places365 (same as MIT). Download: python scripts/1_data/02_places365.py

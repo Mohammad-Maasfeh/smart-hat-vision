@@ -49,7 +49,7 @@ Option 3 (sketch, not tested). Once, in PowerShell: `wsl --install -d Ubuntu-24.
     grep -v "^torch" requirements.txt > /tmp/req.txt && pip install -r /tmp/req.txt
     python -c "import torch; print(torch.cuda.is_available())"
 
-Inside WSL, MIT is at `/mnt/d/<folder>/mit_indoor67` (set `mit_dir` to that when training there).
+Inside WSL, D: is `/mnt/d/`: MIT is at `/mnt/d/<folder>/mit_indoor67` (set `mit_dir` to that when training there).
 
 ## Rule for the training (while we are on the CPU)
 

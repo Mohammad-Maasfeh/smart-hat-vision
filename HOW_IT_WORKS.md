@@ -251,8 +251,9 @@ The number is the run order over all four folders; inside a folder the scripts a
 | `03_camera_test.py` | which camera index opens, the real picture size, the FPS; saves one frame | `results/camera_test.jpg` |
 | `20_scratch_demo.py` | one photo through our lecture functions, as a 2 x 4 grid | `results/scratch_demo.jpg` |
 | `25_camera_fps.py` | what the hat camera really gives (FPS, exposure) | `results/camera_fps_<label>.json` |
-| `26_demo_video.py` | the demo video: 12 test photos (stairs and rooms), 4 s each | `data/demo/demo_walk.mp4` (not in git) |
+| `26_demo_video.py` | the demo video: 12 test photos (stairs and rooms), 4 s each; `--public`: the version in the GitHub Release (only photos we may share, no person) | `data/demo/demo_walk.mp4` (not in git); `--public`: `data/demo/public/` |
 | `27_measure_speed.py` | the app's speed and reaction time on the demo video | `results/speed_<device>_<power>.json` |
+| `download_assets.py` | downloads the models, the demo video and the dataset from the GitHub Release "assets" (README.md) | `models/`, `data/demo/`, `data/processed/`, `data/qu_photos/` |
 
 ### Other folders
 
@@ -262,8 +263,8 @@ The number is the run order over all four folders; inside a folder the scripts a
 | `config/` | `app.yaml` (the live app: camera, models, decision rules, screen), `data.yaml` (sources, caps, split), `train.yaml` (training, cross-validation, Version C), `qu_split.yaml` (each QU place: train or test) |
 | `results/` | `FINAL_RESULTS.md` (every number of the report) and the files it uses; the details: `accuracy.md` (the models), `live_test.md` (speed, walks, camera), `from_scratch.md` (lecture functions) |
 | `docs/` | `datasets.md` (where every photo comes from), `what_the_hat_detects.md`, `gpu_options.md`, the proposal |
-| `data/` | the dataset (section 4); not in git, except the human label files |
-| `models/` | the downloaded and trained models (not in git: copy the folder from a team laptop, or make it with scripts 13 to 16) |
+| `data/` | the dataset (section 4); not in git, except the human label files (the photos we may share: `download_assets.py --dataset`) |
+| `models/` | the downloaded and trained models (not in git: `scripts/4_demo_and_tools/download_assets.py`, copy the folder from a team laptop, or make it with scripts 13 to 16) |
 | `..\SmartHat_extras\photo_packages\` | next to the project folder, not in it: the team-review zips and the returned ones, and `qu_photos_ready.zip` (photos, never in git) |
 
 ## 3. The lecture topics in our code
@@ -290,7 +291,7 @@ and an SVM: 79.6 % on stairs, 65.6 % on rooms (`results/FINAL_RESULTS.md`, secti
 
 ## 4. The dataset: where it is and how it was labelled
 
-**Where it is** (on the team's laptops; the photos are never in git):
+**Where it is** (on the team's laptops; the photos are never in git; the photos we may share are in the GitHub Release: `download_assets.py --dataset`, README.md):
 
 | what | where |
 |---|---|
@@ -333,7 +334,8 @@ by 5-fold cross-validation on train + val, **never on the test set**.
 
 Everything runs on the CPU (PyTorch's CUDA build is blocked by Windows Smart App Control, `docs/gpu_options.md`).
 Run from the project folder with the project's Python (`.venv\Scripts\python` on Windows, `.venv/bin/python` on
-Linux). The models are not in git: copy the `models/` folder from a team laptop (at least `yolo11n.pt`, the ready
+Linux). The models are not in git: `scripts/4_demo_and_tools/download_assets.py` downloads them (README.md), or
+copy the `models/` folder from a team laptop (at least `yolo11n.pt`, the ready
 YOLO11n weights, also on Ultralytics' GitHub releases page).
 
 **Only the app's two heads, on the current dataset** (a few minutes; DINOv2 features of all photos about 5 min):

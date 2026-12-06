@@ -3,7 +3,7 @@ Download the Places365 VALIDATION set, small 256 x 256 version (about 500 MB, 36
 100 per category), with torchvision, and check the photos we use.
 
 Where: places365_dir in config/data.yaml = data/raw/places365. On our laptop that folder is a junction,
-so the files really live on D: (D:\\<folder>\\places365), same as MIT.
+so the files really live on D:, same as MIT.
 
 What it checks
   - every photo of the categories we use (places365_to_place + places365_stairs) exists and really opens
@@ -66,7 +66,7 @@ def check():
     to_class = dict(cfg["places365_to_place"], **{cfg["places365_stairs"]: "stairs labelling tool (06)"})
     lines = ["# Places365 validation set (small, 256 px): download check", "",
              f"- date: {datetime.date.today()}",
-             f"- folder: `{PLACES_DIR}` (places365_dir in config/data.yaml)",
+             f"- folder: `{cfg['places365_dir']}` (places365_dir in config/data.yaml)",
              "- source: http://places2.csail.mit.edu/ (downloaded with torchvision.datasets.Places365, "
              "split=\"val\", small=True)",
              f"- photos listed: {len(photos)} in {len(set(c for _, c in photos))} categories; "

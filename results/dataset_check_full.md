@@ -1,7 +1,7 @@
 # MIT Indoor 67: full download check
 
 - date: 2026-11-03
-- folder: `data\raw\mit_indoor67` (mit_dir in config/data.yaml)
+- folder: `data/raw/mit_indoor67` (mit_dir in config/data.yaml)
 - source: https://huggingface.co/datasets/Voxel51/IndoorSceneRecognition
 - images listed in samples.json: 15620 in 67 classes
 - image files on disk: 15620 (2.58 GB)

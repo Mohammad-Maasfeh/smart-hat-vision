@@ -68,4 +68,4 @@ place head: fine-tuned, models/place_resnet18.onnx (trained 2026-11-15 19:51); c
 16:13:42  status  stairs up 72%, down 27% [-] | place corridor 65%, elevator 32% [-] | close ahead - | light bright | FPS 6.4, place every 1.00 s
 16:13:44  status  stairs up 56%, down 42% [-] | place corridor 94%, elevator 5% [corridor] | close ahead - | light bright | FPS 6.8, place every 1.00 s
 end: 842 frames in 120 s = 7.0 FPS on average
-frames: 70 saved to <temp folder> 40 skipped (a person in view)
+frames: 70 saved to a temporary folder (walk3\quick), 40 skipped (a person in view)

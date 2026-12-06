@@ -9,8 +9,13 @@ Live app, the backup for the live demo: a test video with stairs and rooms, play
     so they see the photo as it was
   -> data/demo/demo_walk.mp4 and data/demo/demo_walk.csv (when each photo starts, its class and file: the speed
      test 27_measure_speed.py measures the reaction time from it). data/demo/ is not in git (QU photos).
+--public: the version for the GitHub Release (download_assets.py puts it at data/demo/demo_walk.mp4): only photos
+  we may share (our QU photos and the CC BY 4.0 stairs sets Mendeley and Roboflow katti; README.md: the licences),
+  no QU photo of data/qu_photos/not_shared.csv, and a stricter person check (YOLO11n at 1280 px, confidence 0.10).
+  No office photo (only MIT Indoor 67 and Places365 have them, and they may not be shared): DEMO_PUBLIC below.
+  -> data/demo/public/demo_walk.mp4 and .csv (the video above is not touched)
 
-Run: python scripts/4_demo_and_tools/26_demo_video.py
+Run: python scripts/4_demo_and_tools/26_demo_video.py            (or with --public)
 """
 import os
 import sys
@@ -29,9 +34,36 @@ DEMO = [("place", "corridor", "qu"), ("stairs", "up", "qu"), ("place", "classroo
         ("place", "elevator", "public"), ("stairs", "up", "public"), ("place", "office", "public"),
         ("stairs", "down", "public"), ("place", "bathroom", "public"), ("place", "corridor", "public"),
         ("stairs", "down", "qu"), ("place", "classroom", "public")]   # (head, class, QU or public photo)
+# --public: "public" = a CC BY 4.0 stairs set; the rooms are QU photos (no office: see the docstring)
+DEMO_PUBLIC = [("place", "corridor", "qu"), ("stairs", "up", "qu"), ("place", "classroom", "qu"), ("stairs", "down", "qu"),
+               ("place", "elevator", "qu"), ("stairs", "up", "public"), ("place", "bathroom", "qu"),
+               ("stairs", "down", "public"), ("place", "classroom", "qu"), ("place", "corridor", "qu"),
+               ("stairs", "down", "qu"), ("stairs", "up", "public")]
+SHAREABLE = {"qu", "mendeley", "roboflow_katti", "roboflow_manual"}   # sources whose photos we may share
+
+
+def not_shared_qu():
+    """(folder, name) of every QU photo in data/qu_photos/not_shared.csv: a person can be seen in it. A processed copy
+    is data/processed/<head>/<class>/qu__<class>__<name>_<hash>.jpg, so its class folder and name find it."""
+    lines = (ROOT / "data" / "qu_photos" / "not_shared.csv").read_text(encoding="utf-8").splitlines()
+    rows = [line.split(",")[0] for line in lines[1:] if line and not line.startswith(("#", "path,"))]
+    return {(Path(p).parent.name, Path(p).stem) for p in rows}
+
+
+def shareable(r, hidden):
+    """--public: a photo we may share (licence) and with no person seen in it by eye (not_shared.csv)."""
+    if r["source"] not in SHAREABLE:
+        return False
+    name = Path(r["path"]).name
+    return r["source"] != "qu" or (r["label"], name.split("__")[2].rsplit("_", 1)[0]) not in hidden
+
 
 if __name__ == "__main__":
     from ultralytics import YOLO
+    PUBLIC = "--public" in sys.argv[1:]
+    if PUBLIC:
+        OUT, DEMO = OUT / "public", DEMO_PUBLIC
+    hidden = not_shared_qu() if PUBLIC else set()
     yolo = YOLO(str(ROOT / load_config("app")["yolo_model"]))   # only to skip photos with a person
     seed = load_config("data")["seed"]
     manifests = {h: read_csv(PROCESSED / f"{h}_manifest.csv") for h in ("stairs", "place")}   # the splits of both heads
@@ -42,10 +74,12 @@ if __name__ == "__main__":
     for i, (head, label, source) in enumerate(DEMO):
         # the next test photo of this class and source in the fixed order: not used yet, no person in it
         candidates = sorted((r for r in manifests[head] if r["split"] == "test" and r["label"] == label
-                             and (r["source"] == "qu") == (source == "qu") and r["path"] not in used),
+                             and (r["source"] == "qu") == (source == "qu") and r["path"] not in used
+                             and (not PUBLIC or shareable(r, hidden))),
                             key=lambda r: random_key(seed, r["path"]))
+        check = {"conf": 0.10, "imgsz": 1280} if PUBLIC else {"conf": 0.25}   # --public: stricter
         for r in candidates:                        # stop at the first one where YOLO11n finds no person (class 0)
-            if len(yolo(str(ROOT / r["path"]), conf=0.25, classes=[0], device="cpu", verbose=False)[0].boxes) == 0:
+            if len(yolo(str(ROOT / r["path"]), classes=[0], device="cpu", verbose=False, **check)[0].boxes) == 0:
                 break
         else:                                       # no photo without a person (or none at all): never use one
             sys.exit(f"no {source} test photo of {head} / {label} without a person: change DEMO")
@@ -59,4 +93,5 @@ if __name__ == "__main__":
         print(f"{i * DEMO_SECONDS:3d} s  {head:6s} {label:9s} {r['source']} {r['place']}  {r['path']}")
     video.release()                                 # finish the video file
     write_csv(OUT / "demo_walk.csv", rows, ["start_s", "end_s", "head", "label", "source", "place", "path"])
-    print(f"wrote data/demo/demo_walk.mp4 ({len(DEMO) * DEMO_SECONDS} s) and data/demo/demo_walk.csv")
+    where = OUT.relative_to(ROOT).as_posix()
+    print(f"wrote {where}/demo_walk.mp4 ({len(DEMO) * DEMO_SECONDS} s) and {where}/demo_walk.csv")

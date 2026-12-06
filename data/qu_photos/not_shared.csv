@@ -1,0 +1,25 @@
+# QU photos NOT in the public dataset zip (GitHub Release): a person can be seen in them (checked by eye,
+# 2026-12-05, after YOLO11n + YuNet flagged them). They stay on the team's laptops; training used them as before.
+path,reason
+data/qu_photos/place/classroom/classE_008.jpg,the back of a person's head behind the computers
+data/qu_photos/place/corridor/corrE_001.jpg,"a person walking away, far"
+data/qu_photos/place/corridor/corrE_002.jpg,"a person walking away, far"
+data/qu_photos/place/corridor/corrE_016.jpg,"a person sitting, far"
+data/qu_photos/place/corridor/corrG_001.jpg,"a person standing, far"
+data/qu_photos/place/corridor/corrG_003.jpg,"a person standing, far"
+data/qu_photos/stairs/down/stairA_001.jpg,a person walking (face partly visible)
+data/qu_photos/stairs/down/stairB_004.jpg,a person's legs
+data/qu_photos/stairs/down/stairB_005.jpg,a person's legs
+data/qu_photos/stairs/down/stairC_002.jpg,a person in a thobe (lower body)
+data/qu_photos/stairs/down/stairF_001.jpg,"a person walking, behind glass"
+data/qu_photos/stairs/down/stairH_005.jpg,"a person, far"
+data/qu_photos/stairs/down/stairH_007.jpg,two people walking (small faces)
+data/qu_photos/stairs/none/classE_008.jpg,the back of a person's head behind the computers
+data/qu_photos/stairs/none/corrE_001.jpg,"a person walking away, far"
+data/qu_photos/stairs/none/corrE_002.jpg,"a person walking away, far"
+data/qu_photos/stairs/none/corrE_016.jpg,"a person sitting, far"
+data/qu_photos/stairs/up/stairB_002.jpg,a man's face behind the railing
+data/qu_photos/stairs/up/stairC_002.jpg,a person behind the glass door
+data/qu_photos/stairs/up/stairF_002.jpg,4 people in the hall (faces partly visible)
+data/qu_photos/stairs/up/stairF_003.jpg,3 people at a table (small faces)
+data/qu_photos/stairs/up/stairF_004.jpg,a person sitting

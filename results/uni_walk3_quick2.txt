@@ -50,4 +50,4 @@ place head: fine-tuned, models/place_resnet18.onnx (trained 2026-11-15 19:51); c
 16:22:59  status  stairs - [-] | place other 37%, office 32% [-] | close ahead - | light bright | FPS 0.8, place every 1.00 s
 16:23:01  status  stairs - [-] | place other 41%, office 39% [-] | close ahead - | light bright | FPS 0.9, place every 1.00 s
 end: 182 frames in 121 s = 1.5 FPS on average
-frames: 42 saved to <temp folder> 43 skipped (a person in view)
+frames: 42 saved to a temporary folder (walk3\quick2), 43 skipped (a person in view)
