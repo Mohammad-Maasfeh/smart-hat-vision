@@ -1,2 +1,9 @@
-# the recordings show our QU photos: they stay on the team's laptops, never in git
+# only these recordings are in git; any other video here stays out
 *.mp4
+!all_six_side_by_side.mp4
+!app1_classic.mp4
+!app2_resnet_svm.mp4
+!app3_finetuned.mp4
+!app4_version_c.mp4
+!app5_dinov2_svm.mp4
+!app6_dinov2_finetuned.mp4
